@@ -1,0 +1,17 @@
+// Level definitions for Pencil & Eraser
+// 12 levels, 12x7 grids. '#' solid, '.' air.
+
+export const LEVELS = [
+  { id:1, name:"First line", par:80, width:12, height:7, tiles:["############","#.###.#...##","#.......#.##","#.##....##.#","#.##.......#","####..##.#.#","############"], pencilStart:[3,3], eraserStart:[2,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:2, name:"Two gaps", par:80, width:12, height:7, tiles:["############","####.####..#","#.........##","#.##.......#","#.##......##","####..###..#","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:3, name:"Ramp up", par:80, width:12, height:7, tiles:["############","#...##.###.#","##......#.##","#.##....####","#.##.......#","####..####.#","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:4, name:"Pit", par:80, width:12, height:7, tiles:["############","####....##.#","#........#.#","#.##....^.##","####.......#","####..##...#","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:5, name:"Eraser's turn", par:80, width:12, height:7, tiles:["############","#....##..#.#","#.......#..#","#.##....##.#","####......##","####..###..#","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:6, name:"Spikes", par:80, width:12, height:7, tiles:["############","##.#.#..^.##","##.......#.#","#.##....^#.#","####......##","####..##.#^#","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:7, name:"Plate and gate", par:80, width:12, height:7, tiles:["############","##..##....##","#........###","#.##......##","#g##.......#","####..##=#.#","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[{"id": 1, "plate": [8, 5], "owner": "pencil", "gates": [[1, 4]]}], notes:"." },
+  { id:8, name:"One-way drop", par:80, width:12, height:7, tiles:["############","#####.######","#.......####","#.##....#.##","####......##","####..###.##","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:9, name:"Two heights", par:80, width:12, height:7, tiles:["############","##.##..#...#","#.......#..#","#.##.....###","####......##","####..##..##","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:10, name:"Narrow gap", par:80, width:12, height:7, tiles:["############","#.#..###.###","#........#.#","#.##.....###","#.##.......#","####..##..##","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:11, name:"Ink budget", par:80, width:12, height:7, tiles:["############","##.....#.###","##......####","#.##....#..#","#.##......##","####..##...#","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[], notes:"." },
+  { id:12, name:"Final", par:80, width:12, height:7, tiles:["############","#.#.#...^.##","##.........#","#.##....g.##","#.##......##","####..###.=#","############"], pencilStart:[2,3], eraserStart:[3,3], pencilDoor:[6,5], eraserDoor:[7,5], switches:[{"id": 1, "plate": [10, 5], "owner": "pencil", "gates": [[8, 3]]}], notes:"." },
+];

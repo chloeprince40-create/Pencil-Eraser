@@ -1,0 +1,42 @@
+# Pencil & Eraser
+
+A couch co-op game for one TV and two phones. One phone is the pencil, the other is the eraser. You draw ink lines and rub them away so the two characters can reach their doors.
+
+## How to play
+
+1. Open the TV page on the big screen: `https://pencil-eraser.chloeprince40.workers.dev/?mode=tv`
+2. Open the phone page on both phones: `https://pencil-eraser.chloeprince40.workers.dev/?mode=phone`
+3. Type the room code shown on the TV into both phones and press Join.
+4. Phone 1 is the pencil: hold the pad to draw ink. Phone 2 is the eraser: hold the pad to rub ink away. Both pads take freehand lines.
+5. The arrows walk your character. Ink and eraser dust are limited and refill a little over time.
+6. Pick any of the 12 levels from "Choose a level" on the TV, or press "Next level" after a clear. Cleared levels keep their stars and best time.
+
+The TV can also be opened with `?mode=none` for a plain screen with no phone controls.
+
+## Run it locally
+
+```bash
+npm install
+npx wrangler dev
+```
+
+Then open `http://localhost:8787/?mode=tv` on the computer and `http://<your-lan-ip>:8787/?mode=phone` on the phones.
+
+## Deploy
+
+The game runs as one Cloudflare Worker: static files from the repo root plus a Durable Object (`Room`) that relays messages between the TV and the phones.
+
+```bash
+CLOUDFLARE_API_TOKEN=<your token> CLOUDFLARE_ACCOUNT_ID=<your account id> npx wrangler deploy
+```
+
+## Layout
+
+- `index.html` – the page for both the TV and the phones (the `mode` parameter picks the view)
+- `app.js` – the whole client: TV view, phone pads, level select, win screen, sound, translations
+- `game.js` – the shared simulation: collision, walking, ink, meters, win check
+- `levels.js` – the 12 level layouts
+- `protocol.js` – the message format between the TV, the phones and the room
+- `worker.js` – the deployed Worker bundle: the `Room` Durable Object and the asset handler
+
+The game files are the exact code that is live in the current build.
