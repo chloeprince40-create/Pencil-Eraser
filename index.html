@@ -56,6 +56,9 @@
       linear-gradient(160deg,#E7B07A 0%,#CF8D56 45%,#A86A3B 100%);}
   #tvTop{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:84px;background:linear-gradient(180deg,rgba(58,42,63,.96),rgba(58,42,63,.86));box-shadow:0 5px 0 rgba(29,20,33,.35)}
   .hudCard{display:flex;align-items:center;gap:12px;background:var(--paper);color:var(--plum);border:3px solid var(--plum);border-radius:24px;padding:6px 16px 6px 6px;box-shadow:0 5px 0 #1d1421;min-width:0}
+  .levelBadge.hw0{background:radial-gradient(circle at 35% 30%,#E8FFF6,var(--mint) 60%,var(--mint-d))}
+  .levelBadge.hw1{background:radial-gradient(circle at 35% 30%,#EAF6FF,var(--sky) 60%,var(--sky-d))}
+  .levelBadge.hw2{background:radial-gradient(circle at 35% 30%,#FFF0F6,var(--eraser) 60%,var(--eraser-d))}
   .levelBadge{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:var(--plum);background:radial-gradient(circle at 35% 30%,#FFF4C8,var(--pencil) 60%,var(--pencil-d));border:3px solid var(--plum);box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
   .levelText{display:flex;flex-direction:column;min-width:0}
   .levelName{font-size:24px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
@@ -125,7 +128,7 @@
   .lvlCard.cleared::after{content:"✓";position:absolute;right:-10px;top:-12px;width:34px;height:34px;border-radius:50%;background:var(--mint);border:3px solid var(--plum);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
   .lvlCard canvas{width:100%;aspect-ratio:12/7;display:block;border-radius:12px;border:2px solid var(--plum);background:var(--paper)}
   .lvlNum{font-size:14px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--plum-soft);margin-top:8px}
-  .lvlName{font-size:21px;font-weight:700;line-height:1.1;margin:2px 0 4px}
+  .lvlName{font-size:21px;font-weight:700;line-height:1.1;margin:2px 0 4px;overflow-wrap:anywhere}
   .lvlStars{font-size:18px;line-height:1}
   .lvlTime{font-size:14px;color:var(--plum-soft);min-height:18px;font-variant-numeric:tabular-nums}
 
@@ -170,7 +173,7 @@
   .roleBarFill{height:100%;width:0;border-radius:99px;background:linear-gradient(180deg,#FFF3C2,var(--role) 50%,var(--role-d));transition:width .15s ease-out}
   .roleHolds{display:flex;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:.6px;opacity:.7;text-transform:uppercase}
   #controller{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:none}
-  .ctrl{position:relative;height:clamp(78px,15vh,118px);border-radius:32px;border:4px solid var(--plum);background:linear-gradient(180deg,#FFFFFF,#FFF0D6);box-shadow:0 8px 0 var(--plum);display:flex;align-items:center;justify-content:center;color:var(--plum);transition:transform .07s ease, box-shadow .07s ease, background .1s}
+  .ctrl{position:relative;height:clamp(78px,15vh,118px);border-radius:32px;border:4px solid var(--plum);background:linear-gradient(180deg,#FFFFFF,#FFF0D6);box-shadow:0 8px 0 var(--plum);display:flex;align-items:center;justify-content:center;color:var(--plum);transition:transform .07s ease, box-shadow .07s ease, background .1s;touch-action:none;user-select:none;-webkit-user-select:none}
   .ctrl svg{width:46px;height:46px}
   .ctrl.pressed,.ctrl:active{transform:translateY(6px);box-shadow:0 2px 0 var(--plum);background:linear-gradient(180deg,var(--role-l),var(--role))}
   #btnAction{display:none}
@@ -212,6 +215,22 @@
   /* role themes for the phone */
   #phone[data-role="eraser"]{--role:var(--eraser);--role-d:var(--eraser-d);--role-l:var(--eraser-l)}
   #phone[data-role="pencil"]{--role:var(--pencil);--role-d:var(--pencil-d);--role-l:var(--pencil-l)}
+
+  /* ---------- Polish pass v2: backdrop doodles, logo, glossy buttons, entrances ---------- */
+  #tv{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'><g fill='none' stroke='%233A2A3F' stroke-opacity='.14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M30 40 l12 -6 l-3 14 z'/><path d='M190 30 q10 -12 20 0 q10 12 -20 26 q-30 -14 -20 -26 z'/><path d='M70 170 c10 -20 40 -6 30 14 c-10 20 -40 6 -30 -14 z'/><path d='M200 190 l6 -18 l8 4 l-4 18 z'/><path d='M120 110 l10 -4'/><path d='M14 120 l8 -8 M18 128 l8 -8'/></g></svg>"),radial-gradient(ellipse at 30% 0%, rgba(255,236,200,.55), rgba(255,236,200,0) 55%),linear-gradient(160deg,#E7B07A 0%,#CF8D56 45%,#A86A3B 100%);background-size:260px 260px,auto,auto;background-repeat:repeat,no-repeat,no-repeat}
+  #gameCanvas.enter{animation:boardIn .6s cubic-bezier(.2,1.25,.4,1) both}
+  @keyframes boardIn{from{transform:scale(.93) translateY(16px);opacity:0}to{transform:none;opacity:1}}
+  .panel{animation:panelIn .42s cubic-bezier(.2,1.35,.4,1) both}
+  @keyframes panelIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+  .logo{font-family:var(--font);font-weight:700;font-size:58px;line-height:1;text-align:center;margin:6px 0 10px;color:#FFD86B;letter-spacing:.5px;text-shadow:0 4px 0 var(--plum),0 -3px 0 var(--plum),3px 0 0 var(--plum),-3px 0 0 var(--plum),3px 3px 0 var(--plum),-3px 3px 0 var(--plum),0 8px 0 var(--plum),0 14px 18px rgba(58,42,63,.28)}
+  .logo .amp{color:var(--eraser);font-size:.78em;vertical-align:4px}
+  .btn{position:relative;overflow:hidden}
+  .btn::before{content:"";position:absolute;left:12%;right:12%;top:5px;height:36%;border-radius:999px;background:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,0));pointer-events:none}
+  .btn:active::before{opacity:.5}
+  /* World bands on the level select: levels 1-5, 6-10, 11-15. */
+  .lvlCard.w0{box-shadow:inset 0 10px 0 var(--mint),0 6px 0 var(--plum)}
+  .lvlCard.w1{box-shadow:inset 0 10px 0 var(--sky),0 6px 0 var(--plum)}
+  .lvlCard.w2{box-shadow:inset 0 10px 0 var(--eraser),0 6px 0 var(--plum)}
 </style>
 </head>
 <body>

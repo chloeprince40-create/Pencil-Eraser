@@ -1,4 +1,6 @@
 export const DEFAULT_W = 32;
+// Timed gates ('t') are open for TG_HALF seconds, then shut for TG_HALF seconds, and so on.
+export const TG_HALF = 2.0;
 export const DEFAULT_H = 18;
 
 export function cloneLevel(level) {
@@ -14,11 +16,12 @@ function tileCode(state, x, y) {
 }
 
 function isSolidTile(state, code, x, y) {
-  if (code === "#" || code === "p" || code === "f" || code === "i" || code === "o" || code === "=") return true;
+  if (code === "#" || code === "p" || code === "f" || code === "i" || code === "o" || code === "=" || code === "b") return true;
   if (code === "g") {
     const key = x + "," + y;
     return !state.openGates.has(key);
   }
+  if (code === "t") return !state.tgOpen;
   return false;
 }
 
@@ -153,7 +156,7 @@ export function initState(level) {
       pencil: { x: level.pencilStart[0] + 0.5, y: level.pencilStart[1], vx: 0, vy: 0, facing: 1, onGround: true, dead: false },
       eraser: { x: level.eraserStart[0] + 0.5, y: level.eraserStart[1], vx: 0, vy: 0, facing: 1, onGround: true, dead: false },
     },
-    switches, openGates: new Set(), fallTimers: {},
+    switches, openGates: new Set(), fallTimers: {}, tgOpen: true,
     meters: { pencil: 5, eraser: 4 },
     drawHeld: false, drawAnchorX: null, drawAnchorY: null, drawPointCount: 0, activeStrokeIndex: -1, inkEmptyNotified: false,
     rubHeld: false, rubAnchorX: null, rubAnchorY: null, rubPointCount: 0, dustEmptyNotified: false,
@@ -170,6 +173,64 @@ function kill(state) {
   state.dead = true; state.deathTimer = 0.5; state.events.push("death");
 }
 
+// A timed gate that shuts on a player crushes them.
+function crushedInGate(state, p) {
+  const x0 = Math.floor(p.x - 0.29), x1 = Math.floor(p.x + 0.29);
+  const y0 = Math.floor(p.y - 0.89), y1 = Math.floor(p.y - 0.15);
+  for (let iy = Math.max(0, y0); iy <= Math.min(state.height - 1, y1); iy++) {
+    for (let ix = Math.max(0, x0); ix <= Math.min(state.width - 1, x1); ix++) {
+      if (state.grid[iy][ix] === "t") return true;
+    }
+  }
+  return false;
+}
+
+// Portals: 'n' and 'm' cells link to each other. Stepping into one moves the player to the
+// other, feet on the bottom edge of its cell. A player must leave the portal before it can fire again.
+function portalPartner(state, code) {
+  const want = code === "n" ? "m" : code === "m" ? "n" : null;
+  if (!want) return null;
+  for (let iy = 0; iy < state.height; iy++) {
+    for (let ix = 0; ix < state.width; ix++) {
+      if (state.grid[iy][ix] === want) return [ix, iy];
+    }
+  }
+  return null;
+}
+
+function handlePortals(state) {
+  for (const key of ["pencil", "eraser"]) {
+    const p = state.players[key];
+    if (p.dead) continue;
+    const ix = Math.floor(p.x), iy = Math.floor(p.y - 0.5);
+    const code = iy >= 0 && iy < state.height && ix >= 0 && ix < state.width ? state.grid[iy][ix] : ".";
+    if (code !== "n" && code !== "m") { p.portalLock = false; continue; }
+    if (p.portalLock) continue;
+    const dest = portalPartner(state, code);
+    if (!dest) continue;
+    const nx = dest[0] + 0.5, ny = dest[1] + 1;
+    if (collidesBox(state, nx, ny)) continue;
+    p.x = nx; p.y = ny; p.vy = 0; p.onGround = false;
+    p.portalLock = true;
+    state.events.push("portal");
+  }
+}
+
+// One-way ledges ('u') are solid only when a player lands on them from above.
+// Returns the ledge row when the feet cross (or already rest on) its top edge this step.
+function oneWayRowFor(state, x, y, ny) {
+  const ixL = Math.floor(x - 0.29), ixR = Math.floor(x + 0.29);
+  const r0 = Math.max(0, Math.floor(y) - 1), r1 = Math.min(state.height - 1, Math.floor(ny) + 1);
+  for (let r = r0; r <= r1; r++) {
+    if (y > r + 0.05) continue;   // feet already below this ledge's top
+    if (ny < r - 0.001) continue; // not reached this step
+    for (let ix = ixL; ix <= ixR; ix++) {
+      if (ix >= 0 && ix < state.width && state.grid[r][ix] === "u") return r;
+    }
+  }
+  return null;
+}
+
 function movePlayer(state, p, input, dt) {
   const speed = 3;
   let want = 0;
@@ -183,9 +244,14 @@ function movePlayer(state, p, input, dt) {
   } else {
     p.vx = 0;
   }
+  const vyIn = p.vy;
   if (!p.onGround) p.vy += 22 * dt; else p.vy = 0;
   const ny = p.y + p.vy * dt;
-  if (!collidesBox(state, p.x, ny)) {
+  const ledgeRow = p.vy >= 0 ? oneWayRowFor(state, p.x, p.y, ny) : null;
+  if (ledgeRow !== null) {
+    p.y = ledgeRow + 0.01; p.vy = 0; p.onGround = true;
+  } else if (!collidesBox(state, p.x, ny) || (p.vy > 0 && collidesBox(state, p.x, p.y) && !collidesBoxTiles(state, p.x, ny))) {
+    // Falling out of ink the body is already overlapping: keep sinking, never hover.
     p.y = ny; p.onGround = false;
   } else {
     if (p.vy > 0) {
@@ -208,16 +274,17 @@ function movePlayer(state, p, input, dt) {
     const tRow = Math.floor(p.y);
     if (tRow >= 0 && tRow < state.height) {
       const ix = Math.floor(p.x);
-      if (ix >= 0 && ix < state.width && tileSolidAt(state, ix + 0.5, tRow + 0.5)) {
+      if (ix >= 0 && ix < state.width && (tileSolidAt(state, ix + 0.5, tRow + 0.5) || (state.grid[tRow][ix] === "u" && p.y - tRow <= 0.05 && vyIn >= 0))) {
         surfaceY = tRow;
       }
     }
     const iy = inkSurfaceY(state, p.x);
-    if (iy !== null) {
+    // Ink above the top row is not a reachable floor; snapping to it left the eraser floating.
+    if (iy !== null && iy >= 0) {
       const dist = distToStrokes(state, p.x, p.y);
       if (dist <= 1.5) {
         const cur = p.y - 0.01;
-        if (Math.abs(iy - cur) <= 2.0) {
+        if (iy - cur >= -0.35 && iy - cur <= 0.25) {
           if (surfaceY === null || iy < surfaceY) {
             surfaceY = iy;
           }
@@ -239,6 +306,14 @@ function movePlayer(state, p, input, dt) {
       }
     } else {
       p.onGround = false;
+    }
+  }
+  // Landing this step (falling speed was positive, now stopped) on a pad's top edge.
+  if (!p.dead && vyIn > 0 && p.vy === 0) {
+    const bRow = Math.floor(p.y + 0.05), bCol = Math.floor(p.x);
+    if (bRow >= 0 && bRow < state.height && bCol >= 0 && bCol < state.width && state.grid[bRow][bCol] === "b" && Math.abs(p.y - bRow) <= 0.1) {
+      p.vy = -10; p.onGround = false;
+      state.events.push("bounce");
     }
   }
   const _ur = Math.floor(p.y);
@@ -291,6 +366,8 @@ export function eraseInkCircle(state, cx, cy, r) {
     if (cur.length >= 2) out.push(cur);
   }
   state.inkStrokes = out;
+  // The array was rebuilt, so the stroke being drawn no longer has a valid index.
+  state.activeStrokeIndex = -1;
 }
 
 export function erasePaperTiles(state, cx, cy, r) {
@@ -304,124 +381,6 @@ export function erasePaperTiles(state, cx, cy, r) {
       const code = state.grid[iy][ix];
       if (code === "p" || code === "i" || code === "f") state.grid[iy][ix] = ".";
     }
-  }
-}
-
-function handleDrawing(state, input, dt) {
-  const p = state.players.pencil;
-  const stroke = Array.isArray(input && input.drawStroke) ? input.drawStroke : [];
-  const isDrawing = !!(input && input.draw);
-  if (typeof console !== 'undefined' && stroke.length > 0) {
-  }
-  // Start a new stroke when drawing begins
-  if (isDrawing && !state.drawHeld) {
-    state.drawHeld = true;
-    state.drawAnchorX = null;
-    state.drawAnchorY = null;
-    state.drawPointCount = 0;
-    state.inkEmptyNotified = false;
-    state.inkStrokes.push([]);
-    state.activeStrokeIndex = state.inkStrokes.length - 1;
-  }
-  // Process any new committed points (whether or not still drawing)
-  if (state.drawHeld && state.activeStrokeIndex >= 0 && stroke.length > state.drawPointCount) {
-    const active = state.inkStrokes[state.activeStrokeIndex];
-    for (let i = state.drawPointCount; i < stroke.length; i++) {
-      const raw = { x: (stroke[i].x || 0), y: (stroke[i].y || 0) };
-      let world = raw;
-      const dd = Math.hypot(raw.x - p.x, raw.y - p.y);
-      if (dd > 3.0) { world = { x: p.x + (raw.x - p.x) / dd * 3.0, y: p.y + (raw.y - p.y) / dd * 3.0 }; }
-      if (active.length === 0) {
-        const d = Math.hypot(world.x - p.x, world.y - p.y);
-        // Ink charges only the drawn line length, not the distance from the
-        // character to the first point (reach is free).
-        if (d <= 3.0) {
-          active.push(world);
-          state.drawPointCount++;
-          state.events.push("draw");
-        } else {
-          state.drawPointCount = stroke.length;
-          break;
-        }
-      } else {
-        const prev = active[active.length - 1];
-        const segLen = Math.max(0.01, Math.hypot(world.x - prev.x, world.y - prev.y));
-        if (segLen < 0.001) { state.drawPointCount++; continue; }
-        if (state.meters.pencil >= segLen) {
-          active.push(world);
-          state.meters.pencil = Math.max(0, state.meters.pencil - segLen);
-          state.events.push("draw");
-          state.drawPointCount++;
-        } else {
-          if (!state.inkEmptyNotified) { state.inkEmptyNotified = true; state.events.push("empty_ink"); }
-          state.drawPointCount = stroke.length;
-          break;
-        }
-      }
-    }
-  }
-  // Finalize when drawing stops
-  if (!isDrawing) {
-    if (state.drawHeld) {
-      state.drawHeld = false;
-      state.activeStrokeIndex = -1;
-      state.drawPointCount = 0;
-      state.drawAnchorX = null;
-      state.drawAnchorY = null;
-    }
-    // Ink does not regenerate: the cost of a stroke is permanent and visible.
-    // (regen removed so the tv pill and phone agree on the post-stroke value)
-  }
-}
-
-function handleRubbing(state, input, dt) {
-  const p = state.players.eraser;
-  if (input && input.rub) {
-    if (!state.rubHeld) {
-      state.rubHeld = true;
-      state.rubAnchorX = null;
-      state.rubAnchorY = null;
-      state.rubPointCount = 0;
-      state.dustEmptyNotified = false;
-    }
-    const stroke = Array.isArray(input.rubStroke) ? input.rubStroke : [];
-    if (stroke.length > state.rubPointCount) {
-      if (state.rubPointCount === 0 && stroke.length > 0) {
-        const first = stroke[0];
-        const d = Math.hypot((first.x||0) - p.x, (first.y||0) - p.y);
-        if (d > 3.0) {
-          state.rubPointCount = stroke.length;
-        }
-      }
-      if (state.rubPointCount < stroke.length) {
-        for (let i = state.rubPointCount; i < stroke.length; i++) {
-          const world = { x: (stroke[i].x || 0), y: (stroke[i].y || 0) };
-          const reach = Math.hypot(world.x - p.x, world.y - p.y);
-          if (reach > 3.0) { state.rubPointCount = stroke.length; break; }
-          const prev = i > 0 ? { x: (stroke[i - 1].x || 0), y: (stroke[i - 1].y || 0) } : null;
-          const segLen = prev ? Math.max(0.01, Math.hypot(world.x - prev.x, world.y - prev.y)) : 0;
-          if (segLen > 0 && state.meters.eraser < segLen && state.meters.eraser < 1) {
-            if (!state.dustEmptyNotified) { state.dustEmptyNotified = true; state.events.push("empty_dust"); }
-            state.rubPointCount = stroke.length;
-            break;
-          }
-          eraseInkCircle(state, world.x, world.y, 1.5);
-          erasePaperTiles(state, world.x, world.y, 1.5);
-          if (segLen > 0) state.meters.eraser = Math.max(0, state.meters.eraser - Math.min(segLen, state.meters.eraser));
-          state.events.push("rub");
-          state.rubPointCount++;
-        }
-      }
-    }
-  } else {
-    if (state.rubHeld) {
-      state.rubHeld = false;
-      state.rubAnchorX = null;
-      state.rubAnchorY = null;
-      state.rubPointCount = 0;
-    }
-    // Dust does not regenerate: the cost of a rub is permanent and visible.
-    // (regen removed so the tv pill and phone agree on the post-rub value)
   }
 }
 
@@ -540,6 +499,22 @@ function computeSafeCells(state) {
     adj.set(key, nbrs);
   }
   const goals = new Set();
+  // Bounce pads launch players up into the floor cells above them, so those
+  // cells count as reachable even though walking cannot reach them.
+  for (let by = 0; by < h; by++) {
+    for (let bx = 0; bx < w; bx++) {
+      if (state.grid[by][bx] === "n" || state.grid[by][bx] === "m") {
+        if (by + 1 < h) goals.add(bx + "," + (by + 1));
+        continue;
+      }
+      if (state.grid[by][bx] !== "b") continue;
+      goals.add(bx + "," + by);
+      for (const k of cells) {
+        const [fx, fy] = k.split(",").map(Number);
+        if (fy < by && by - fy <= 3 && Math.abs(fx - bx) <= 4) goals.add(k);
+      }
+    }
+  }
   for (const door of [state.level.pencilDoor, state.level.eraserDoor]) {
     const k = Math.floor(door[0]) + "," + door[1];
     if (cells.has(k)) goals.add(k);
@@ -588,6 +563,13 @@ export function step(state, inputs, dt) {
     return state;
   }
   state.time += dt;
+  state.tgOpen = Math.floor(state.time / TG_HALF) % 2 === 0;
+  if (!state.tgOpen) {
+    for (const key of ["pencil", "eraser"]) {
+      if (!state.players[key].dead && crushedInGate(state, state.players[key])) kill(state);
+    }
+    if (state.dead) return state;
+  }
   const pIn = (inputs && inputs.pencil) || {};
   const eIn = (inputs && inputs.eraser) || {};
   let fell = false;
@@ -618,10 +600,9 @@ export function step(state, inputs, dt) {
     }
   }
   if (fell) { state.winTimer = 0; return state; }
+  handlePortals(state);
   handleSwitches(state);
   handleFallingPlatforms(state, dt);
-  handleDrawing(state, pIn, dt);
-  handleRubbing(state, eIn, dt);
   const pencilIn = inDoor(state, state.players.pencil, state.level.pencilDoor);
   const eraserIn = inDoor(state, state.players.eraser, state.level.eraserDoor);
   if (pencilIn && eraserIn) {

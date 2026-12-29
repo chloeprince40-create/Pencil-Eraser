@@ -8,8 +8,8 @@ A couch co-op game for one TV and two phones. One phone is the pencil, the other
 2. Open the phone page on both phones: `https://pencil-eraser.chloeprince40.workers.dev/?mode=phone`
 3. Type the room code shown on the TV into both phones and press Join.
 4. Phone 1 is the pencil: hold the pad to draw ink. Phone 2 is the eraser: hold the pad to rub ink away. Both pads take freehand lines.
-5. The arrows walk your character. Ink and eraser dust are limited and refill a little over time.
-6. Pick any of the 12 levels from "Choose a level" on the TV, or press "Next level" after a clear. Cleared levels keep their stars and best time.
+5. The arrows walk your character. Ink and eraser dust are limited and do not refill, so spend them carefully.
+6. Pick any of the 15 levels from "Choose a level" on the TV, or press "Next level" after a clear. Cleared levels keep their stars and best time.
 
 The TV can also be opened with `?mode=none` for a plain screen with no phone controls.
 
@@ -35,7 +35,7 @@ CLOUDFLARE_API_TOKEN=<your token> CLOUDFLARE_ACCOUNT_ID=<your account id> npx wr
 - `index.html` – the page for both the TV and the phones (the `mode` parameter picks the view)
 - `app.js` – the whole client: TV view, phone pads, level select, win screen, sound, translations
 - `game.js` – the shared simulation: collision, walking, ink, meters, win check
-- `levels.js` – the 12 level layouts
+- `levels.js` – the 15 level layouts
 - `protocol.js` – the message format between the TV, the phones and the room
 - `worker.js` – the deployed Worker bundle: the `Room` Durable Object and the asset handler
 

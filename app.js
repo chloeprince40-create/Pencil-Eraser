@@ -39,7 +39,7 @@ const I18N = {
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.',
     connect: 'Connected', join: 'Join', waitingTv: 'Waiting for TV...', enterCode: 'Enter the code shown on the TV.',
-    tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full',
+    tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
     emptyInk: 'Out of ink', emptyDust: 'Out of dust',
     charPencil: 'Pencil', charEraser: 'Eraser', ink: 'Ink', dust: 'Dust',
     padHint: 'Drag on the pad', locked: 'Locked',
@@ -53,7 +53,7 @@ const I18N = {
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
     paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.',
     connect: 'Connecté', join: 'Rejoindre', waitingTv: 'En attente de la TV...', enterCode: 'Entre le code affiché sur la TV.',
-    tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine',
+    tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
     charPencil: 'Crayon', charEraser: 'Gomme', ink: 'Encre', dust: 'Poussière',
     padHint: 'Glisse sur la feuille', locked: 'Verrouillé',
@@ -109,10 +109,12 @@ function armAudio() {
 /* ================= session state ================= */
 let ws = null, roomCode = '', slot = null;
 let peerCount = 0, started = false;
+const peerSlots = new Set();
+const tvToken = Math.random().toString(36).slice(2);
 let phoneInputs = { 0: blankInput(), 1: blankInput() };
 let lastPhoneInput = { 0: null, 1: null };
 let lastPhoneInputTime = { 0: 0, 1: 0 };
-let pausedByUser = false, pausedByDrop = false;
+let pausedByUser = false, pausedByDrop = false, userPause = false;
 let overlayKind = '';
 let lastHudAt = 0, lastStepAt = 0, lastRubSfx = 0, lastEmptySfx = 0;
 let gameState = null;
@@ -152,6 +154,7 @@ function showRoomCode() {
     <div class="panel roomPanel">
       <span class="mascot pencilM" aria-hidden="true"></span>
       <span class="mascot eraserM" aria-hidden="true"></span>
+      <div class="logo">Pencil <span class="amp">&amp;</span> Eraser</div>
       <div class="langRow">
         <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
         <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
@@ -180,7 +183,7 @@ function showCountdown(n) {
 }
 function showClear() {
   const L = LEVELS[currentLevel];
-  const t = (performance.now() - levelStart) / 1000;
+  const t = gameState.time;
   const st = starsFor(L, t);
   starsByLevel[currentLevel] = Math.max(starsByLevel[currentLevel] || 0, st);
   if (!bestTimes[currentLevel] || t < bestTimes[currentLevel]) bestTimes[currentLevel] = t;
@@ -227,11 +230,15 @@ function drawThumb(cv, L) {
       else if (code === 'f') { c.fillStyle = '#E9C98F'; c.fillRect(px + 0.5, py + 0.5, tw - 1, th - 1); }
       else if (code === '^') { c.fillStyle = '#FF8F7A'; c.beginPath(); c.moveTo(px + tw * 0.15, py + th); c.lineTo(px + tw * 0.5, py + th * 0.35); c.lineTo(px + tw * 0.85, py + th); c.fill(); }
       else if (code === 'i') { c.fillStyle = '#F3E6C6'; c.fillRect(px + 0.5, py + 0.5, tw - 1, th - 1); }
+      else if (code === 'b') { c.fillStyle = '#D9644C'; c.fillRect(px + 0.5, py + th * 0.5, tw - 1, th * 0.5); }
+      else if (code === 'u') { c.fillStyle = '#C9A36B'; c.fillRect(px + 0.5, py + th * 0.05, tw - 1, th * 0.2); }
+      else if (code === 'n' || code === 'm') { c.fillStyle = code === 'n' ? '#9B7BFF' : '#5EE2D0'; c.beginPath(); c.ellipse(px + tw * 0.5, py + th * 0.5, tw * 0.3, th * 0.35, 0, 0, TAU); c.fill(); }
+      else if (code === 't') { c.fillStyle = '#5C4B7A'; c.fillRect(px + tw * 0.3, py + th * 0.12, tw * 0.4, th * 0.76); }
     }
   }
   const dot = (x, y, col) => { c.fillStyle = col; c.beginPath(); c.arc((x + 0.5) * tw, (y + 0.5) * th, Math.min(tw, th) * 0.3, 0, TAU); c.fill(); };
-  dot(L.pencilDoor[0], L.pencilDoor[1], '#E8921F');
-  dot(L.eraserDoor[0], L.eraserDoor[1], '#E0588A');
+  dot(L.pencilDoor[0], L.pencilDoor[1] - 1, '#E8921F');
+  dot(L.eraserDoor[0], L.eraserDoor[1] - 1, '#E0588A');
   dot(L.pencilStart[0], L.pencilStart[1], '#FFE7A8');
   dot(L.eraserStart[0], L.eraserStart[1], '#FFD9E6');
 }
@@ -252,7 +259,7 @@ function showLevelSelect() {
     const bt = bestTimes[i];
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'lvlCard' + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '');
+    card.className = 'lvlCard w' + Math.floor(i / 5) + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '');
     card.style.setProperty('--i', i);
     card.innerHTML = `<canvas width="240" height="140"></canvas>
       <div class="lvlNum">${T('level')} ${i + 1}</div>
@@ -284,17 +291,20 @@ function connect(code) {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ws/' + code);
   window.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', role: mode, code, playerId }));
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', role: mode, code, playerId, token: tvToken }));
   ws.onmessage = (e) => {
     let msg;
     try { msg = JSON.parse(e.data); } catch (err) { return; }
     onMessage(msg, code);
   };
-  ws.onclose = () => { setTimeout(() => connect(code), 1200); };
+  ws.onclose = (e) => { if (e.reason !== 'replaced') setTimeout(() => connect(code), 1200); };
 }
 function onMessage(msg, code) {
+  if (mode === 'tv' && msg.type === 'error' && msg.code === 'code_taken') {
+    ws.onclose = null; ws.close(); roomCode = genCode(); connect(roomCode); return;
+  }
   if (msg.type === 'welcome') {
-    if (msg.role === 'tv') { roomCode = code; window.roomCode = roomCode; showRoomCode(); }
+    if (msg.role === 'tv') { peerSlots.clear(); peerCount = 0; roomCode = code; window.roomCode = roomCode; showRoomCode(); }
     else {
       slot = msg.slot; window.slot = slot;
       playerId = msg.playerId; localStorage.setItem('pe_pid', playerId);
@@ -304,9 +314,9 @@ function onMessage(msg, code) {
   }
   if (mode === 'phone') { onPhoneSideMessage(msg); return; }
   // ----- TV side -----
-  if (msg.type === 'peer_join') { peerCount++; onPeerJoin(); }
+  if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(); }
   if (msg.type === 'peer_drop') {
-    peerCount = Math.max(0, peerCount - 1);
+    peerSlots.delete(msg.slot); peerCount = peerSlots.size;
     pausedByDrop = true;
     if (overlayKind !== 'clear' && overlayKind !== 'select') showPaused();
   }
@@ -343,6 +353,7 @@ function applyLevelInfo(m) {
   if (m.pencilPos) phonePencilPos = m.pencilPos;
   if (m.eraserPos) phoneEraserPos = m.eraserPos;
   if (m.inkStrokes) phoneInkStrokes = m.inkStrokes;
+  phoneGrid = null;
   phoneLevelIndex = (m.level || phoneLevel) - 1;
   phoneInputState.pause = false;
   syncPauseButton();
@@ -361,14 +372,15 @@ function onPhoneSideMessage(msg) {
       else if (p.type === 'hud') { applyPhoneHud(p); if (p.lang) setLangFromNet(p.lang); }
       else if (p.type === 'lang') setLangFromNet(p.lang);
       else if (p.type === 'level') applyLevelInfo(p);
-      else if (p.type === 'paused') showPhoneMsg(p.paused ? T('paused') : '');
+      else if (p.type === 'paused') { phoneInputState.pause = !!p.user; syncPauseButton(); showPhoneMsg(p.paused ? T('paused') : ''); }
       break;
     }
     case 'level': applyLevelInfo(msg); break;
-    case 'paused': showPhoneMsg(msg.paused ? T('paused') : ''); break;
-    case 'tv_ready': case 'waiting_tv': showPhoneMsg(''); break;
+    case 'paused': phoneInputState.pause = !!msg.user; syncPauseButton(); showPhoneMsg(msg.paused ? T('paused') : ''); break;
+    case 'tv_ready': showPhoneMsg(''); break;
+    case 'waiting_tv': showPhoneMsg(T('noTv')); break;
     case 'tv_gone': showPhoneMsg(T('tvGone')); break;
-    case 'error': showPhoneMsg(T('invalidCode') + ' : ' + msg.code); break;
+    case 'error': ws.onclose = null; showPhoneMsg(msg.code === 'room_full' ? T('roomFull') : T('invalidCode') + ' : ' + msg.code); break;
     default: break;
   }
 }
@@ -378,6 +390,9 @@ const appliedStrokeCount = { n: 0 };
 const appliedStrokeIds = new Set();
 function applyStrokeToState(state, slotNo, stroke) {
   if (!Array.isArray(stroke) || stroke.length === 0) return;
+  // A stroke only counts within reach of the character that drew it.
+  const who = state.players[slotNo === 0 ? 'pencil' : 'eraser'];
+  const far = (pt) => Math.hypot(pt.x - who.x, pt.y - who.y) > 3;
   if (slotNo === 0) {
     // Pencil: commit an ink line, paying ink for its real length.
     const active = [];
@@ -386,6 +401,7 @@ function applyStrokeToState(state, slotNo, stroke) {
     let prev = null;
     for (let i = 0; i < stroke.length; i++) {
       const pt = { x: Number(stroke[i].x) || 0, y: Number(stroke[i].y) || 0 };
+      if (far(pt)) break;
       if (!prev) { active.push(pt); prev = pt; continue; }
       const seg = Math.max(0.01, Math.hypot(pt.x - prev.x, pt.y - prev.y));
       if (ink >= seg - 1e-9) { active.push(pt); ink = Math.max(0, ink - seg); prev = pt; }
@@ -399,15 +415,17 @@ function applyStrokeToState(state, slotNo, stroke) {
     }
   } else {
     // Eraser: rub out ink and paper along the stroke, paying dust for its length.
-    let total = 0;
+    let dust = state.meters.eraser, prev = null;
     for (let i = 0; i < stroke.length; i++) {
       const pt = { x: Number(stroke[i].x) || 0, y: Number(stroke[i].y) || 0 };
+      const cost = prev ? Math.hypot(pt.x - prev.x, pt.y - prev.y) : 0;
+      if (far(pt) || dust <= 0 || cost > dust) break;
       eraseInkCircle(state, pt.x, pt.y, 1.5);
       erasePaperTiles(state, pt.x, pt.y, 1.5);
-      if (i > 0) total += Math.hypot(pt.x - (Number(stroke[i - 1].x) || 0), pt.y - (Number(stroke[i - 1].y) || 0));
+      dust -= cost; prev = pt;
       if (i % 3 === 0) FX.worldBurst(pt.x, pt.y, { count: 1, speed: 1.4, life: 0.45, colors: ['#FFFFFF', '#CFE9FF', '#FFD9E6'], size: 2, grav: 6, lift: 0.4 });
     }
-    state.meters.eraser = Math.max(0, state.meters.eraser - Math.min(total, state.meters.eraser));
+    state.meters.eraser = dust;
     audio.sfx('rub');
     boardDirty = true;
   }
@@ -423,13 +441,14 @@ function handlePhoneMsg(msg, fromSlot) {
     applyPhoneInput(phoneInputs, s, msg);
   }
   if (msg.type === 'draw' || msg.type === 'rub') {
-    if (!gameState) return;
+    if (!gameState || pausedByUser || pausedByDrop || clearScreen || levelSelect) return;
     // Each stroke is applied once per level, even if the phone resends it after a reconnect.
     const key = s + ':' + msg.id;
     if (msg.id != null && appliedStrokeIds.has(key)) return;
     if (msg.id != null) appliedStrokeIds.add(key);
     applyStrokeToState(gameState, s, msg.stroke);
   }
+  if (msg.type === 'pauseToggle') userPause = !userPause;
   if (msg.type === 'next') { if (clearScreen) nextLevel(); }
   if (msg.type === 'retry') { if (!clearScreen && !levelSelect && started) startLevel(currentLevel); }
   if (msg.type === 'select') { if (typeof msg.level === 'number' && msg.level >= 0 && msg.level < LEVELS.length) startLevel(msg.level); }
@@ -437,6 +456,8 @@ function handlePhoneMsg(msg, fromSlot) {
 function retryLevel() { if (started && gameState) startLevel(currentLevel); }
 
 function startLevel(i) {
+  const gc = $('gameCanvas');
+  if (gc) { gc.classList.remove('enter'); void gc.offsetWidth; gc.classList.add('enter'); }
   currentLevel = i;
   appliedStrokeIds.clear();
   gameState = initState(LEVELS[i]);
@@ -445,6 +466,7 @@ function startLevel(i) {
   levelSelect = false;
   pausedByUser = false;
   pausedByDrop = false;
+  userPause = false;
   phoneInputs = { 0: blankInput(), 1: blankInput() };
   lastPhoneInput = { 0: null, 1: null };
   lastPhoneInputTime = { 0: 0, 1: 0 };
@@ -476,6 +498,8 @@ function broadcastHud() {
       pencilPos: { x: gameState.players.pencil.x, y: gameState.players.pencil.y },
       eraserPos: { x: gameState.players.eraser.x, y: gameState.players.eraser.y },
       inkStrokes: gameState.inkStrokes,
+      grid: gameState.grid.map((r, y) => r.map((c, x) =>
+        (c === 'g' && gameState.openGates.has(x + ',' + y)) || (c === 't' && gameState.tgOpen) ? '.' : c).join('')),
     });
   } catch (e) { /* ignore */ }
 }
@@ -586,11 +610,13 @@ function rebuildBoard() {
       if (code === '#' || code === 'p') paintWall(c, G, x, y, px, py, t);
       else if (code === 'i') paintInkTile(c, px, py, t);
       else if (code === '^') paintSpikes(c, px, py, t);
+      else if (code === 'b') paintBounce(c, px, py, t);
+      else if (code === 'u') paintLedge1(c, px, py, t);
     }
   }
   // Doors stand in their cells.
-  if (L.pencilDoor) drawDoor(c, ox + (L.pencilDoor[0] + 0.5) * t, oy + L.pencilDoor[1] * t, t, DOOR.pencil);
-  if (L.eraserDoor) drawDoor(c, ox + (L.eraserDoor[0] + 0.5) * t, oy + L.eraserDoor[1] * t, t, DOOR.eraser);
+  if (L.pencilDoor) drawDoor(c, ox + (L.pencilDoor[0] + 0.5) * t, oy + (L.pencilDoor[1] - 1) * t, t, DOOR.pencil);
+  if (L.eraserDoor) drawDoor(c, ox + (L.eraserDoor[0] + 0.5) * t, oy + (L.eraserDoor[1] - 1) * t, t, DOOR.eraser);
 
   // Gentle vignette over everything.
   const vig = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
@@ -614,10 +640,55 @@ function archPath(c, cx, top, base, w) {
   c.arc(cx, top + r, r, Math.PI, Math.PI * 2, false);
   c.lineTo(cx + r, base); c.closePath();
 }
+// Bounce pad: a coral cushion with a coiled spring on top.
+function paintBounce(c, px, py, t) {
+  const r = Math.max(4, t * 0.12);
+  c.fillStyle = '#D9644C'; c.beginPath(); c.roundRect(px + t * 0.05, py + t * 0.5, t * 0.9, t * 0.46, r); c.fill();
+  c.fillStyle = '#FF9B82'; c.beginPath(); c.roundRect(px + t * 0.1, py + t * 0.5, t * 0.8, t * 0.12, [r, r, 0, 0]); c.fill();
+  c.strokeStyle = '#7A2F22'; c.lineWidth = Math.max(1.5, t * 0.04); c.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {
+    const yy = py + t * (0.14 + k * 0.12);
+    c.beginPath(); c.moveTo(px + t * 0.22, yy); c.quadraticCurveTo(px + t * 0.5, yy - t * 0.05, px + t * 0.78, yy); c.stroke();
+  }
+}
+// One-way ledge: a thin wooden plank that you can stand on or rise through.
+function paintLedge1(c, px, py, t) {
+  const r = Math.max(2, t * 0.05);
+  c.fillStyle = '#C9A36B'; c.beginPath(); c.roundRect(px + t * 0.02, py + t * 0.02, t * 0.96, t * 0.16, r); c.fill();
+  c.fillStyle = '#E9CD9C'; c.fillRect(px + t * 0.08, py + t * 0.05, t * 0.84, t * 0.04);
+  c.strokeStyle = 'rgba(122,88,44,.55)'; c.lineWidth = 1.2; c.setLineDash([t * 0.08, t * 0.06]);
+  c.beginPath(); c.moveTo(px + t * 0.04, py + t * 0.22); c.lineTo(px + t * 0.96, py + t * 0.22); c.stroke(); c.setLineDash([]);
+}
+// Portal: a swirling ring. 'n' is violet, 'm' is mint, both spin slowly.
+function drawPortal(c, px, py, t, code, now) {
+  const cx = px + t * 0.5, cy = py + t * 0.5, rx = t * 0.36, ry = t * 0.44;
+  const col = code === 'n' ? '#9B7BFF' : '#5EE2D0';
+  const glow = c.createRadialGradient(cx, cy, rx * 0.2, cx, cy, t * 0.7);
+  glow.addColorStop(0, col + 'AA'); glow.addColorStop(1, col + '00');
+  c.fillStyle = glow; c.beginPath(); c.arc(cx, cy, t * 0.7, 0, TAU); c.fill();
+  c.fillStyle = '#2A2140'; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, TAU); c.fill();
+  c.strokeStyle = col; c.lineWidth = Math.max(2, t * 0.07);
+  const spin = (now || 0) * (code === 'n' ? 2.4 : -2.4);
+  for (let k = 0; k < 2; k++) {
+    c.beginPath(); c.ellipse(cx, cy, rx * (0.6 + k * 0.25), ry * (0.6 + k * 0.25), spin + k * 1.6, 0.2, Math.PI * 1.6); c.stroke();
+  }
+}
+// Timed gate: barred while shut, a faint dashed frame while open.
+function drawTimedGate(c, px, py, t, shut) {
+  if (shut) {
+    c.fillStyle = '#5C4B7A'; c.beginPath(); c.roundRect(px + t * 0.08, py + t * 0.12, t * 0.84, t * 0.76, t * 0.1); c.fill();
+    c.strokeStyle = '#B7A6E0'; c.lineWidth = Math.max(2, t * 0.05);
+    for (let k = 1; k < 4; k++) { const xx = px + t * (0.08 + k * 0.21); c.beginPath(); c.moveTo(xx, py + t * 0.16); c.lineTo(xx, py + t * 0.84); c.stroke(); }
+  } else {
+    c.setLineDash([t * 0.1, t * 0.08]); c.strokeStyle = 'rgba(92,75,122,.7)'; c.lineWidth = 2;
+    c.strokeRect(px + t * 0.1, py + t * 0.14, t * 0.8, t * 0.72); c.setLineDash([]);
+  }
+}
 function paintWall(c, G, x, y, px, py, t) {
   const H = G.length, W = G[0].length;
   const isBorder = x === 0 || x === W - 1 || y === 0 || y === H - 1;
-  const ledge = !isBorder && y > 0 && G[y - 1][x] === '.';
+  const aboveWalk = y > 0 && ['.', 't', 'n', 'm'].includes(G[y - 1][x]);
+  const ledge = !isBorder && aboveWalk;
   const leftAir = x > 0 && !isSolid(G[y][x - 1]);
   const rightAir = x < W - 1 && !isSolid(G[y][x + 1]);
   const topAir = y > 0 && !isSolid(G[y - 1][x]);
@@ -805,6 +876,10 @@ function drawDynamicTiles(V, now, ox, oy, t) {
         const timer = V.fallTimers ? V.fallTimers[key] : undefined;
         const amp = typeof timer === 'number' ? clamp01(1 - timer / 0.6) : 0;
         drawFallTile(ctx, px, py, t, amp, now);
+      } else if (code === 'n' || code === 'm') {
+        drawPortal(ctx, px, py, t, code, now);
+      } else if (code === 't') {
+        drawTimedGate(ctx, px, py, t, !V.tgOpen);
       } else if (code === 'g') {
         const open = V.openGates && V.openGates.has(key) ? 1 : 0;
         const v = approach(gateVis, key, open, dt);
@@ -860,12 +935,19 @@ function eye(c, ox, oy, rx, ry, look, blink) {
     c.beginPath(); c.arc(ox + look - rx * 0.2, oy - h * 0.26, rx * 0.22, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
     c.beginPath(); c.arc(ox + look + rx * 0.2, oy + h * 0.22, rx * 0.1, 0, TAU); c.fillStyle = 'rgba(255,250,242,.8)'; c.fill();
   }
+  // Soft upper lid: a calmer, less wide-eyed expression.
+  c.beginPath(); c.moveTo(ox - rx * 1.05, oy - h * 0.35); c.quadraticCurveTo(ox, oy - h * 1.25, ox + rx * 1.05, oy - h * 0.35);
+  c.lineWidth = 1.8; c.lineCap = 'round'; c.strokeStyle = 'rgba(42,31,48,.75)'; c.stroke();
 }
 function smile(c, mx, my, w, d, c1, c2) {
   c.beginPath(); c.moveTo(mx - w, my); c.quadraticCurveTo(mx, my - w * 0.16, mx + w, my);
   c.bezierCurveTo(mx + w * 0.92, my + d, mx - w * 0.92, my + d, mx - w, my); c.closePath();
   c.fillStyle = c1; c.fill();
   c.save(); c.clip(); c.beginPath(); c.ellipse(mx, my + d * 0.82, w * 0.56, d * 0.34, 0, 0, TAU); c.fillStyle = c2; c.fill(); c.restore();
+}
+function blush(c, x, y, r) {
+  c.beginPath(); c.ellipse(x, y, r * 1.35, r * 0.78, 0, 0, TAU);
+  c.fillStyle = 'rgba(255,120,150,.42)'; c.fill();
 }
 function pencilBody(c, blink, look) {
   const top = -188;
@@ -892,20 +974,20 @@ function pencilBody(c, blink, look) {
   // Pencil's "PENCIL" stripe marks.
   c.fillStyle = 'rgba(255,255,255,.45)';
   c.beginPath(); c.roundRect(-14, by + 58, 28, 3, 1.5); c.fill();
-  eye(c, -10.5, top + 93, 7.4, 9.6, look, blink);
-  eye(c, 10.5, top + 93, 7.4, 9.6, look, blink);
+  eye(c, -10.5, top + 93, 5.8, 7.4, look, blink);
+  eye(c, 10.5, top + 93, 5.8, 7.4, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 6, top + 78); c.quadraticCurveTo(s * 10.5, top + 74, s * 10.5 + 6, top + 78); c.lineWidth = 2.3; c.lineCap = 'round'; c.strokeStyle = 'rgba(123,55,13,.6)'; c.stroke(); }
-  for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 18.2, top + 106, 5.6, 3.6, 0, 0, TAU); c.fillStyle = 'rgba(255,120,130,.5)'; c.fill(); }
-  smile(c, 0, top + 104.5, 8.2, 14.5, '#4A1D1F', '#FF8C8E');
+  smile(c, 0, top + 104.5, 6.4, 10, '#4A1D1F', '#E6A3A0');
+  blush(c, -16.5, top + 103, 3.6); blush(c, 16.5, top + 103, 3.6);
 }
 function eraserBody(c, blink, look) {
   const top = -94, bh = 82;
   for (const s of [-1, 1]) {
     const lx = s < 0 ? -18 : 8;
-    const g = c.createLinearGradient(lx, 0, lx + 10, 0); g.addColorStop(0, '#FFC2D6'); g.addColorStop(0.55, '#FF8FB1'); g.addColorStop(1, '#E0588A');
+    const g = c.createLinearGradient(lx, 0, lx + 10, 0); g.addColorStop(0, '#F2BCCD'); g.addColorStop(0.55, '#E58AA8'); g.addColorStop(1, '#C9557E');
     c.beginPath(); c.roundRect(lx, -17, 10, 19, 4.5); c.fillStyle = g; c.fill();
   }
-  let g = c.createLinearGradient(-28, top - 2, 28, top + bh); g.addColorStop(0, '#FFE3EE'); g.addColorStop(0.3, '#FFB3CB'); g.addColorStop(0.68, '#FF8FB1'); g.addColorStop(1, '#E66A96');
+  let g = c.createLinearGradient(-28, top - 2, 28, top + bh); g.addColorStop(0, '#FBE6EE'); g.addColorStop(0.3, '#F3B2C6'); g.addColorStop(0.68, '#E58AA8'); g.addColorStop(1, '#D06A8E');
   c.beginPath(); c.roundRect(-28, top, 56, bh, 19); c.fillStyle = g; c.fill();
   c.save(); c.beginPath(); c.roundRect(-28, top, 56, bh, 19); c.clip();
   const hg = c.createRadialGradient(-12, top + 11, 1, -12, top + 11, 26); hg.addColorStop(0, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -915,11 +997,11 @@ function eraserBody(c, blink, look) {
   c.fillStyle = g; c.fillRect(-30, top + 57, 60, 16);
   c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-30, top + 59.3, 60, 2.2);
   c.restore();
-  for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 19.3, top + 42, 5, 3.5, 0, 0, TAU); c.fillStyle = 'rgba(255,90,130,.45)'; c.fill(); }
-  eye(c, -10.5, top + 31, 7.5, 9.4, look, blink);
-  eye(c, 10.5, top + 31, 7.5, 9.4, look, blink);
+  eye(c, -10.5, top + 31, 5.9, 7.3, look, blink);
+  eye(c, 10.5, top + 31, 5.9, 7.3, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 5.6, top + 17.5); c.quadraticCurveTo(s * 10.5, top + 14, s * 10.5 + 5.6, top + 17.5); c.lineWidth = 2.1; c.lineCap = 'round'; c.strokeStyle = 'rgba(132,45,76,.6)'; c.stroke(); }
-  smile(c, 0, top + 41.5, 6.3, 11.5, '#581D2B', '#FF9DB6');
+  smile(c, 0, top + 41.5, 4.9, 8.5, '#4E2230', '#E39AAE');
+  blush(c, -18, top + 40, 3.4); blush(c, 18, top + 40, 3.4);
   c.beginPath(); c.moveTo(-23, top + 25); c.quadraticCurveTo(-25.5, top + 38, -22.5, top + 51); c.lineWidth = 2.6; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke();
 }
 
@@ -943,6 +1025,34 @@ function updateCharAnim(kind, p, a, dt, now, activeTool) {
   else if (a.moving) target = Math.sin(a.walk) * 0.06;
   a.tilt += (target - a.tilt) * Math.min(1, dt * 12);
 }
+// Bold cartoon outline: each character is drawn into a small offscreen sprite,
+// a plum silhouette copy is stamped around it, then the colored sprite goes on top.
+const SPR_W = 80, SPR_H = 200, SPR_S = 2, OUT_W = 1.8;
+const OUT_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.71, 0.71], [-0.71, 0.71], [0.71, -0.71], [-0.71, -0.71]];
+const SPR = {};
+function sprite(kind) {
+  if (!SPR[kind]) {
+    const c = document.createElement('canvas'); c.width = SPR_W * SPR_S; c.height = SPR_H * SPR_S;
+    const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+    SPR[kind] = { c, cx: c.getContext('2d'), t, tx: t.getContext('2d') };
+  }
+  return SPR[kind];
+}
+function renderSprite(kind, blink, look) {
+  const s = sprite(kind), c = s.cx;
+  const key = blink + ',' + look;
+  if (s.key === key) return; // only re-render when the blink or facing state changes
+  s.key = key;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.c.width, s.c.height);
+  // Local units: x from -40..40, y from -197..3 (feet at y=3).
+  c.setTransform(SPR_S, 0, 0, SPR_S, 40 * SPR_S, 197 * SPR_S);
+  if (kind === 'pencil') pencilBody(c, blink, look); else eraserBody(c, blink, look);
+  const tx = s.tx;
+  tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'source-over';
+  tx.clearRect(0, 0, s.t.width, s.t.height); tx.drawImage(s.c, 0, 0);
+  tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3A2A3F'; tx.fillRect(0, 0, s.t.width, s.t.height);
+  tx.globalCompositeOperation = 'source-over';
+}
 function drawPlayer(kind, p, a, o, now, offX, active) {
   const { x: ox, y: oy, t } = o;
   const k = t / 126;
@@ -963,8 +1073,10 @@ function drawPlayer(kind, p, a, o, now, offX, active) {
   ctx.rotate(a.tilt);
   ctx.scale(a.face * k * (1 - a.squash * 0.12 + breathe), k * (1 + a.squash * 0.16 - breathe));
   const look = a.moving ? a.face * 1.0 : 0;
-  if (kind === 'pencil') pencilBody(ctx, a.blink, look);
-  else eraserBody(ctx, a.blink, look);
+  renderSprite(kind, a.blink, look);
+  const sp = sprite(kind);
+  for (const [dx, dy] of OUT_DIRS) ctx.drawImage(sp.t, -40 + dx * OUT_W, -197 + dy * OUT_W, SPR_W, SPR_H);
+  ctx.drawImage(sp.c, -40, -197, SPR_W, SPR_H);
   ctx.restore();
   if (active) {
     ctx.save();
@@ -973,6 +1085,31 @@ function drawPlayer(kind, p, a, o, now, offX, active) {
     ctx.beginPath(); ctx.arc(x, y - t * 0.75, t * 0.62, 0, TAU); ctx.stroke();
     ctx.restore();
   }
+}
+
+/* Sketchbook parallax: faint doodles drift across the paper behind the tiles. */
+const DOODLES = [];
+for (let i = 0; i < 12; i++) DOODLES.push({ x: (i * 0.618) % 1, y: 0.08 + ((i * 0.377) % 0.84), s: 0.42 + ((i * 0.37) % 0.5), k: i % 3, v: 0.006 + (i % 4) * 0.003, a: 0.07 + (i % 3) * 0.03 });
+function doodlePath(c, k) {
+  c.beginPath();
+  if (k === 0) { for (let j = 0; j < 10; j++) { const r = j % 2 ? 0.45 : 1; const an = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } c.closePath(); }
+  else if (k === 1) { c.moveTo(0, 0.35); c.bezierCurveTo(-1.1, -0.2, -0.4, -1.0, 0, -0.45); c.bezierCurveTo(0.4, -1.0, 1.1, -0.2, 0, 0.35); }
+  else { for (let j = 0; j <= 36; j++) { const an = j * 0.3, r = 0.05 + j * 0.02; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } }
+}
+function drawParallax(now, ox, oy, t, W, H) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(ox, oy, W * t, H * t); ctx.clip();
+  ctx.strokeStyle = '#3A2A3F'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const d of DOODLES) {
+    const px = ((d.x + now / 1000 * d.v) % 1 + 1) % 1;
+    const x = ox + px * W * t, y = oy + d.y * H * t;
+    const sc = d.s * t * 0.9;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(now / 1800 + d.x * 6) * 0.15); ctx.scale(sc, sc);
+    ctx.globalAlpha = d.a; ctx.lineWidth = (t * 0.035) / sc;
+    doodlePath(ctx, d.k); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 /* ---------- TV frame ---------- */
@@ -987,6 +1124,7 @@ function drawTv(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bgCanvas, 0, 0);
+  drawParallax(now, ox, oy, t, LEVELS[currentLevel].width, LEVELS[currentLevel].height);
   ctx.save();
   ctx.translate(sx, sy);
   drawDynamicTiles(V, now, ox, oy, t);
@@ -1011,9 +1149,10 @@ function drawTv(now) {
 function renderTvHud() {
   const L = LEVELS[currentLevel];
   const V = currentView();
-  const elapsed = gameState ? (performance.now() - levelStart) / 1000 : 0;
+  const elapsed = gameState ? gameState.time : 0;
   const st = gameState ? starsFor(L, elapsed) : 0;
   setText($('hudLevelCircle'), String(currentLevel + 1));
+  { const badge = $('hudLevelCircle'), w = 'hw' + Math.floor(currentLevel / 5); if (!badge.classList.contains(w)) { badge.classList.remove('hw0', 'hw1', 'hw2'); badge.classList.add(w); } }
   setText($('hudLevelName'), L.name.toUpperCase());
   setText($('hudTime'), elapsed.toFixed(1) + 's');
   setStarHtml($('hudStars'), st);
@@ -1038,9 +1177,11 @@ function drawAvatar(c, kind, cx, cy, r) {
   c.beginPath(); c.arc(cx, cy, r, 0, TAU);
   const g = c.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.05, cx, cy, r);
   if (kind === 'pencil') { g.addColorStop(0, '#FFF0B8'); g.addColorStop(0.5, '#FFC24B'); g.addColorStop(1, '#E8921F'); }
-  else { g.addColorStop(0, '#FFE8F1'); g.addColorStop(0.5, '#FF8FB1'); g.addColorStop(1, '#E0588A'); }
+  else { g.addColorStop(0, '#FBE6EE'); g.addColorStop(0.5, '#E58AA8'); g.addColorStop(1, '#C9557E'); }
   c.fillStyle = g; c.fill();
-  c.lineWidth = Math.max(1.5, r * 0.08); c.strokeStyle = 'rgba(255,251,240,.95)'; c.stroke();
+  c.lineWidth = Math.max(2.2, r * 0.13); c.strokeStyle = '#3A2A3F'; c.stroke();
+  c.beginPath(); c.arc(cx, cy, r - r * 0.07, 0, TAU);
+  c.lineWidth = Math.max(1, r * 0.04); c.strokeStyle = 'rgba(255,251,240,.9)'; c.stroke();
   c.beginPath(); c.arc(cx, cy, r - c.lineWidth, 0, TAU); c.clip();
   c.translate(cx, cy);
   const s = r / 23; c.scale(s, s);
@@ -1096,6 +1237,8 @@ function handleSimEvents(now) {
       if (now - lastRubSfx > 110) { lastRubSfx = now; audio.sfx('rub'); }
     }
     else if (ev === 'pop') { audio.sfx('pop'); FX.setShake(0.12); boardDirty = true; }
+    else if (ev === 'portal') { audio.sfx('chime'); for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y - 0.5, { count: 10, speed: 2.2, colors: ['#9B7BFF', '#5EE2D0', '#FFFFFF'], life: 0.5, shape: 'star', size: 2.2, grav: 0, lift: 0.4 }); }
+    else if (ev === 'bounce') { audio.sfx('plate'); FX.worldBurst(P.x, P.y + 0.1, { count: 9, speed: 2.6, colors: ['#FF9B82', '#FFFFFF'], life: 0.45, shape: 'circle', size: 2.2, grav: 4, lift: 0.6 }); }
     else if (ev === 'plate') { audio.sfx('plate'); FX.worldBurst(P.x, P.y, { count: 8, speed: 2, colors: ['#FFE08A', '#FFFFFF'], life: 0.5, shape: 'star', size: 2.4, grav: 5 }); }
     else if (ev === 'gate') { audio.sfx('gate'); boardDirty = true; FX.worldBurst(E.x, E.y, { count: 10, speed: 2.4, colors: ['#8ED2FF', '#FFFFFF'], life: 0.6, shape: 'star', size: 2.4, grav: 4 }); }
     else if (ev === 'death') {
@@ -1144,10 +1287,10 @@ function tvLoop(now) {
   if (canvas.width < 4) return;
 
   // Pause: latched by the phone Pause buttons; also held while a phone is missing.
-  const wantUserPause = !!(phoneInputs[0].pause || phoneInputs[1].pause);
+  const wantUserPause = userPause;
   if (wantUserPause !== pausedByUser) {
     pausedByUser = wantUserPause;
-    broadcast({ type: 'paused', paused: pausedByUser || pausedByDrop });
+    broadcast({ type: 'paused', paused: pausedByUser || pausedByDrop, user: pausedByUser });
   }
 
   runSimulation(now, dt);
@@ -1177,6 +1320,7 @@ let phoneLevel = 1, phoneLevelName = '', phoneLevelIndex = 0;
 let phoneMeterP = 5, phoneMeterE = 4;
 let phonePencilPos = { x: 0, y: 0 }, phoneEraserPos = { x: 0, y: 0 };
 let phoneInkStrokes = [];
+let phoneGrid = null;
 
 function onPhoneWelcome(msg) {
   phoneSlot = msg.slot;
@@ -1227,6 +1371,7 @@ function applyPhoneHud(m) {
   if (m.pencilPos) phonePencilPos = m.pencilPos;
   if (m.eraserPos) phoneEraserPos = m.eraserPos;
   if (m.inkStrokes) phoneInkStrokes = m.inkStrokes;
+  if (m.grid) phoneGrid = m.grid;
   const isP = phoneChar === 'pencil';
   const pct = clamp01(isP ? phoneMeterP / 5 : phoneMeterE / 4);
   setText($('rolePct'), Math.round(pct * 100) + '%');
@@ -1249,32 +1394,37 @@ function sendPhoneInput() {
   if (mode !== 'phone' || !ws || ws.readyState !== 1) return;
   ws.send(JSON.stringify({ type: 'input', slot: phoneSlot, ...phoneInputState }));
 }
+const holdReleasers = new Set();
+function releaseAllHolds() { for (const r of [...holdReleasers]) r(); }
+window.addEventListener('blur', releaseAllHolds);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllHolds(); });
 function bindHold(btnId, onDown, onUp) {
   const b = $(btnId);
   if (!b) return;
-  let downAt = 0, releaseTimer = null;
-  const down = (e) => {
-    e.preventDefault();
-    if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; }
-    if (b.classList.contains('pressed')) return;
-    b.classList.add('pressed'); downAt = Date.now();
-    audio.sfx('tap');
-    onDown(); sendPhoneInput();
-  };
-  const up = (e) => {
-    e.preventDefault();
-    if (!b.classList.contains('pressed')) return;
+  let downAt = 0, releaseTimer = null, active = false;
+  // Release is idempotent: any cancel path (lift, cancel, lost capture, blur) calls it.
+  const release = () => {
+    if (!active) return;
+    active = false;
     b.classList.remove('pressed');
     const held = Date.now() - downAt;
     const finish = () => { releaseTimer = null; onUp(); sendPhoneInput(); };
+    if (releaseTimer) clearTimeout(releaseTimer);
+    // Keep a minimum visible hold so very short taps still register.
     if (held < 350) releaseTimer = setTimeout(finish, 350 - held); else finish();
   };
-  b.addEventListener('touchstart', down, { passive: false });
-  b.addEventListener('touchend', up, { passive: false });
-  b.addEventListener('touchcancel', up, { passive: false });
-  b.addEventListener('mousedown', down);
-  b.addEventListener('mouseup', up);
-  b.addEventListener('mouseleave', up);
+  holdReleasers.add(release);
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (e.pointerId !== undefined) { try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+    if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; }
+    if (active) return;
+    active = true; b.classList.add('pressed'); downAt = Date.now();
+    audio.sfx('tap');
+    onDown(); sendPhoneInput();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, release);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 function bindTap(btnId, cb) {
   const b = $(btnId);
@@ -1298,7 +1448,7 @@ function myPos() {
 function setupPad() {
   pad = $('drawPad');
   padCtx = pad.getContext('2d');
-  let stroke = [], padOrigin = null, active = false, strokeId = 0;
+  let stroke = [], padOrigin = null, active = false, strokeId = Date.now();
   const pointOf = (e) => {
     const rect = pad.getBoundingClientRect();
     const cl = e.touches ? e.touches[0] : e;
@@ -1383,7 +1533,7 @@ function drawPadPreview(now) {
   if (L) {
     for (let ty = 0; ty < L.height; ty++) {
       for (let tx = 0; tx < L.width; tx++) {
-        const code = (L.tiles[ty] || '')[tx];
+        const code = ((phoneGrid || L.tiles)[ty] || '')[tx];
         const p0 = toPx(tx, ty);
         if (p0.x < -scale || p0.y < -scale || p0.x > w + scale || p0.y > h + scale) continue;
         const px = p0.x, py = p0.y, r = Math.max(3, scale * 0.14);
@@ -1401,6 +1551,16 @@ function drawPadPreview(now) {
         } else if (code === 'g') {
           c.fillStyle = '#D6A55E'; c.beginPath(); c.roundRect(px + scale * 0.3, py + 2, scale * 0.4, scale - 2, scale * 0.2); c.fill();
           c.fillStyle = '#3A2A3F'; c.fillRect(px + scale * 0.36, py + scale * 0.3, scale * 0.28, scale * 0.66);
+        } else if (code === 'b') {
+          c.fillStyle = '#D9644C'; c.beginPath(); c.roundRect(px + 1, py + scale * 0.5, scale - 2, scale * 0.5 - 1, r); c.fill();
+          c.strokeStyle = '#7A2F22'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + scale * 0.25, py + scale * 0.42); c.lineTo(px + scale * 0.75, py + scale * 0.42); c.stroke();
+        } else if (code === 'u') {
+          c.fillStyle = '#C9A36B'; c.fillRect(px + 1, py + scale * 0.05, scale - 2, scale * 0.22);
+        } else if (code === 'n' || code === 'm') {
+          c.fillStyle = code === 'n' ? '#2A2140' : '#16352F'; c.beginPath(); c.ellipse(px + scale * 0.5, py + scale * 0.5, scale * 0.36, scale * 0.44, 0, 0, TAU); c.fill();
+          c.strokeStyle = code === 'n' ? '#9B7BFF' : '#5EE2D0'; c.lineWidth = 2; c.beginPath(); c.ellipse(px + scale * 0.5, py + scale * 0.5, scale * 0.22, scale * 0.26, 0, 0, TAU); c.stroke();
+        } else if (code === 't') {
+          c.fillStyle = '#5C4B7A'; c.beginPath(); c.roundRect(px + scale * 0.1, py + scale * 0.12, scale * 0.8, scale * 0.76, r); c.fill();
         } else if (code === 'i') {
           c.fillStyle = '#FFF7E3'; c.beginPath(); c.roundRect(px + 3, py + 3, scale - 6, scale - 6, r); c.fill();
         } else if (code === '^') {
@@ -1416,7 +1576,7 @@ function drawPadPreview(now) {
     // Doors.
     for (const [door, col] of [[L.pencilDoor, '#E8921F'], [L.eraserDoor, '#E0588A']]) {
       if (!door) continue;
-      const d = toPx(door[0], door[1]);
+      const d = toPx(door[0], door[1] - 1);
       c.fillStyle = col; c.beginPath(); c.roundRect(d.x + scale * 0.2, d.y + scale * 0.15, scale * 0.6, scale * 0.85, [scale * 0.3, scale * 0.3, 4, 4]); c.fill();
       c.strokeStyle = '#3A2A3F'; c.lineWidth = 2; c.stroke();
     }
@@ -1464,6 +1624,7 @@ function initPhone() {
     audio.sfx('tap');
     const code = $('codeInput').value.trim().toUpperCase();
     if (code.length !== 4) { showPhoneMsg(T('invalidCode')); return; }
+    if (ws) { ws.onclose = null; ws.close(); }
     connect(code);
     showPhoneMsg(T('waitingTv'));
   });
@@ -1473,10 +1634,7 @@ function initPhone() {
   bindHold('btnRight', () => { phoneInputState.right = true; }, () => { phoneInputState.right = false; });
   $('btnSound').addEventListener('click', () => { setSound(!soundOn); audio.sfx('tap'); });
   bindTap('btnPause', () => {
-    phoneInputState.pause = !phoneInputState.pause;
-    syncPauseButton();
-    sendPhoneInput();
-    showPhoneMsg(phoneInputState.pause ? T('paused') : '');
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pauseToggle' }));
   });
   bindTap('btnRetryPhone', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' })); });
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
