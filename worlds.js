@@ -1,14 +1,14 @@
 // The six worlds of the game. A world is a contiguous range of level IDs. Worlds marked
 // 'planned' have no levels yet; their level IDs are reserved so save data keeps its meaning
-// when the levels are added.
+// when the levels are added. All six worlds have levels now.
 
 export const WORLDS = [
   { id: 1, name: 'Notebook Kingdom', first: 1, last: 5, status: 'available', boss: null },
   { id: 2, name: 'Graphite Mountains', first: 6, last: 10, status: 'available', boss: null },
   { id: 3, name: 'Eraser Factory', first: 11, last: 15, status: 'available', boss: null },
-  { id: 4, name: 'Coloring Studio', first: 16, last: 20, status: 'planned', boss: null },
-  { id: 5, name: 'Magical Desk', first: 21, last: 25, status: 'planned', boss: null },
-  { id: 6, name: 'Master Sketchbook', first: 26, last: 30, status: 'planned', boss: 30 },
+  { id: 4, name: 'Coloring Studio', first: 16, last: 20, status: 'available', boss: null },
+  { id: 5, name: 'Magical Desk', first: 21, last: 25, status: 'available', boss: null },
+  { id: 6, name: 'Master Sketchbook', first: 26, last: 30, status: 'available', boss: 30 },
 ];
 
 export function worldOfLevel(levelId, worlds = WORLDS) {
