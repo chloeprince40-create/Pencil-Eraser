@@ -860,6 +860,9 @@ function eye(c, ox, oy, rx, ry, look, blink) {
     c.beginPath(); c.arc(ox + look - rx * 0.2, oy - h * 0.26, rx * 0.22, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
     c.beginPath(); c.arc(ox + look + rx * 0.2, oy + h * 0.22, rx * 0.1, 0, TAU); c.fillStyle = 'rgba(255,250,242,.8)'; c.fill();
   }
+  // Soft upper lid: a calmer, less wide-eyed expression.
+  c.beginPath(); c.moveTo(ox - rx * 1.05, oy - h * 0.35); c.quadraticCurveTo(ox, oy - h * 1.25, ox + rx * 1.05, oy - h * 0.35);
+  c.lineWidth = 1.8; c.lineCap = 'round'; c.strokeStyle = 'rgba(42,31,48,.75)'; c.stroke();
 }
 function smile(c, mx, my, w, d, c1, c2) {
   c.beginPath(); c.moveTo(mx - w, my); c.quadraticCurveTo(mx, my - w * 0.16, mx + w, my);
@@ -892,20 +895,19 @@ function pencilBody(c, blink, look) {
   // Pencil's "PENCIL" stripe marks.
   c.fillStyle = 'rgba(255,255,255,.45)';
   c.beginPath(); c.roundRect(-14, by + 58, 28, 3, 1.5); c.fill();
-  eye(c, -10.5, top + 93, 7.4, 9.6, look, blink);
-  eye(c, 10.5, top + 93, 7.4, 9.6, look, blink);
+  eye(c, -10.5, top + 93, 5.8, 7.4, look, blink);
+  eye(c, 10.5, top + 93, 5.8, 7.4, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 6, top + 78); c.quadraticCurveTo(s * 10.5, top + 74, s * 10.5 + 6, top + 78); c.lineWidth = 2.3; c.lineCap = 'round'; c.strokeStyle = 'rgba(123,55,13,.6)'; c.stroke(); }
-  for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 18.2, top + 106, 5.6, 3.6, 0, 0, TAU); c.fillStyle = 'rgba(255,120,130,.5)'; c.fill(); }
-  smile(c, 0, top + 104.5, 8.2, 14.5, '#4A1D1F', '#FF8C8E');
+  smile(c, 0, top + 104.5, 6.4, 10, '#4A1D1F', '#E6A3A0');
 }
 function eraserBody(c, blink, look) {
   const top = -94, bh = 82;
   for (const s of [-1, 1]) {
     const lx = s < 0 ? -18 : 8;
-    const g = c.createLinearGradient(lx, 0, lx + 10, 0); g.addColorStop(0, '#FFC2D6'); g.addColorStop(0.55, '#FF8FB1'); g.addColorStop(1, '#E0588A');
+    const g = c.createLinearGradient(lx, 0, lx + 10, 0); g.addColorStop(0, '#F2BCCD'); g.addColorStop(0.55, '#E58AA8'); g.addColorStop(1, '#C9557E');
     c.beginPath(); c.roundRect(lx, -17, 10, 19, 4.5); c.fillStyle = g; c.fill();
   }
-  let g = c.createLinearGradient(-28, top - 2, 28, top + bh); g.addColorStop(0, '#FFE3EE'); g.addColorStop(0.3, '#FFB3CB'); g.addColorStop(0.68, '#FF8FB1'); g.addColorStop(1, '#E66A96');
+  let g = c.createLinearGradient(-28, top - 2, 28, top + bh); g.addColorStop(0, '#FBE6EE'); g.addColorStop(0.3, '#F3B2C6'); g.addColorStop(0.68, '#E58AA8'); g.addColorStop(1, '#D06A8E');
   c.beginPath(); c.roundRect(-28, top, 56, bh, 19); c.fillStyle = g; c.fill();
   c.save(); c.beginPath(); c.roundRect(-28, top, 56, bh, 19); c.clip();
   const hg = c.createRadialGradient(-12, top + 11, 1, -12, top + 11, 26); hg.addColorStop(0, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -915,11 +917,10 @@ function eraserBody(c, blink, look) {
   c.fillStyle = g; c.fillRect(-30, top + 57, 60, 16);
   c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-30, top + 59.3, 60, 2.2);
   c.restore();
-  for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 19.3, top + 42, 5, 3.5, 0, 0, TAU); c.fillStyle = 'rgba(255,90,130,.45)'; c.fill(); }
-  eye(c, -10.5, top + 31, 7.5, 9.4, look, blink);
-  eye(c, 10.5, top + 31, 7.5, 9.4, look, blink);
+  eye(c, -10.5, top + 31, 5.9, 7.3, look, blink);
+  eye(c, 10.5, top + 31, 5.9, 7.3, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 5.6, top + 17.5); c.quadraticCurveTo(s * 10.5, top + 14, s * 10.5 + 5.6, top + 17.5); c.lineWidth = 2.1; c.lineCap = 'round'; c.strokeStyle = 'rgba(132,45,76,.6)'; c.stroke(); }
-  smile(c, 0, top + 41.5, 6.3, 11.5, '#581D2B', '#FF9DB6');
+  smile(c, 0, top + 41.5, 4.9, 8.5, '#4E2230', '#E39AAE');
   c.beginPath(); c.moveTo(-23, top + 25); c.quadraticCurveTo(-25.5, top + 38, -22.5, top + 51); c.lineWidth = 2.6; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke();
 }
 
@@ -1038,7 +1039,7 @@ function drawAvatar(c, kind, cx, cy, r) {
   c.beginPath(); c.arc(cx, cy, r, 0, TAU);
   const g = c.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.05, cx, cy, r);
   if (kind === 'pencil') { g.addColorStop(0, '#FFF0B8'); g.addColorStop(0.5, '#FFC24B'); g.addColorStop(1, '#E8921F'); }
-  else { g.addColorStop(0, '#FFE8F1'); g.addColorStop(0.5, '#FF8FB1'); g.addColorStop(1, '#E0588A'); }
+  else { g.addColorStop(0, '#FBE6EE'); g.addColorStop(0.5, '#E58AA8'); g.addColorStop(1, '#C9557E'); }
   c.fillStyle = g; c.fill();
   c.lineWidth = Math.max(1.5, r * 0.08); c.strokeStyle = 'rgba(255,251,240,.95)'; c.stroke();
   c.beginPath(); c.arc(cx, cy, r - c.lineWidth, 0, TAU); c.clip();
@@ -1249,32 +1250,37 @@ function sendPhoneInput() {
   if (mode !== 'phone' || !ws || ws.readyState !== 1) return;
   ws.send(JSON.stringify({ type: 'input', slot: phoneSlot, ...phoneInputState }));
 }
+const holdReleasers = new Set();
+function releaseAllHolds() { for (const r of [...holdReleasers]) r(); }
+window.addEventListener('blur', releaseAllHolds);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllHolds(); });
 function bindHold(btnId, onDown, onUp) {
   const b = $(btnId);
   if (!b) return;
-  let downAt = 0, releaseTimer = null;
-  const down = (e) => {
-    e.preventDefault();
-    if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; }
-    if (b.classList.contains('pressed')) return;
-    b.classList.add('pressed'); downAt = Date.now();
-    audio.sfx('tap');
-    onDown(); sendPhoneInput();
-  };
-  const up = (e) => {
-    e.preventDefault();
-    if (!b.classList.contains('pressed')) return;
+  let downAt = 0, releaseTimer = null, active = false;
+  // Release is idempotent: any cancel path (lift, cancel, lost capture, blur) calls it.
+  const release = () => {
+    if (!active) return;
+    active = false;
     b.classList.remove('pressed');
     const held = Date.now() - downAt;
     const finish = () => { releaseTimer = null; onUp(); sendPhoneInput(); };
+    if (releaseTimer) clearTimeout(releaseTimer);
+    // Keep a minimum visible hold so very short taps still register.
     if (held < 350) releaseTimer = setTimeout(finish, 350 - held); else finish();
   };
-  b.addEventListener('touchstart', down, { passive: false });
-  b.addEventListener('touchend', up, { passive: false });
-  b.addEventListener('touchcancel', up, { passive: false });
-  b.addEventListener('mousedown', down);
-  b.addEventListener('mouseup', up);
-  b.addEventListener('mouseleave', up);
+  holdReleasers.add(release);
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (e.pointerId !== undefined) { try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+    if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; }
+    if (active) return;
+    active = true; b.classList.add('pressed'); downAt = Date.now();
+    audio.sfx('tap');
+    onDown(); sendPhoneInput();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, release);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 function bindTap(btnId, cb) {
   const b = $(btnId);

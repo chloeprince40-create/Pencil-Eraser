@@ -170,7 +170,7 @@
   .roleBarFill{height:100%;width:0;border-radius:99px;background:linear-gradient(180deg,#FFF3C2,var(--role) 50%,var(--role-d));transition:width .15s ease-out}
   .roleHolds{display:flex;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:.6px;opacity:.7;text-transform:uppercase}
   #controller{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:none}
-  .ctrl{position:relative;height:clamp(78px,15vh,118px);border-radius:32px;border:4px solid var(--plum);background:linear-gradient(180deg,#FFFFFF,#FFF0D6);box-shadow:0 8px 0 var(--plum);display:flex;align-items:center;justify-content:center;color:var(--plum);transition:transform .07s ease, box-shadow .07s ease, background .1s}
+  .ctrl{position:relative;height:clamp(78px,15vh,118px);border-radius:32px;border:4px solid var(--plum);background:linear-gradient(180deg,#FFFFFF,#FFF0D6);box-shadow:0 8px 0 var(--plum);display:flex;align-items:center;justify-content:center;color:var(--plum);transition:transform .07s ease, box-shadow .07s ease, background .1s;touch-action:none;user-select:none;-webkit-user-select:none}
   .ctrl svg{width:46px;height:46px}
   .ctrl.pressed,.ctrl:active{transform:translateY(6px);box-shadow:0 2px 0 var(--plum);background:linear-gradient(180deg,var(--role-l),var(--role))}
   #btnAction{display:none}
