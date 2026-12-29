@@ -34,6 +34,13 @@ kept below for reference.
 - Gamepad input has not been checked in a browser with a real controller.
 - Gamepad cannot draw or rub, and it cannot start a game on its own (the game still needs two phones).
 
+## Stage 6: fixed-step simulation clock
+
+- `sim-clock.js` turns real frame time into whole 1/60 s steps. A slow frame runs several steps, so the game runs at real speed on a slow TV. Real time per frame is capped at 0.25 s (15 steps), and the rest is dropped so a backgrounded tab does not replay minutes. Leftover time is cleared on pause, on level select and on level start.
+- At 60 fps this is one step per frame, as before, so the golden physics digests are unchanged. Other frame rates now give the same game, which they did not before.
+- Browser: level 9 (seeded with 1–8 cleared, default 25 s walk limit) won in 41.6 s. It failed the same limit before this change.
+- Tests: `tests/sim-clock.test.mjs` (6 tests): drift-free at 60 fps, real speed at 144 fps, real speed at 20 fps and 5 fps, the frame cap and backlog drop, bad frame times, reset.
+
 ## Browser playthrough on the final tree (two phones, levels 1–15)
 
 Run on `/tmp/pe-v9` (a copy of the working tree at `7490fa2`, on `wrangler dev` port 8802), with the TV at 426 x 240 and a 70 s limit per walk. All 15 levels won in one run (level 14 on its second attempt). Pause (phone 0 pauses, phone 1 resumes), rub (wall gone on both pads) and reload (phone 1 rejoins mid-level) all passed. No page errors.
@@ -49,7 +56,7 @@ Before this run, several levels failed in the browser and were traced to this sa
 - Level 9 and the later levels failed because the TV ran far slower than real time, so a walk outlasted the harness's 25 s limit. With the 70 s limit they win.
 - Levels 9–15 were checked separately (seeded with levels 1–8 cleared): all won on the first attempt on the final tree.
 
-**Open for the TV:** the simulation advances by the real frame time, capped at 0.05 s per frame. On a slow TV, the game runs in slow motion. A fixed-step accumulator would keep it at real speed. This is not done.
+**Fixed by the fixed-step clock (see Stage 6):** the TV simulation used to advance by the real frame time, capped at 0.05 s per frame, so a slow TV ran in slow motion. Level 9 failed the default 25 s walk limit for that reason.
 
 ## Stage 4: performance, listeners and reconnects (brief item 14)
 
@@ -178,5 +185,5 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 ## Tests
 
-- `npm test`: 144 unit tests (stage 4 adds 3 particle-cap and 1 reconnect-delay test; stage 5 adds 6 audio and 6 gamepad tests) (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
+- `npm test`: 150 unit tests (stage 6 adds 6 fixed-step clock tests; stage 4 adds 3 particle-cap and 1 reconnect-delay test; stage 5 adds 6 audio and 6 gamepad tests) (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
 - `PE_BASE=<url> npm run test:live`: adds the WebSocket integration tests. Last run in stage 4: 145 of 145 against a local `wrangler dev`.
