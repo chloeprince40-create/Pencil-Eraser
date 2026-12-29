@@ -3,260 +3,322 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#FFF4DE">
 <title>Pencil &amp; Eraser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --paper:#f7f2e8; --ink:#2b2b2b; --pencil:#f5a623; --pencil-dark:#d98200; --eraser:#e889a8; --eraser-dark:#4a90d9;
-    --ui:#fff8ef; --line:#d8cdb8;
+    --cream:#FFF4DE; --paper:#FFFBF0; --paper-2:#FBEFD2;
+    --plum:#3A2A3F; --plum-2:#4B3851; --plum-soft:#7A6783;
+    --pencil:#FFC24B; --pencil-d:#E8921F; --pencil-l:#FFE7A8;
+    --eraser:#FF8FB1; --eraser-d:#E0588A; --eraser-l:#FFD9E6;
+    --mint:#7EDBC0; --mint-d:#2FAE8E; --sky:#8ED2FF; --sky-d:#3C92D9;
+    --teal:#3A9196; --teal-d:#1D5A60; --teal-l:#8ED9CD;
+    --coral:#FF8F7A; --ok:#5DBB7A;
+    --role:var(--pencil); --role-d:var(--pencil-d); --role-l:var(--pencil-l);
+    --font:"Fredoka","Nunito","Trebuchet MS",ui-rounded,system-ui,sans-serif;
   }
-  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  button{font:inherit;color:inherit;background:none;border:none;padding:0;margin:0;touch-action:none;user-select:none;-webkit-user-select:none}
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#E9B98A;color:var(--plum);font-family:var(--font);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+  button{font:inherit;color:inherit;background:none;border:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
   input{font:inherit}
-  .hidden{display:none !important}
+  svg{display:block}
 
-  /* TV */
-  #tv{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%, #d4b896 0%, #b8956a 40%, #8a6a42 100%);}
-  #tvTop{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;gap:10px;border-bottom:2px solid #e6dcc7;background:rgba(255,250,240,0.92);min-height:44px}
-  .brand{font-size:20px;font-weight:900;letter-spacing:1px}
-  .brand span.p{color:var(--pencil-dark)}
-  .brand span.e{color:#d45f87}
-  #tvHud{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:700}
-  .hudItem{display:flex;align-items:center;gap:8px;white-space:nowrap}
-  .meterBar{width:90px;height:12px;background:#e8dcc8;border:2px solid #bba98a;border-radius:8px;overflow:hidden;position:relative}
-  .meterFill{height:100%;width:100%;transition:width 0.08s linear}
-  #meterPFill{background:linear-gradient(90deg,#ffc45e,#f28c00)}
-  #meterEFill{background:linear-gradient(90deg,#f7a9c4,#e889a8)}
-  #tvMain{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px}
-  #gameCanvas{width:100%;height:100%;max-width:100%;max-height:100%;display:block;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,0.35)}
-  #tvOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-  .panel{pointer-events:auto;background:rgba(255,249,238,0.96);border:4px solid #cdbb9a;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,0.12);padding:28px 32px;max-width:min(920px,92vw);text-align:center}
-  .panel h1{margin:0 0 8px;font-size:54px;line-height:1}
-  .panel h2{margin:0 0 10px;font-size:36px}
-  .panel p{margin:8px 0;font-size:24px;line-height:1.3}
-  .roomCode{font-size:96px;font-weight:900;letter-spacing:14px;color:#2b2b2b;margin:10px 0 6px}
-  .sub{font-size:22px;color:#5a5348}
-  .pillRow{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-  .pill{padding:10px 18px;border-radius:999px;font-size:22px;font-weight:800;border:3px solid #cdbb9a;background:#fff}
-  .pill.ok{border-color:#7cb36a;background:#eef9e8;color:#2f6a1f}
-  .pill.wait{border-color:#d7b36a;background:#fff8df;color:#8a5a00}
-  .small{font-size:18px;color:#666}
-  #levelGrid{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:12px;margin-top:18px}
-  .lvlCard{border:3px solid #d6c8ad;border-radius:14px;padding:10px 10px;background:#fffaf1;text-align:left;min-height:92px}
-  .lvlCard.current{border-color:#f0a23a;background:#fff3dc;box-shadow:0 0 0 3px rgba(240,162,58,0.15)}
-  .lvlCard.cleared{border-color:#7fbf7f;background:#f0fff0}
-  .lvlNum{font-size:14px;font-weight:800;color:#7a6a52}
-  .lvlName{font-size:20px;font-weight:800;margin:2px 0 6px;line-height:1.1}
-  .lvlStars{font-size:20px;color:#f0a23a;letter-spacing:2px;min-height:24px}
-  .lvlTime{font-size:14px;color:#666;min-height:18px}
-  #countdownNum{font-size:140px;font-weight:900;line-height:1;margin:10px 0;color:#d98200}
+  /* ---------- shared pieces ---------- */
+  .kicker{font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--plum-soft)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 22px;border-radius:999px;border:4px solid var(--plum);background:var(--paper);font-size:22px;font-weight:700;color:var(--plum);box-shadow:0 6px 0 var(--plum);transition:transform .08s ease, box-shadow .08s ease, filter .15s}
+  .btn:hover{filter:brightness(1.04)}
+  .btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--plum)}
+  .btn.pink{background:var(--eraser)}
+  .btn.yellow{background:var(--pencil)}
+  .btn.mint{background:var(--mint)}
+  .btn.ghost{background:var(--paper-2)}
+  .btn.wide{width:100%;min-height:64px;font-size:26px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;font-size:19px;font-weight:600;border:3px solid var(--plum);background:#fff;box-shadow:0 3px 0 var(--plum)}
+  .pill.ok{background:#DDF7E8}
+  .pill.wait{background:#FFF1CC}
+  .pillRow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px}
+  .sub{font-size:21px;line-height:1.3;color:var(--plum-2);margin:10px 0}
+  .small{font-size:16px;color:var(--plum-soft);margin:10px 0}
+  .chip{padding:4px 14px;border-radius:999px;border:3px solid var(--plum);background:var(--paper);font-size:16px;font-weight:700;box-shadow:0 3px 0 var(--plum)}
+  .chip.on{background:var(--pencil)}
+  .iconBtn{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--plum);color:var(--paper);box-shadow:0 5px 0 #1d1421;border:3px solid rgba(255,251,240,.18);transition:transform .08s ease, box-shadow .08s ease}
+  .iconBtn svg{width:24px;height:24px}
+  .iconBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #1d1421}
+  .iconBtn.off{opacity:.6}
 
-  /* PHONE */
-  #phone{position:fixed;inset:0;width:100%;height:100svh;display:none;flex-direction:column;background:linear-gradient(180deg,#D49A5A 0%,#BE8045 50%,#9F6333 100%);padding:6px 10px calc(6px + env(safe-area-inset-bottom));gap:6px;overflow:hidden;touch-action:none;overscroll-behavior:none}
-  #phoneTop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px 0}
-  #phoneTitle{font-size:22px;font-weight:900}
-  .iconBtn{width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,226,184,0.3);background:linear-gradient(180deg,#463531,#241C23);color:#FFF6E5;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(26,12,4,0.42);cursor:pointer}
-  #phoneRole{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-radius:27px;background:linear-gradient(180deg,#463531,#241C23);border:1.8px solid rgba(255,226,184,0.3);color:#FFF6E5;box-shadow:0 6px 0 rgba(26,12,4,0.42);flex:1;min-width:0}
-  #phoneStatus{font-size:15px;color:#5a5348;min-height:20px;padding:0 4px}
-  #joinPanel{background:rgba(255,255,255,0.8);border:3px solid #d8cdb8;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center}
-  #codeInput{width:220px;max-width:100%;font-size:40px;letter-spacing:10px;text-align:center;padding:10px 8px;border-radius:12px;border:3px solid #cdbb9a;background:#fff;color:#333;text-transform:uppercase}
-  #joinBtn{min-height:70px;min-width:220px;padding:14px 20px;border-radius:16px;background:#2f7d4f;color:#fff;font-size:28px;font-weight:900;border:3px solid #23613d}
-  #joinBtn:active{transform:translateY(1px)}
-  #phoneHud{display:none;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
-  .hudCard{background:rgba(255,255,255,0.8);border:3px solid #d8cdb8;border-radius:16px;padding:8px 10px;min-height:0;display:flex;flex-direction:column;justify-content:center}
-  .roleCard{background:linear-gradient(180deg,#3E3137,#231B22);border:1.8px solid rgba(255,226,184,0.28);border-radius:28px;padding:12px 16px;box-shadow:0 8px 0 rgba(26,12,4,0.42);display:flex;flex-direction:column;gap:6px}
-  .roleCard .roleIcon{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#3D2114;border:3px solid rgba(255,246,226,0.88)}
-  .roleCard .roleLabel{font-size:24px;font-weight:900;color:#FFF7E8;letter-spacing:1.2px}
-  .roleCard .rolePct{font-size:20px;font-weight:900}
-  .roleCard .roleBar{height:16px;border-radius:8px;background:#171218;border:1px solid rgba(255,255,255,0.09);overflow:hidden}
-  .roleCard .roleBarFill{height:100%;border-radius:8px}
-  .roleCard .roleHold{font-size:10px;font-weight:700;color:rgba(255,236,212,0.52);letter-spacing:0.6px}
-  .hudLabel{font-size:13px;color:#6a6256;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}
-  .hudValue{font-size:24px;font-weight:900;line-height:1.15}
-  #phoneMeterWrap{margin-top:6px;width:100%;height:16px;background:#e8dcc8;border:2px solid #bba98a;border-radius:10px;overflow:hidden}
-  #phoneMeterFill{height:100%;width:0%;background:#f5a623}
-  #controller{display:none;flex-direction:column;gap:10px;align-items:center;justify-content:flex-start}
-  .side{display:none}
-  .arrowRow{display:flex;gap:18px;justify-content:center;width:100%;padding:6px 0}
-  .roundBtn{width:86px;height:86px;border-radius:30px;border:2px solid #cdbb9a;background:linear-gradient(180deg,#fffdf8,#efe3c8);font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 #d7c9ad;touch-action:none}
-  .roundBtn:active,.roundBtn.pressed{transform:translateY(3px);box-shadow:0 3px 0 #d7c9ad;background:linear-gradient(180deg,#f6ecd4,#eadbb8)}
-  .arrowRow{display:flex;gap:18px;justify-content:center;width:100%;padding:6px 0}
-  .ctrlBtn{flex:1;min-width:0;min-height:0;height:100%;border-radius:24px;border:4px solid #bfae90;background:linear-gradient(180deg,#fffdf8,#efe3c8);font-size:48px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 #d7c9ad;active:none}
-  .ctrlBtn:active,.ctrlBtn.pressed{transform:translateY(3px);box-shadow:0 3px 0 #d7c9ad;background:linear-gradient(180deg,#f6ecd4,#eadbb8)}
-  #btnAction{font-size:26px;line-height:1.1;flex-direction:column;gap:4px;border-color:#9ab5cf;background:linear-gradient(180deg,#f7fbff,#dcecf9);box-shadow:0 6px 0 #c7d9ea}
-  #btnAction.pencil{border-color:#e0b06a;background:linear-gradient(180deg,#fff8e8,#f6dfb0);box-shadow:0 6px 0 #ecd59f}
-  #btnAction.eraser{border-color:#d4a7c0;background:linear-gradient(180deg,#fff6fa,#f3dce8);box-shadow:0 6px 0 #ebd2de}
-  #btnAction .icon{font-size:44px}
-  #btnAction .label{font-size:24px;font-weight:900}
-  #phoneBottom{display:none;gap:10px}
-  .smallBtn{flex:1;min-height:70px;border-radius:16px;border:3px solid #cdbb9a;background:#fff7e8;font-size:22px;font-weight:900}
-  .smallBtn:active,.smallBtn.pressed{transform:translateY(2px);background:#f1e4c8}
-  #nextWrap{display:none}
-  #nextBtn{width:100%;min-height:76px;border-radius:18px;border:3px solid #5f9f6a;background:#eaf8ea;color:#225a2b;font-size:28px;font-weight:900}
-  #selectWrap{display:none;position:absolute;left:10px;right:10px;bottom:calc(10px + 70px + 10px + env(safe-area-inset-bottom));z-index:5;background:rgba(255,250,242,0.98);border:3px solid #d8cdb8;border-radius:16px;padding:10px;gap:8px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,0.18)}
-  #selectWrap .row{display:flex;gap:8px;width:100%}
-  #levelSelectLabel{flex:1;text-align:center;font-size:20px;font-weight:800}
-  @media (max-width: 520px){
-    .roomCode{font-size:72px;letter-spacing:10px}
-    .panel h1{font-size:42px}
-    .panel p{font-size:20px}
-    #levelGrid{grid-template-columns:repeat(3,minmax(90px,1fr))}
+  /* ---------- TV ---------- */
+  #tv{position:fixed;inset:0;display:flex;flex-direction:column;background:
+      radial-gradient(ellipse at 30% 0%, rgba(255,236,200,.55), rgba(255,236,200,0) 55%),
+      linear-gradient(160deg,#E7B07A 0%,#CF8D56 45%,#A86A3B 100%);}
+  #tvTop{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:84px;background:linear-gradient(180deg,rgba(58,42,63,.96),rgba(58,42,63,.86));box-shadow:0 5px 0 rgba(29,20,33,.35)}
+  .hudCard{display:flex;align-items:center;gap:12px;background:var(--paper);color:var(--plum);border:3px solid var(--plum);border-radius:24px;padding:6px 16px 6px 6px;box-shadow:0 5px 0 #1d1421;min-width:0}
+  .levelBadge{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:var(--plum);background:radial-gradient(circle at 35% 30%,#FFF4C8,var(--pencil) 60%,var(--pencil-d));border:3px solid var(--plum);box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
+  .levelText{display:flex;flex-direction:column;min-width:0}
+  .levelName{font-size:24px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+  .stars{display:flex;gap:2px;font-size:22px;line-height:1}
+  .star{color:#D9C7A4;text-shadow:0 2px 0 rgba(58,42,63,.25);transition:transform .2s}
+  .star.on{color:#FFB629;text-shadow:0 2px 0 var(--plum)}
+  .stars.anim .star.on{animation:starIn .6s cubic-bezier(.2,1.6,.4,1) both}
+  .timerCard{padding:6px 18px 6px 12px}
+  .clock{width:30px;height:30px;border-radius:50%;border:3px solid var(--plum);background:#fff;position:relative;flex:none}
+  .clock::before,.clock::after{content:"";position:absolute;left:50%;top:50%;background:var(--plum);border-radius:2px;transform-origin:50% 100%}
+  .clock::before{width:2.5px;height:9px;margin-left:-1.25px;margin-top:-10px;animation:tick 2s linear infinite}
+  .clock::after{width:2px;height:7px;margin-left:-1px;margin-top:-8px}
+  #hudTime{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;min-width:4.6ch}
+  .spacer{flex:1}
+  .playerCard{padding:6px 14px 6px 6px;gap:10px}
+  .playerCard.low .meterFill{animation:lowPulse .7s ease-in-out infinite}
+  .avatar{width:48px;height:48px;border-radius:50%;flex:none}
+  .playerText{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .playerText .kicker{font-size:13px;color:var(--plum);letter-spacing:1.5px}
+  .meter{width:170px;height:16px;border-radius:99px;background:#EAD6B2;border:2.5px solid var(--plum);overflow:hidden;position:relative}
+  .meterFill{height:100%;width:100%;border-radius:99px;transition:width .15s ease-out;position:relative;overflow:hidden}
+  .meterFill::after{content:"";position:absolute;left:6px;right:6px;top:2px;height:4px;border-radius:4px;background:rgba(255,255,255,.55)}
+  #meterPFill{background:linear-gradient(180deg,#FFF0B0,var(--pencil) 45%,var(--pencil-d))}
+  #meterEFill{background:linear-gradient(180deg,#FFE4EE,var(--eraser) 45%,var(--eraser-d))}
+  .pct{font-size:20px;font-weight:700;min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+  .tvBtns{display:flex;gap:10px}
+  .tvBtns .iconBtn{width:56px;height:56px}
+  .tvBtns .iconBtn svg{width:26px;height:26px}
+
+  #tvMain{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px 16px 16px}
+  #gameCanvas{width:100%;height:100%;display:block;border-radius:26px;border:6px solid var(--paper);box-shadow:0 10px 0 rgba(58,42,63,.35),0 26px 50px rgba(40,18,6,.35);background:var(--paper)}
+  #tvOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;padding:24px}
+  #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+  .panel{pointer-events:auto;position:relative;background:var(--paper);color:var(--plum);border:5px solid var(--plum);border-radius:34px;box-shadow:0 12px 0 var(--plum),0 28px 60px rgba(30,14,4,.35);padding:28px 36px 30px;max-width:min(940px,94%);text-align:center;animation:panelIn .5s cubic-bezier(.2,1.35,.4,1) both}
+  .panel::before{content:"";position:absolute;left:50%;top:-16px;width:120px;height:30px;margin-left:-60px;background:rgba(255,226,150,.85);border:2px dashed rgba(58,42,63,.25);transform:rotate(-3deg);border-radius:4px}
+  .panel h1{margin:6px 0 4px;font-size:58px;line-height:1.05;font-weight:700}
+  .panel h2{margin:6px 0 4px;font-size:44px;line-height:1.1;font-weight:700}
+  .panel p{margin:8px 0;font-size:22px;line-height:1.3}
+  .langRow{display:flex;justify-content:flex-end;gap:8px;margin-bottom:4px}
+  .codeTiles{display:flex;gap:14px;justify-content:center;margin:14px 0 6px}
+  .codeTile{width:104px;height:124px;display:flex;align-items:center;justify-content:center;background:#fff;border:4px solid var(--plum);border-radius:24px;font-size:84px;font-weight:700;box-shadow:0 7px 0 var(--plum);animation:tileIn .6s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i) * .08s + .15s)}
+  .codeTile:nth-child(odd){transform:rotate(-2deg)}
+  .codeTile:nth-child(even){transform:rotate(2deg)}
+  .mascot{position:absolute;pointer-events:none;border:4px solid var(--plum);box-shadow:inset -6px -6px 0 rgba(0,0,0,.08)}
+  .pencilM{width:44px;height:200px;left:-58px;top:70px;transform:rotate(-16deg);background:linear-gradient(90deg,var(--pencil-l),var(--pencil) 50%,var(--pencil-d));border-radius:14px 14px 8px 8px;animation:float 3.2s ease-in-out infinite}
+  .pencilM::before{content:"";position:absolute;left:-4px;right:-4px;top:-38px;height:38px;background:#FFE3C2;border:4px solid var(--plum);border-bottom:none;clip-path:polygon(0 100%,100% 100%,50% 0);}
+  .eraserM{width:86px;height:104px;right:-62px;top:90px;transform:rotate(12deg);background:linear-gradient(160deg,#FFE3EE,var(--eraser) 55%,var(--eraser-d));border-radius:28px;animation:float 3.6s ease-in-out infinite .4s}
+  .eraserM::after{content:"";position:absolute;left:-4px;right:-4px;bottom:18px;height:22px;background:var(--sky);border-top:4px solid var(--plum);border-bottom:4px solid var(--plum)}
+  .roomPanel{padding-top:30px}
+  .countPanel{padding:30px 60px 34px}
+  #countdownNum{font-size:160px;font-weight:700;line-height:1;margin:6px 0 0;color:var(--plum);text-shadow:0 8px 0 var(--pencil);animation:countPop .75s cubic-bezier(.2,1.6,.4,1) both}
+  .clearPanel h1{color:var(--plum)}
+  .lvlSub{font-size:26px;font-weight:600;color:var(--plum-2)}
+  .starsBig{font-size:76px;display:flex;gap:6px;justify-content:center;margin:10px 0 4px}
+  .starsBig .star{font-size:76px}
+  .resultRow{display:flex;gap:14px;justify-content:center;margin-top:10px}
+  .resultBox{background:#fff;border:3px solid var(--plum);border-radius:20px;padding:8px 22px;box-shadow:0 4px 0 var(--plum);min-width:150px}
+  .resultBox span{display:block;font-size:15px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--plum-soft)}
+  .resultBox b{font-size:36px;font-variant-numeric:tabular-nums}
+  .selectPanel{width:min(1000px,94%)}
+  #levelGrid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px;margin-top:16px}
+  .lvlCard{position:relative;text-align:left;border:4px solid var(--plum);border-radius:22px;padding:8px 8px 10px;background:#fff;box-shadow:0 6px 0 var(--plum);transition:transform .12s ease, box-shadow .12s ease;animation:tileIn .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i) * .03s)}
+  .lvlCard:hover{transform:translateY(-3px) rotate(-.6deg)}
+  .lvlCard:active{transform:translateY(4px);box-shadow:0 2px 0 var(--plum)}
+  .lvlCard.current{background:#FFF1CC}
+  .lvlCard.cleared::after{content:"✓";position:absolute;right:-10px;top:-12px;width:34px;height:34px;border-radius:50%;background:var(--mint);border:3px solid var(--plum);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .lvlCard canvas{width:100%;aspect-ratio:12/7;display:block;border-radius:12px;border:2px solid var(--plum);background:var(--paper)}
+  .lvlNum{font-size:14px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--plum-soft);margin-top:8px}
+  .lvlName{font-size:21px;font-weight:700;line-height:1.1;margin:2px 0 4px}
+  .lvlStars{font-size:18px;line-height:1}
+  .lvlTime{font-size:14px;color:var(--plum-soft);min-height:18px;font-variant-numeric:tabular-nums}
+
+  /* ---------- PHONE ---------- */
+  #phone{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+    background:radial-gradient(rgba(58,42,63,.09) 1.3px, transparent 1.6px) 0 0/18px 18px, linear-gradient(180deg,#FFF9EC 0%,#FBE8C4 100%);overflow:hidden;max-width:520px;margin:0 auto;left:0;right:0}
+  #phoneTop{display:flex;align-items:center;gap:10px}
+  #phoneTop > button, #phoneTop > .iconBtn{flex-shrink:0}
+  #phoneRole{white-space:nowrap;overflow:hidden}
+  @media (max-width:440px){
+    #phoneRole{gap:6px;padding:6px 10px}
+    #phoneRoleName{font-size:17px;letter-spacing:.5px}
+    #phoneRoleSub{display:none}
+    #phoneRolePct{font-size:16px}
   }
-  @media (max-height: 640px){
-    #phone{gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-    #phoneTitle{font-size:18px}
-    #phoneRole{font-size:15px;padding:4px 10px}
-    #phoneStatus{font-size:13px;min-height:16px}
-    .hudCard{padding:4px 8px;border-width:2px;border-radius:12px}
-    .hudLabel{font-size:11px}
-    .hudValue{font-size:18px}
-    #phoneMeterWrap{height:12px;margin-top:3px}
-    .ctrlBtn{font-size:38px;border-radius:18px}
-    #btnAction .icon{font-size:32px}
-    #btnAction .label{font-size:18px}
-    .smallBtn{min-height:50px;font-size:18px;border-radius:12px}
-    #selectWrap{bottom:calc(6px + 50px + 6px + env(safe-area-inset-bottom))}
-    #nextBtn{min-height:56px;font-size:22px}
-    .roomCode{font-size:56px;letter-spacing:8px}
+  #phoneRole{flex:1;min-width:0;display:flex;align-items:center;gap:10px;justify-content:center;padding:8px 16px;border-radius:999px;background:var(--plum);color:var(--paper);border:3px solid rgba(255,251,240,.15);box-shadow:0 5px 0 #1d1421}
+  #phoneRoleName{font-size:20px;font-weight:700;letter-spacing:1px;color:var(--role)}
+  #phoneRoleSub{font-size:13px;font-weight:600;letter-spacing:1.5px;opacity:.75}
+  #phoneRolePct{font-size:18px;font-weight:700;color:var(--role);font-variant-numeric:tabular-nums}
+  #phoneStatus{font-size:17px;font-weight:600;text-align:center;color:var(--plum-2);min-height:24px;opacity:0;transform:translateY(-4px);transition:opacity .2s, transform .2s}
+  #phoneStatus.show{opacity:1;transform:none}
+  .phoneMain{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+  .card{background:var(--paper);border:4px solid var(--plum);border-radius:28px;box-shadow:0 7px 0 var(--plum)}
+  #joinPanel{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 18px 20px;margin-top:auto;margin-bottom:auto}
+  .joinTitle{font-size:22px;font-weight:700}
+  #codeInput{width:min(260px,80%);font-size:44px;letter-spacing:12px;text-align:center;padding:6px 8px 2px 16px;border-radius:20px;border:4px solid var(--plum);background:#fff;color:var(--plum);text-transform:uppercase;font-weight:700;box-shadow:inset 0 4px 0 rgba(58,42,63,.08);outline:none}
+  #codeInput:focus{border-color:var(--pencil-d)}
+  #joinBtn{width:min(260px,80%)}
+  #padCard{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px 12px;gap:8px}
+  .padHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tag{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;border:3px solid var(--plum);background:var(--role);font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;box-shadow:0 3px 0 var(--plum)}
+  .levelTag{font-size:15px;font-weight:600;color:var(--plum-soft);text-transform:uppercase;letter-spacing:.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .padWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+  #drawPad{height:100%;max-height:100%;width:auto;max-width:100%;aspect-ratio:1/1;border-radius:20px;border:3px solid var(--plum);background:var(--paper);touch-action:none;display:block;box-shadow:inset 0 0 0 6px rgba(255,255,255,.4)}
+  #phoneHud{display:flex;align-items:center;gap:12px;padding:10px 14px 12px 12px;background:var(--plum);color:var(--paper);border-color:var(--plum);border-radius:26px;box-shadow:0 6px 0 #1d1421}
+  #roleIconCanvas{width:56px;height:56px;flex:none;border-radius:50%}
+  .roleInfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .roleTop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .roleLabel{font-size:24px;font-weight:700;letter-spacing:1px}
+  .rolePct{font-size:22px;font-weight:700;color:var(--role);font-variant-numeric:tabular-nums}
+  .roleBar{height:16px;border-radius:99px;background:#1F1626;border:2px solid rgba(255,251,240,.25);overflow:hidden}
+  .roleBarFill{height:100%;width:0;border-radius:99px;background:linear-gradient(180deg,#FFF3C2,var(--role) 50%,var(--role-d));transition:width .15s ease-out}
+  .roleHolds{display:flex;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:.6px;opacity:.7;text-transform:uppercase}
+  #controller{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:none}
+  .ctrl{position:relative;height:clamp(78px,15vh,118px);border-radius:32px;border:4px solid var(--plum);background:linear-gradient(180deg,#FFFFFF,#FFF0D6);box-shadow:0 8px 0 var(--plum);display:flex;align-items:center;justify-content:center;color:var(--plum);transition:transform .07s ease, box-shadow .07s ease, background .1s}
+  .ctrl svg{width:46px;height:46px}
+  .ctrl.pressed,.ctrl:active{transform:translateY(6px);box-shadow:0 2px 0 var(--plum);background:linear-gradient(180deg,var(--role-l),var(--role))}
+  #btnAction{display:none}
+  #phoneBottom{flex:none}
+  #nextBtn{background:var(--mint)}
+
+  /* ---------- motion ---------- */
+  @keyframes panelIn{from{transform:translateY(18px) scale(.92);opacity:0}to{transform:none;opacity:1}}
+  @keyframes countPop{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+  @keyframes tileIn{from{transform:translateY(16px) scale(.8);opacity:0}to{opacity:1}}
+  @keyframes starIn{0%{transform:scale(0) rotate(-40deg);opacity:0}70%{transform:scale(1.25) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+  @keyframes float{0%,100%{translate:0 0}50%{translate:0 -10px}}
+  @keyframes tick{to{transform:rotate(360deg)}}
+  @keyframes lowPulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+  @media (max-width:1100px){
+    .meter{width:110px}
+    .levelName{max-width:170px}
+    #hudTime{font-size:26px}
+    .playerText .kicker{display:none}
   }
-  /* Polish pass */
-  body{background:radial-gradient(ellipse at 30% 20%, #fffaf0 0%, #f3ead6 55%, #e8ddc2 100%);background-image:radial-gradient(ellipse at 30% 20%, #fffaf0 0%, #f3ead6 55%, #e8ddc2 100%), repeating-linear-gradient(0deg, rgba(120,100,70,0.03) 0px, rgba(120,100,70,0.03) 1px, transparent 1px, transparent 3px)}
-  #tv{background:radial-gradient(ellipse at 30% 20%, #fffaf0 0%, #f3ead6 55%, #e8ddc2 100%)}
-  #tvTop{backdrop-filter:blur(6px);box-shadow:0 4px 12px rgba(0,0,0,0.06)}
-  .brand{font-family:system-ui,sans-serif;text-shadow:0 2px 0 rgba(255,255,255,0.6)}
-  .panel{box-shadow:0 20px 50px rgba(0,0,0,0.18), 0 2px 0 rgba(255,255,255,0.6) inset;border-width:3px;border-radius:28px;background:linear-gradient(180deg,rgba(255,252,245,0.98),rgba(250,243,228,0.96))}
-  .panel h1,.panel h2{text-shadow:0 2px 0 rgba(255,255,255,0.5)}
-  .roomCode{text-shadow:0 3px 0 rgba(0,0,0,0.08)}
-  .pill{box-shadow:0 3px 0 rgba(0,0,0,0.08);transition:transform .12s ease, box-shadow .12s ease}
-  .pill:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,0.08)}
-  .lvlCard{box-shadow:0 4px 10px rgba(0,0,0,0.06);transition:transform .12s ease, box-shadow .12s ease}
-  .lvlCard:hover{transform:translateY(-2px);box-shadow:0 8px 16px rgba(0,0,0,0.1)}
-  #gameCanvas{box-shadow:0 12px 30px rgba(0,0,0,0.12);border:4px solid #e0d4bc}
-  #phone{background:linear-gradient(180deg,#fffaf0 0%,#f0e4cc 100%)}
-  .ctrlBtn{box-shadow:0 6px 0 #d7c9ad, 0 10px 20px rgba(0,0,0,0.08);transition:transform .08s ease, box-shadow .08s ease}
-  .ctrlBtn:active,.ctrlBtn.pressed{transform:translateY(4px);box-shadow:0 2px 0 #d7c9ad, 0 4px 8px rgba(0,0,0,0.06)}
-  #drawPad{box-shadow:inset 0 2px 6px rgba(0,0,0,0.06), 0 4px 10px rgba(0,0,0,0.08)}
-  .smallBtn{box-shadow:0 4px 0 #d7c9ad;transition:transform .08s ease}
-  .smallBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #d7c9ad}
-  #joinBtn{box-shadow:0 6px 0 #23613d, 0 10px 20px rgba(0,0,0,0.12)}
-  #codeInput{box-shadow:inset 0 2px 4px rgba(0,0,0,0.06)}
-  @keyframes popIn{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
-  .panel{animation:popIn .18s ease}
+  @media (max-width:520px){
+    .panel h1{font-size:44px}
+    .codeTile{width:70px;height:88px;font-size:58px;border-radius:18px}
+    .codeTiles{gap:8px}
+    #levelGrid{grid-template-columns:repeat(3,minmax(110px,1fr));gap:10px}
+    .mascot{display:none}
+  }
+  @media (max-height:640px){
+    #phone{gap:6px;padding-top:6px}
+    #phoneStatus{min-height:18px;font-size:14px}
+    #phoneHud{padding:6px 10px}
+    #roleIconCanvas{width:42px;height:42px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  }
+
+  /* role themes for the phone */
+  #phone[data-role="eraser"]{--role:var(--eraser);--role-d:var(--eraser-d);--role-l:var(--eraser-l)}
+  #phone[data-role="pencil"]{--role:var(--pencil);--role-d:var(--pencil-d);--role-l:var(--pencil-l)}
 </style>
 </head>
 <body>
-  <div id="tv">
-    <div id="tvTop" style="display:flex;align-items:center;gap:12px;padding:8px 16px;background:rgba(36,17,5,0.35);border-bottom:none">
-      <div id="hudLevelPill" style="display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#3E3137,#231B22);border:1.8px solid rgba(255,226,184,0.28);border-radius:31px;padding:4px 16px 4px 4px;box-shadow:0 6px 0 rgba(26,12,4,0.42)">
-        <div id="hudLevelCircle" style="width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,#FFE08A,#D98728);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#3D2114;border:2px solid rgba(255,245,218,0.75)">1</div>
-        <div>
-          <div style="font-size:11px;font-weight:800;color:#FFCB6B;letter-spacing:1.8px">LEVEL</div>
-          <div id="hudLevelName" style="font-size:20px;font-weight:800;color:#FFF7E6">FIRST LINE</div>
+  <div id="tv" hidden>
+    <header id="tvTop">
+      <div class="hudCard">
+        <div id="hudLevelCircle" class="levelBadge">1</div>
+        <div class="levelText">
+          <div class="kicker">Level</div>
+          <div id="hudLevelName" class="levelName">FIRST LINE</div>
         </div>
-        <div id="hudStars" style="display:flex;gap:4px;margin-left:8px">☆☆☆</div>
+        <div id="hudStars" class="stars" aria-label="Stars"></div>
       </div>
-      <div id="hudTimerPill" style="display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#3E3137,#231B22);border:1.8px solid rgba(255,226,184,0.28);border-radius:31px;padding:8px 16px;box-shadow:0 6px 0 rgba(26,12,4,0.42)">
-        <div style="width:26px;height:26px;border-radius:50%;background:#FFD174;display:flex;align-items:center;justify-content:center">
-          <div style="width:2px;height:8px;background:#3A2530;margin-top:-2px"></div>
+      <div class="hudCard timerCard">
+        <span class="clock" aria-hidden="true"></span>
+        <div id="hudTime">0.0s</div>
+      </div>
+      <div class="spacer"></div>
+      <div id="hudPlayerP" class="hudCard playerCard">
+        <canvas id="hudAvatarP" class="avatar" width="96" height="96"></canvas>
+        <div class="playerText">
+          <div class="kicker">Pencil</div>
+          <div class="meter"><div id="meterPFill" class="meterFill"></div></div>
         </div>
-        <div id="hudTime" style="font-size:28px;font-weight:900;color:#FFF7E6">0.0s</div>
+        <span id="hudPctP" class="pct">100%</span>
       </div>
-      <div style="flex:1"></div>
-      <div id="hudPlayerP" style="display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#3E3137,#231B22);border:1.8px solid rgba(255,226,184,0.28);border-radius:31px;padding:6px 14px 6px 8px;box-shadow:0 6px 0 rgba(26,12,4,0.42)">
-        <canvas id="hudAvatarP" width="38" height="38" style="border-radius:50%"></canvas>
-        <div>
-          <div style="font-size:14px;font-weight:800;color:#FFF7E6;letter-spacing:1px">PENCIL</div>
-          <div style="display:flex;align-items:center;gap:6px">
-            <div style="width:120px;height:12px;border-radius:6px;background:#171218;overflow:hidden"><div id="meterPFill" style="height:100%;width:100%;background:linear-gradient(180deg,#FFD36A,#FFA534);border-radius:6px"></div></div>
-            <span id="hudPctP" style="font-size:12px;font-weight:900;color:#FFD36A">100%</span>
-          </div>
+      <div id="hudPlayerE" class="hudCard playerCard">
+        <canvas id="hudAvatarE" class="avatar" width="96" height="96"></canvas>
+        <div class="playerText">
+          <div class="kicker">Eraser</div>
+          <div class="meter"><div id="meterEFill" class="meterFill"></div></div>
         </div>
+        <span id="hudPctE" class="pct">100%</span>
       </div>
-      <div id="hudPlayerE" style="display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#3E3137,#231B22);border:1.8px solid rgba(255,226,184,0.28);border-radius:31px;padding:6px 14px 6px 8px;box-shadow:0 6px 0 rgba(26,12,4,0.42)">
-        <canvas id="hudAvatarE" width="38" height="38" style="border-radius:50%"></canvas>
-        <div>
-          <div style="font-size:14px;font-weight:800;color:#FFF7E6;letter-spacing:1px">ERASER</div>
-          <div style="display:flex;align-items:center;gap:6px">
-            <div style="width:120px;height:12px;border-radius:6px;background:#171218;overflow:hidden"><div id="meterEFill" style="height:100%;width:100%;background:linear-gradient(180deg,#FFC1D8,#F888B2);border-radius:6px"></div></div>
-            <span id="hudPctE" style="font-size:12px;font-weight:900;color:#FFC1D8">100%</span>
-          </div>
-        </div>
+      <div class="tvBtns">
+        <button id="tvRetryBtn" class="iconBtn" type="button" title="Retry" aria-label="Retry"></button>
+        <button id="tvSoundBtn" class="iconBtn" type="button" title="Sound" aria-label="Sound"></button>
       </div>
-      <button id="tvRetryBtn" style="font-size:18px;padding:8px 12px;border:2px solid rgba(255,226,184,0.3);border-radius:999px;background:linear-gradient(180deg,#463531,#241C23);color:#FFF6E5;cursor:pointer;box-shadow:0 6px 0 rgba(26,12,4,0.42)">↻ Retry</button>
-      <button id="tvSoundBtn" style="font-size:22px;padding:8px 12px;border:2px solid rgba(255,226,184,0.3);border-radius:999px;background:linear-gradient(180deg,#463531,#241C23);color:#FFF6E5;cursor:pointer;box-shadow:0 6px 0 rgba(26,12,4,0.42)">🔊</button>
-    </div>
-    <div id="tvMain">
+    </header>
+    <main id="tvMain">
       <canvas id="gameCanvas" width="1280" height="720"></canvas>
       <div id="tvOverlay"></div>
-    </div>
+    </main>
+    <canvas id="confetti"></canvas>
   </div>
 
-  <div id="phone">
-    <div id="phoneTop" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px">
-      <button id="btnPause" class="iconBtn" type="button">⏸</button>
-      <button id="btnRetryPhone" class="iconBtn" type="button" title="Retry">↻</button>
-      <div id="phoneRole" style="flex:1">
-        <div style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.05">
-          <span id="phoneRoleName" style="font-size:14px;font-weight:800;letter-spacing:0.7px">PENCIL</span>
-          <span id="phoneRoleSub" style="font-size:11px;font-weight:700;color:#FFD08A;letter-spacing:0.6px">PLAYER 1</span>
-        </div>
-        <span id="phoneRolePct" style="font-size:13px;font-weight:900;color:#FFD08A">78%</span>
+  <div id="phone" hidden>
+    <header id="phoneTop">
+      <button id="btnPause" class="iconBtn" type="button" aria-label="Pause"></button>
+      <div id="phoneRole">
+        <span id="phoneRoleName">PENCIL</span>
+        <span id="phoneRoleSub">PLAYER 1</span>
+        <span id="phoneRolePct">100%</span>
       </div>
-      <button id="btnSound" class="iconBtn" type="button">🔊</button>
-    </div>
+      <button id="btnRetryPhone" class="iconBtn" type="button" aria-label="Retry"></button>
+      <button id="btnSound" class="iconBtn" type="button" aria-label="Sound"></button>
+    </header>
     <div id="phoneStatus">Enter the code shown on the TV.</div>
 
-    <div id="joinPanel">
-      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:6px">
-        <button id="langEnBtnPhone" style="cursor:pointer;padding:4px 10px;font-size:14px;border:2px solid #cdbb9a;border-radius:999px;background:#fff">EN</button>
-        <button id="langFrBtnPhone" style="cursor:pointer;padding:4px 10px;font-size:14px;border:2px solid #cdbb9a;border-radius:999px;background:#fff">FR</button>
-      </div>
-      <div style="font-size:20px;font-weight:800" id="joinTitle">Room code</div>
-      <input id="codeInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" inputmode="latin">
-      <button id="joinBtn" type="button">Join</button>
-    </div>
+    <main class="phoneMain">
+      <section id="joinPanel" class="card">
+        <div class="langRow">
+          <button id="langEnBtnPhone" class="chip" type="button">EN</button>
+          <button id="langFrBtnPhone" class="chip" type="button">FR</button>
+        </div>
+        <div id="joinTitle" class="joinTitle">Room code</div>
+        <input id="codeInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" inputmode="latin">
+        <button id="joinBtn" class="btn mint" type="button">Join</button>
+      </section>
 
-    <div style="background:linear-gradient(180deg,#FFFAE9,#EFD9B1);border-radius:16px;padding:8px 12px 12px;border:1.6px solid rgba(120,84,43,0.4);box-shadow:0 6px 12px rgba(36,17,5,0.3)">
-      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-        <span id="padActionLabel" style="font-size:11px;font-weight:800;color:#7B5630;letter-spacing:1.5px">PAD</span>
-        <span style="display:flex;gap:8px;align-items:center">
-          <span style="font-size:11px;font-weight:800;color:#8E6A42">7 × 5</span>
-          <span id="padLevelName" style="font-size:11px;font-weight:800;color:#8E6A42;letter-spacing:1.2px;text-transform:uppercase">LEVEL 1</span>
-        </span>
-      </div>
-      <canvas id="drawPad" width="300" height="300" style="width:240px;height:240px;max-width:100%;border-radius:12px;border:2px solid rgba(120,84,43,0.3);background:#FFFAE9;touch-action:none;display:block;margin:0 auto"></canvas>
-    </div>
+      <section id="padCard" class="card" hidden>
+        <div class="padHead">
+          <span id="padActionLabel" class="tag">Draw</span>
+          <span id="padLevelName" class="levelTag">Level 1</span>
+        </div>
+        <div class="padWrap"><canvas id="drawPad" width="600" height="600"></canvas></div>
+      </section>
 
-    <div id="phoneHud" style="display:none">
-      <div class="roleCard">
-        <div style="display:flex;align-items:center;gap:12px">
-          <canvas class="roleIcon" id="roleIconCanvas" width="50" height="50" style="border-radius:50%;border:3px solid rgba(255,246,226,0.88)"></canvas>
-          <div style="flex:1">
-            <div class="roleLabel" id="roleLabel">DRAW</div>
+      <section id="phoneHud" class="card" hidden>
+        <canvas id="roleIconCanvas" width="112" height="112"></canvas>
+        <div class="roleInfo">
+          <div class="roleTop">
+            <span id="roleLabel" class="roleLabel">DRAW</span>
+            <span id="rolePct" class="rolePct">100%</span>
           </div>
-          <div class="rolePct" id="rolePct" style="color:#FFD36A">78%</div>
+          <div class="roleBar"><div id="roleBarFill" class="roleBarFill"></div></div>
+          <div class="roleHolds">
+            <span id="roleHoldLeft">Ink</span>
+            <span id="roleHoldRight">Drag on the pad</span>
+          </div>
         </div>
-        <div class="roleBar"><div class="roleBarFill" id="roleBarFill" style="width:78%;background:linear-gradient(180deg,#FFD36A,#FFA534)"></div></div>
-        <div style="display:flex;justify-content:space-between">
-          <span class="roleHold" id="roleHoldLeft">PENCIL INK</span>
-          <span class="roleHold" id="roleHoldRight">HOLD TO DRAW</span>
-        </div>
-      </div>
-    </div>
+      </section>
+    </main>
 
-    <div id="controller" style="display:none">
-      <div class="arrowRow">
-        <button id="btnLeft" class="roundBtn" type="button" aria-label="Left">◀</button>
-        <button id="btnRight" class="roundBtn" type="button" aria-label="Right">▶</button>
-      </div>
-      <button id="btnAction" class="ctrlBtn" type="button" style="width:100%;min-height:80px;margin-top:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:24px">
-        <span class="icon">✎</span>
-        <span class="label">Draw</span>
-        <div style="width:80%;height:10px;background:#e8dcc8;border:2px solid #bba98a;border-radius:8px;overflow:hidden;margin-top:2px"><div id="phoneActionMeter" style="height:100%;width:0%;background:#f5a623;border-radius:6px"></div></div>
+    <div id="controller" class="controller" hidden>
+      <button id="btnLeft" class="ctrl" type="button" aria-label="Left"></button>
+      <button id="btnRight" class="ctrl" type="button" aria-label="Right"></button>
+      <button id="btnAction" type="button" tabindex="-1" aria-hidden="true">
+        <span class="icon"></span><span class="label"></span>
+        <span class="actionMeter"><span id="phoneActionMeter"></span></span>
       </button>
     </div>
 
-    <div id="phoneBottom" style="display:none"></div>
+    <div id="phoneBottom" hidden>
+      <div id="nextWrap" hidden><button id="nextBtn" class="btn wide" type="button">Next level</button></div>
+      <div id="selectWrap" hidden></div>
+    </div>
   </div>
 
 <script type="module" src="./app.js"></script>
