@@ -191,7 +191,8 @@ function movePlayer(state, p, input, dt) {
     if (p.vy > 0) {
       let y = ny;
       while (y > 0 && collidesBox(state, p.x, y)) y -= 0.05;
-      p.y = y;
+      // Never land above the top of the grid: if no clear spot was found, stay where we are.
+      if (y > 0) p.y = y;
       p.onGround = true;
     } else if (p.vy < 0) {
       p.y = (Math.floor(p.y - 0.89) + 1) + 0.89;
