@@ -3,6 +3,16 @@
 Last updated for the stage 2 work on this branch (core split, validation, progress). Stage 1 items are
 kept below for reference.
 
+## Level locks (decided and built)
+
+- Rule: level 1 is always open. Each other level opens when the level before it is cleared. A cleared level stays open, so no one loses a level they already beat.
+- Derived from saved clears (`save-manager.js` `isUnlocked`), so nothing extra is stored.
+- Enforced in `startLevel` on the TV, so both the level-select card and a phone `select` go through the same check. Locked cards are disabled and show "Locked".
+- The phone `select` message is now 1-based (the same numbering as the TV's level messages), and the protocol rejects 0. Before this, it was 0-based and accepted 0.
+- Tests: 59 unit tests (5 new lock tests, one new protocol case).
+- Browser (fresh profile, and migrated v1 progress with levels 1 and 5 cleared): only level 1 is open on a fresh device, and levels 1, 2, 5 and 6 are open after migration. A click on a locked card starts nothing. A phone `select` for a locked level is ignored; for an open level it starts.
+- The pause/resume checks passed 7/7 in two of three runs. One run failed on "phone 1 resumes what phone 0 paused" and passed on the rerun. The check waits a fixed 600 ms, so it looks timing-sensitive. The pause code is unchanged here, but I have not profiled it.
+
 ## Stage 2: verified in this pass
 
 ### Fixed
@@ -54,9 +64,9 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 - Phone controller redesign (Pencil and Eraser skins, haptics, calibration, orientation).
 - Stars and collectibles per level, secrets, cosmetics, world rewards.
 - Boss level (level 30).
-- The stage 1 items that need a decision: whether to add real level gating (the brief implies progression, but the current game is all-open).
+- Stage 1 decision on level gating: resolved. See "Level locks" above.
 
 ## Tests
 
-- `npm test`: unit tests (protocol, level validation, worlds, save migration, level solvability) and the physics digest. 
+- `npm test`: 59 unit tests (protocol, level validation, worlds, save migration and locks, level solvability) and the physics digest.
 - `PE_BASE=<url> npm run test:live`: adds 13 WebSocket integration tests. All pass against a local `wrangler dev`.

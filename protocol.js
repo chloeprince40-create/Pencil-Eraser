@@ -147,7 +147,8 @@ export function validatePhoneMessage(msg) {
       return { ok: true, value: out };
     }
     case "select": {
-      if (!Number.isInteger(msg.level) || msg.level < 0 || msg.level > LIMITS.maxLevel) return { ok: false, reason: "bad_level" };
+      // Level IDs are 1-based, the same numbering the TV sends in its level messages.
+      if (!Number.isInteger(msg.level) || msg.level < 1 || msg.level > LIMITS.maxLevel) return { ok: false, reason: "bad_level" };
       return { ok: true, value: { type: "select", level: msg.level } };
     }
     default:

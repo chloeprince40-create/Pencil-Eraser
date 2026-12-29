@@ -9,7 +9,7 @@ A couch co-op game for one TV and two phones. One phone is the pencil, the other
 3. Type the room code shown on the TV into both phones and press Join.
 4. Phone 1 is the pencil: hold the pad to draw ink. Phone 2 is the eraser: hold the pad to rub ink away. Both pads take freehand lines.
 5. The arrows walk your character. Ink and eraser dust are limited and do not refill, so spend them carefully.
-6. Pick any of the 15 levels from "Choose a level" on the TV, or press "Next level" after a clear. Levels are not locked. Cleared levels keep their stars and best time.
+6. Levels unlock in order. Level 1 is open from the start, and each level opens when the one before it is cleared. A level you have already cleared always stays open. Pick an open level from "Choose a level" on the TV, or press "Next level" after a clear. Cleared levels keep their stars and best time.
 
 The TV can also be opened with `?mode=none` for a plain screen with no phone controls.
 

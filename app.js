@@ -38,7 +38,7 @@ const I18N = {
     tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
     emptyInk: 'Out of ink', emptyDust: 'Out of dust',
     charPencil: 'Pencil', charEraser: 'Eraser', ink: 'Ink', dust: 'Dust',
-    padHint: 'Drag on the pad',
+    padHint: 'Drag on the pad', locked: 'Locked',
   },
   fr: {
     roomCode: 'Code de la salle', joinHint: 'Ouvre le jeu sur ton téléphone et entre ce code.',
@@ -52,7 +52,7 @@ const I18N = {
     tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
     charPencil: 'Crayon', charEraser: 'Gomme', ink: 'Encre', dust: 'Poussière',
-    padHint: 'Glisse sur la feuille',
+    padHint: 'Glisse sur la feuille', locked: 'Verrouillé',
   },
 };
 function T(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
@@ -252,19 +252,21 @@ function showLevelSelect() {
   LEVELS.forEach((L, i) => {
     const rec = progress.get(L.id);
     const cleared = rec.cleared;
+    const open = progress.isUnlocked(L.id);
     const st = rec.stars;
     const bt = rec.bestTime;
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'lvlCard w' + Math.floor(i / 5) + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '');
+    card.disabled = !open;
+    card.className = 'lvlCard w' + Math.floor(i / 5) + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '') + (open ? '' : ' locked');
     card.style.setProperty('--i', i);
     card.innerHTML = `<canvas width="240" height="140"></canvas>
       <div class="lvlNum">${T('level')} ${i + 1}</div>
-      <div class="lvlName">${L.name}</div>
+      <div class="lvlName">${open ? L.name : T('locked')}</div>
       <div class="lvlStars">${'★'.repeat(st)}<span style="color:#D9C7A4">${'★'.repeat(3 - st)}</span></div>
       <div class="lvlTime">${bt ? T('best') + ' ' + bt.toFixed(1) + 's' : ''}</div>`;
     drawThumb(card.querySelector('canvas'), L);
-    card.onclick = () => { levelSelect = false; audio.sfx('tap'); startLevel(i); };
+    card.onclick = () => { if (!open) return; levelSelect = false; audio.sfx('tap'); startLevel(i); };
     grid.appendChild(card);
   });
   const cb = $('closeSelect'); if (cb) cb.onclick = () => { levelSelect = false; hideOverlay(); };
@@ -448,11 +450,14 @@ function handlePhoneMsg(msg, fromSlot) {
   if (msg.type === 'pauseToggle') userPause = !userPause;
   if (msg.type === 'next') { if (clearScreen) nextLevel(); }
   if (msg.type === 'retry') { if (!clearScreen && !levelSelect && started) startLevel(currentLevel); }
-  if (msg.type === 'select') { if (typeof msg.level === 'number' && msg.level >= 0 && msg.level < LEVELS.length) startLevel(msg.level); }
+  // `select` carries a 1-based level ID, the same numbering as the level messages; startLevel checks the range and the lock.
+  if (msg.type === 'select' && Number.isInteger(msg.level)) startLevel(msg.level - 1);
 }
 function retryLevel() { if (started && gameState) startLevel(currentLevel); }
 
 function startLevel(i) {
+  // Locked levels never start, whether the TV asks (level select) or a phone sends `select`.
+  if (!LEVELS[i] || !progress.isUnlocked(LEVELS[i].id)) return;
   const gc = $('gameCanvas');
   if (gc) { gc.classList.remove('enter'); void gc.offsetWidth; gc.classList.add('enter'); }
   currentLevel = i;

@@ -87,10 +87,23 @@ export function createSaveManager(storage, levels) {
     return { before: prev, after: next, newBest: t != null && (prev.bestTime == null || t < prev.bestTime) };
   }
 
+  // Unlock rule: the first level in the table is always open. Any other level opens when the level
+  // before it is cleared. A level that is already cleared stays open, so no one loses a level they
+  // beat under the old all-open rule.
+  const orderIndex = new Map(levels.map((L, i) => [L.id, i]));
+  function isUnlocked(id) {
+    const i = orderIndex.get(id);
+    if (i === undefined) return false;
+    if (i === 0) return true;
+    if (entry(id).cleared) return true;
+    return entry(levels[i - 1].id).cleared;
+  }
+  function unlockedIds() { return levels.filter((L) => isUnlocked(L.id)).map((L) => L.id); }
+
   function get(id) { return entry(id); }
   function isCleared(id) { return entry(id).cleared; }
   function clearedCount() { return Object.values(data.levels).filter((e) => e.cleared).length; }
   function snapshot() { return JSON.parse(JSON.stringify(data)); }
 
-  return { load, save, get, recordClear, isCleared, clearedCount, snapshot };
+  return { load, save, get, recordClear, isCleared, isUnlocked, unlockedIds, clearedCount, snapshot };
 }
