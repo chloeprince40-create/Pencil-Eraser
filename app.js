@@ -110,7 +110,10 @@ function armAudio() {
 let ws = null, roomCode = '', slot = null;
 let peerCount = 0, started = false;
 const peerSlots = new Set();
-const tvToken = Math.random().toString(36).slice(2);
+// The TV keeps its room code and token for the life of the tab, so a reload rejoins the same room.
+const tvToken = sessionStorage.getItem('pe_tvtoken') || (() => { const t = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); sessionStorage.setItem('pe_tvtoken', t); return t; })();
+const PROTOCOL_VERSION = 2;
+let phoneSeq = 0;
 let phoneInputs = { 0: blankInput(), 1: blankInput() };
 let lastPhoneInput = { 0: null, 1: null };
 let lastPhoneInputTime = { 0: 0, 1: 0 };
@@ -291,7 +294,7 @@ function connect(code) {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ws/' + code);
   window.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', role: mode, code, playerId, token: tvToken }));
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', v: PROTOCOL_VERSION, role: mode === 'phone' ? 'phone' : 'tv', code, playerId, token: tvToken }));
   ws.onmessage = (e) => {
     let msg;
     try { msg = JSON.parse(e.data); } catch (err) { return; }
@@ -301,7 +304,7 @@ function connect(code) {
 }
 function onMessage(msg, code) {
   if (mode === 'tv' && msg.type === 'error' && msg.code === 'code_taken') {
-    ws.onclose = null; ws.close(); roomCode = genCode(); connect(roomCode); return;
+    ws.onclose = null; ws.close(); roomCode = genCode(); sessionStorage.setItem('pe_room', roomCode); connect(roomCode); return;
   }
   if (msg.type === 'welcome') {
     if (msg.role === 'tv') { peerSlots.clear(); peerCount = 0; roomCode = code; window.roomCode = roomCode; showRoomCode(); }
@@ -1390,9 +1393,12 @@ function showPhoneMsg(text) {
   el.textContent = text || '';
   el.classList.toggle('show', !!text);
 }
+function sendHeartbeat() {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ping' }));
+}
 function sendPhoneInput() {
   if (mode !== 'phone' || !ws || ws.readyState !== 1) return;
-  ws.send(JSON.stringify({ type: 'input', slot: phoneSlot, ...phoneInputState }));
+  ws.send(JSON.stringify({ type: 'input', slot: phoneSlot, seq: ++phoneSeq, ...phoneInputState }));
 }
 const holdReleasers = new Set();
 function releaseAllHolds() { for (const r of [...holdReleasers]) r(); }
@@ -1639,6 +1645,7 @@ function initPhone() {
   bindTap('btnRetryPhone', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' })); });
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
   setInterval(sendPhoneInput, 80);
+  setInterval(sendHeartbeat, 10000);
   let lastPad = 0;
   const padLoop = (now) => {
     requestAnimationFrame(padLoop);
@@ -1656,12 +1663,14 @@ function initTv() {
   $('tvSoundBtn').addEventListener('click', () => setSound(!soundOn));
   $('tvRetryBtn').addEventListener('click', () => retryLevel());
   $('tvRetryBtn').innerHTML = ICON.retry;
-  roomCode = genCode();
+  roomCode = sessionStorage.getItem('pe_room') || genCode();
+  sessionStorage.setItem('pe_room', roomCode);
   window.roomCode = roomCode;
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
   drawAllAvatars();
   connect(roomCode);
+  setInterval(sendHeartbeat, 10000);
   syncHooks();
   requestAnimationFrame(tvLoop);
 }

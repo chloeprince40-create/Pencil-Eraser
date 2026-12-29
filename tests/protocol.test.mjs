@@ -1,0 +1,119 @@
+// Unit tests for the shared protocol rules: frame parsing, message validation, rate limits.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  LIMITS, parseFrame, validatePhoneMessage, isValidRoomCode, isValidPlayerId,
+  isValidToken, RateLimiter, rateClassFor, PROTOCOL_VERSION,
+} from "../protocol.js";
+
+const pt = (x, y) => ({ x, y });
+
+test("protocol version is 2", () => {
+  assert.equal(PROTOCOL_VERSION, 2);
+});
+
+test("parseFrame rejects malformed, non-object and oversized frames", () => {
+  assert.equal(parseFrame("{not json").reason, "bad_json");
+  assert.equal(parseFrame("[1,2]").reason, "not_object");
+  assert.equal(parseFrame("null").reason, "not_object");
+  assert.equal(parseFrame(42).reason, "not_text");
+  assert.equal(parseFrame("x".repeat(LIMITS.rawBytes + 1)).reason, "too_large");
+  assert.equal(parseFrame("x".repeat(LIMITS.tvRawBytes + 1), LIMITS.tvRawBytes).reason, "too_large");
+  assert.deepEqual(parseFrame('{"type":"ping"}'), { ok: true, msg: { type: "ping" } });
+});
+
+test("input frames are rebuilt with known fields only", () => {
+  const r = validatePhoneMessage({ type: "input", left: true, extra: "smuggled", seq: 3, drawStroke: [pt(1, 2)] });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.value, { type: "input", left: true, right: false, draw: false, rub: false, pause: false, drawStroke: [pt(1, 2)], rubStroke: [], seq: 3 });
+});
+
+test("input frames reject non-boolean flags, bad seq and bad coordinates", () => {
+  assert.equal(validatePhoneMessage({ type: "input", left: "yes" }).reason, "bad_left");
+  assert.equal(validatePhoneMessage({ type: "input", seq: -1 }).reason, "bad_seq");
+  assert.equal(validatePhoneMessage({ type: "input", seq: 1.5 }).reason, "bad_seq");
+  assert.equal(validatePhoneMessage({ type: "input", drawStroke: [pt(NaN, 0)] }).reason, "bad_coord");
+  assert.equal(validatePhoneMessage({ type: "input", drawStroke: [pt(Infinity, 0)] }).reason, "bad_coord");
+  assert.equal(validatePhoneMessage({ type: "input", drawStroke: [pt(LIMITS.coordAbs + 1, 0)] }).reason, "bad_coord");
+  assert.equal(validatePhoneMessage({ type: "input", drawStroke: [null] }).reason, "bad_point");
+  assert.equal(validatePhoneMessage({ type: "input", drawStroke: "nope" }).reason, "stroke_not_array");
+});
+
+test("strokes are capped in point count", () => {
+  const long = Array.from({ length: LIMITS.strokePoints + 1 }, (_, i) => pt(i % 10, 0));
+  assert.equal(validatePhoneMessage({ type: "draw", stroke: long }).reason, "stroke_too_long");
+  const ok = Array.from({ length: LIMITS.strokePoints }, (_, i) => pt(i % 10, 0));
+  assert.equal(validatePhoneMessage({ type: "draw", id: 7, stroke: ok }).ok, true);
+});
+
+test("draw and rub need a non-empty stroke and a short id", () => {
+  assert.equal(validatePhoneMessage({ type: "rub", stroke: [] }).reason, "empty_stroke");
+  assert.equal(validatePhoneMessage({ type: "rub", stroke: [pt(1, 1)], id: "x".repeat(LIMITS.idMaxLength + 1) }).reason, "bad_id");
+  assert.equal(validatePhoneMessage({ type: "rub", stroke: [pt(1, 1)], id: { a: 1 } }).reason, "bad_id");
+});
+
+test("unknown types and non-object messages are rejected", () => {
+  assert.equal(validatePhoneMessage({ type: "toPhone" }).reason, "bad_type");
+  assert.equal(validatePhoneMessage({ type: "hack" }).reason, "bad_type");
+  assert.equal(validatePhoneMessage({}).reason, "bad_type");
+  assert.equal(validatePhoneMessage("input").reason, "not_object");
+  assert.equal(validatePhoneMessage(null).reason, "not_object");
+});
+
+test("select levels are integers in range", () => {
+  assert.deepEqual(validatePhoneMessage({ type: "select", level: 3 }).value, { type: "select", level: 3 });
+  assert.equal(validatePhoneMessage({ type: "select", level: -1 }).reason, "bad_level");
+  assert.equal(validatePhoneMessage({ type: "select", level: 1.2 }).reason, "bad_level");
+  assert.equal(validatePhoneMessage({ type: "select", level: "3" }).reason, "bad_level");
+  assert.equal(validatePhoneMessage({ type: "select", level: LIMITS.maxLevel + 1 }).reason, "bad_level");
+});
+
+test("control messages pass with only their type", () => {
+  for (const t of ["retry", "next", "pauseToggle", "pause", "ping"]) {
+    assert.deepEqual(validatePhoneMessage({ type: t, junk: 1 }).value, { type: t });
+  }
+});
+
+test("room code, player id and token formats", () => {
+  assert.equal(isValidRoomCode("AB12"), true);
+  assert.equal(isValidRoomCode("ab12"), false);
+  assert.equal(isValidRoomCode("ABCDE"), false);
+  assert.equal(isValidRoomCode(undefined), false);
+  assert.equal(isValidPlayerId("3f2a9c1e-0000-4000-8000-000000000001"), true);
+  assert.equal(isValidPlayerId("short"), false);
+  assert.equal(isValidPlayerId("has space in it"), false);
+  assert.equal(isValidPlayerId("x".repeat(LIMITS.idMaxLength + 1)), false);
+  assert.equal(isValidToken("abcd"), true);
+  assert.equal(isValidToken("abc"), false);
+  assert.equal(isValidToken(12345), false);
+});
+
+test("rate limiter allows a burst, then refills at the class rate", () => {
+  const rl = new RateLimiter({ test: { rate: 2, burst: 3 } });
+  const t0 = 1000;
+  assert.equal(rl.take("test", t0), true);
+  assert.equal(rl.take("test", t0), true);
+  assert.equal(rl.take("test", t0), true);
+  assert.equal(rl.take("test", t0), false);
+  assert.equal(rl.violations, 1);
+  assert.equal(rl.take("test", t0 + 500), true);   // 2 tokens/s, so 0.5 s gives one token
+  assert.equal(rl.take("test", t0 + 500), false);
+  assert.equal(rl.take("unknown", t0), false);
+});
+
+test("rate limits are separate per class", () => {
+  const rl = new RateLimiter({ a: { rate: 0, burst: 1 }, b: { rate: 0, burst: 1 } });
+  assert.equal(rl.take("a", 0), true);
+  assert.equal(rl.take("a", 0), false);
+  assert.equal(rl.take("b", 0), true);
+});
+
+test("rate classes: input and strokes have their own budgets, TV traffic is admin", () => {
+  assert.equal(rateClassFor("input", "phone"), "input");
+  assert.equal(rateClassFor("draw", "phone"), "stroke");
+  assert.equal(rateClassFor("rub", "phone"), "stroke");
+  assert.equal(rateClassFor("select", "phone"), "control");
+  assert.equal(rateClassFor("ping", "phone"), "ping");
+  assert.equal(rateClassFor("broadcast", "tv"), "admin");
+  assert.equal(rateClassFor("toPhone", "tv"), "admin");
+});

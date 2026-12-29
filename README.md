@@ -37,6 +37,18 @@ CLOUDFLARE_API_TOKEN=<your token> CLOUDFLARE_ACCOUNT_ID=<your account id> npx wr
 - `game.js` – the shared simulation: collision, walking, ink, meters, win check
 - `levels.js` – the 15 level layouts
 - `protocol.js` – the message format between the TV, the phones and the room
-- `worker.js` – the deployed Worker bundle: the `Room` Durable Object and the asset handler
+- `worker.js` – the Worker source: the `Room` Durable Object (TV and phone relay, join rules, heartbeat) and the asset handler
+- `tests/` – unit tests (`protocol`, level solvability) and a WebSocket integration suite
+
+## Tests
+
+```bash
+npm test                                   # unit tests and level solvability
+PE_BASE=http://127.0.0.1:8787 npm run test:live   # also runs the WebSocket tests against a running server (npx wrangler dev)
+```
+
+## Protocol
+
+Protocol version 2 (`PROTOCOL_VERSION` in `protocol.js`). The client sends `v: 2` in `hello`; the server answers `welcome` with `protocol: 2`. Version 1 clients (no `v`) still connect. Phone frames are validated and rebuilt field by field, capped at 64 KB (TV frames 512 KB), and rate limited per connection. Input frames carry `seq`; duplicates are dropped. The TV binds the room to its token on first join, and a TV without a matching token is refused.
 
 The game files are the exact code that is live in the current build.
