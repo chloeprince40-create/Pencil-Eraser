@@ -37,6 +37,7 @@ var Room = class {
     } catch (e) {
       return;
     }
+    if (!msg) return;
     if (msg.type === "hello") {
       this.handleHello(ws, msg);
       return;
@@ -70,6 +71,12 @@ var Room = class {
     const role = msg.role === "tv" ? "tv" : "phone";
     const now = Date.now();
     if (role === "tv") {
+      if (this.tv && this.tv !== ws && msg.token !== this.tvToken) {
+        this.send(ws, { type: "error", code: "code_taken" });
+        try { ws.close(1e3, "code_taken"); } catch (e) {}
+        return;
+      }
+      this.tvToken = msg.token;
       if (this.tv && this.tv !== ws) {
         try {
           this.tv.close(1e3, "replaced");
@@ -83,16 +90,16 @@ var Room = class {
       } catch (e) {
       }
       this.send(ws, { type: "welcome", role: "tv", code: msg.code });
+      for (const i of this.phones.values()) this.send(ws, { type: "peer_join", slot: i.slot, playerId: i.playerId });
       for (const s of this.phones.keys()) this.send(s, { type: "tv_ready" });
       return;
     }
     let playerId = msg.playerId;
-    if (playerId) {
-      for (const [, info2] of this.phones) {
-        if (info2.playerId === playerId) {
-          playerId = null;
-          break;
-        }
+    for (const [s, i] of this.phones) {
+      if (playerId && i.playerId === playerId && s !== ws) {
+        this.phones.delete(s);
+        this.reservations.set(playerId, { slot: i.slot, expires: now + 60000 });
+        try { s.close(1e3, "replaced"); } catch (e) {}
       }
     }
     let slot = null;
@@ -120,7 +127,7 @@ var Room = class {
       return;
     }
     if (!playerId) {
-      playerId = "p" + this.nextPlayerId++;
+      playerId = crypto.randomUUID();
     }
     const info = { role: "phone", slot, playerId, connectedAt: now };
     this.phones.set(ws, info);
