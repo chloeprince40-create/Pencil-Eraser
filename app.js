@@ -114,7 +114,7 @@ const tvToken = Math.random().toString(36).slice(2);
 let phoneInputs = { 0: blankInput(), 1: blankInput() };
 let lastPhoneInput = { 0: null, 1: null };
 let lastPhoneInputTime = { 0: 0, 1: 0 };
-let pausedByUser = false, pausedByDrop = false;
+let pausedByUser = false, pausedByDrop = false, userPause = false;
 let overlayKind = '';
 let lastHudAt = 0, lastStepAt = 0, lastRubSfx = 0, lastEmptySfx = 0;
 let gameState = null;
@@ -297,7 +297,7 @@ function connect(code) {
     try { msg = JSON.parse(e.data); } catch (err) { return; }
     onMessage(msg, code);
   };
-  ws.onclose = () => { setTimeout(() => connect(code), 1200); };
+  ws.onclose = (e) => { if (e.reason !== 'replaced') setTimeout(() => connect(code), 1200); };
 }
 function onMessage(msg, code) {
   if (mode === 'tv' && msg.type === 'error' && msg.code === 'code_taken') {
@@ -353,6 +353,7 @@ function applyLevelInfo(m) {
   if (m.pencilPos) phonePencilPos = m.pencilPos;
   if (m.eraserPos) phoneEraserPos = m.eraserPos;
   if (m.inkStrokes) phoneInkStrokes = m.inkStrokes;
+  phoneGrid = null;
   phoneLevelIndex = (m.level || phoneLevel) - 1;
   phoneInputState.pause = false;
   syncPauseButton();
@@ -371,11 +372,11 @@ function onPhoneSideMessage(msg) {
       else if (p.type === 'hud') { applyPhoneHud(p); if (p.lang) setLangFromNet(p.lang); }
       else if (p.type === 'lang') setLangFromNet(p.lang);
       else if (p.type === 'level') applyLevelInfo(p);
-      else if (p.type === 'paused') showPhoneMsg(p.paused ? T('paused') : '');
+      else if (p.type === 'paused') { phoneInputState.pause = !!p.user; syncPauseButton(); showPhoneMsg(p.paused ? T('paused') : ''); }
       break;
     }
     case 'level': applyLevelInfo(msg); break;
-    case 'paused': showPhoneMsg(msg.paused ? T('paused') : ''); break;
+    case 'paused': phoneInputState.pause = !!msg.user; syncPauseButton(); showPhoneMsg(msg.paused ? T('paused') : ''); break;
     case 'tv_ready': showPhoneMsg(''); break;
     case 'waiting_tv': showPhoneMsg(T('noTv')); break;
     case 'tv_gone': showPhoneMsg(T('tvGone')); break;
@@ -447,6 +448,7 @@ function handlePhoneMsg(msg, fromSlot) {
     if (msg.id != null) appliedStrokeIds.add(key);
     applyStrokeToState(gameState, s, msg.stroke);
   }
+  if (msg.type === 'pauseToggle') userPause = !userPause;
   if (msg.type === 'next') { if (clearScreen) nextLevel(); }
   if (msg.type === 'retry') { if (!clearScreen && !levelSelect && started) startLevel(currentLevel); }
   if (msg.type === 'select') { if (typeof msg.level === 'number' && msg.level >= 0 && msg.level < LEVELS.length) startLevel(msg.level); }
@@ -464,6 +466,7 @@ function startLevel(i) {
   levelSelect = false;
   pausedByUser = false;
   pausedByDrop = false;
+  userPause = false;
   phoneInputs = { 0: blankInput(), 1: blankInput() };
   lastPhoneInput = { 0: null, 1: null };
   lastPhoneInputTime = { 0: 0, 1: 0 };
@@ -495,6 +498,8 @@ function broadcastHud() {
       pencilPos: { x: gameState.players.pencil.x, y: gameState.players.pencil.y },
       eraserPos: { x: gameState.players.eraser.x, y: gameState.players.eraser.y },
       inkStrokes: gameState.inkStrokes,
+      grid: gameState.grid.map((r, y) => r.map((c, x) =>
+        (c === 'g' && gameState.openGates.has(x + ',' + y)) || (c === 't' && gameState.tgOpen) ? '.' : c).join('')),
     });
   } catch (e) { /* ignore */ }
 }
@@ -1282,10 +1287,10 @@ function tvLoop(now) {
   if (canvas.width < 4) return;
 
   // Pause: latched by the phone Pause buttons; also held while a phone is missing.
-  const wantUserPause = !!(phoneInputs[0].pause || phoneInputs[1].pause);
+  const wantUserPause = userPause;
   if (wantUserPause !== pausedByUser) {
     pausedByUser = wantUserPause;
-    broadcast({ type: 'paused', paused: pausedByUser || pausedByDrop });
+    broadcast({ type: 'paused', paused: pausedByUser || pausedByDrop, user: pausedByUser });
   }
 
   runSimulation(now, dt);
@@ -1315,6 +1320,7 @@ let phoneLevel = 1, phoneLevelName = '', phoneLevelIndex = 0;
 let phoneMeterP = 5, phoneMeterE = 4;
 let phonePencilPos = { x: 0, y: 0 }, phoneEraserPos = { x: 0, y: 0 };
 let phoneInkStrokes = [];
+let phoneGrid = null;
 
 function onPhoneWelcome(msg) {
   phoneSlot = msg.slot;
@@ -1365,6 +1371,7 @@ function applyPhoneHud(m) {
   if (m.pencilPos) phonePencilPos = m.pencilPos;
   if (m.eraserPos) phoneEraserPos = m.eraserPos;
   if (m.inkStrokes) phoneInkStrokes = m.inkStrokes;
+  if (m.grid) phoneGrid = m.grid;
   const isP = phoneChar === 'pencil';
   const pct = clamp01(isP ? phoneMeterP / 5 : phoneMeterE / 4);
   setText($('rolePct'), Math.round(pct * 100) + '%');
@@ -1526,7 +1533,7 @@ function drawPadPreview(now) {
   if (L) {
     for (let ty = 0; ty < L.height; ty++) {
       for (let tx = 0; tx < L.width; tx++) {
-        const code = (L.tiles[ty] || '')[tx];
+        const code = ((phoneGrid || L.tiles)[ty] || '')[tx];
         const p0 = toPx(tx, ty);
         if (p0.x < -scale || p0.y < -scale || p0.x > w + scale || p0.y > h + scale) continue;
         const px = p0.x, py = p0.y, r = Math.max(3, scale * 0.14);
@@ -1627,10 +1634,7 @@ function initPhone() {
   bindHold('btnRight', () => { phoneInputState.right = true; }, () => { phoneInputState.right = false; });
   $('btnSound').addEventListener('click', () => { setSound(!soundOn); audio.sfx('tap'); });
   bindTap('btnPause', () => {
-    phoneInputState.pause = !phoneInputState.pause;
-    syncPauseButton();
-    sendPhoneInput();
-    showPhoneMsg(phoneInputState.pause ? T('paused') : '');
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pauseToggle' }));
   });
   bindTap('btnRetryPhone', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' })); });
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
