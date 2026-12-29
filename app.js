@@ -257,7 +257,7 @@ function showLevelSelect() {
     const bt = bestTimes[i];
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'lvlCard' + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '');
+    card.className = 'lvlCard w' + Math.floor(i / 5) + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '');
     card.style.setProperty('--i', i);
     card.innerHTML = `<canvas width="240" height="140"></canvas>
       <div class="lvlNum">${T('level')} ${i + 1}</div>
