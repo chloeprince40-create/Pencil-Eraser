@@ -46,3 +46,154 @@ export function applyPhoneInput(phoneInputs, slot, msg) {
   };
   return true;
 }
+
+// ---------------------------------------------------------------------------
+// Protocol v2: validation, limits and rate limiting shared by worker.js and tests.
+// Existing exports above are unchanged so older clients keep working.
+// ---------------------------------------------------------------------------
+
+export const PROTOCOL_VERSION = 2;
+export const SUPPORTED_PROTOCOL_VERSIONS = [1, 2];
+
+export const LIMITS = {
+  rawBytes: 64 * 1024,        // cap on any single phone WebSocket frame
+  tvRawBytes: 512 * 1024,     // TV frames can carry the ink strokes for a level
+  inputBytes: 16 * 1024,      // controller input frames
+  strokeBytes: 64 * 1024,     // draw / rub frames
+  strokePoints: 400,          // points per stroke
+  coordAbs: 1000,             // world coordinates outside this are rejected
+  idMaxLength: 64,
+  tokenMinLength: 4,
+  tokenMaxLength: 64,
+  maxLevel: 99,
+};
+
+const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", "pauseToggle", "pause", "ping"]);
+const TV_TYPES = new Set(["toPhone", "broadcast", "ping"]);
+const ROLES = new Set(["tv", "phone"]);
+
+export const RATE_CLASSES = {
+  input: { rate: 30, burst: 60 },      // controller frames (client sends about 12.5/s)
+  stroke: { rate: 20, burst: 40 },     // draw / rub strokes
+  control: { rate: 5, burst: 10 },     // select, retry, next, pause
+  ping: { rate: 4, burst: 8 },
+  room: { rate: 0.5, burst: 5 },       // hello (join / reconnect)
+  admin: { rate: 100, burst: 200 },    // TV relay traffic
+};
+
+// Phone and TV message types map to a rate class.
+export function rateClassFor(type, role) {
+  if (role === "tv") return type === "ping" ? "ping" : "admin";
+  if (type === "input") return "input";
+  if (type === "draw" || type === "rub") return "stroke";
+  if (type === "ping") return "ping";
+  return "control";
+}
+
+function isFiniteCoord(v) {
+  return typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= LIMITS.coordAbs;
+}
+
+// Returns { ok: true, value } or { ok: false, reason }. `value` is a rebuilt object that
+// carries only known fields, so unknown keys cannot reach the TV.
+function cleanStroke(stroke) {
+  if (!Array.isArray(stroke)) return { ok: false, reason: "stroke_not_array" };
+  if (stroke.length > LIMITS.strokePoints) return { ok: false, reason: "stroke_too_long" };
+  const out = [];
+  for (const p of stroke) {
+    if (!p || typeof p !== "object") return { ok: false, reason: "bad_point" };
+    if (!isFiniteCoord(p.x) || !isFiniteCoord(p.y)) return { ok: false, reason: "bad_coord" };
+    out.push({ x: p.x, y: p.y });
+  }
+  return { ok: true, value: out };
+}
+
+function isBool(v) { return typeof v === "boolean"; }
+
+// Validate one phone frame (already parsed). Returns a clean copy or a reason code.
+export function validatePhoneMessage(msg) {
+  if (!msg || typeof msg !== "object" || Array.isArray(msg)) return { ok: false, reason: "not_object" };
+  if (typeof msg.type !== "string" || !PHONE_TYPES.has(msg.type)) return { ok: false, reason: "bad_type" };
+  switch (msg.type) {
+    case "input": {
+      for (const k of ["left", "right", "draw", "rub", "pause"]) {
+        if (msg[k] !== undefined && !isBool(msg[k])) return { ok: false, reason: "bad_" + k };
+      }
+      const out = { type: "input" };
+      for (const k of ["left", "right", "draw", "rub", "pause"]) out[k] = !!msg[k];
+      for (const k of ["drawStroke", "rubStroke"]) {
+        if (msg[k] === undefined) { out[k] = []; continue; }
+        const c = cleanStroke(msg[k]);
+        if (!c.ok) return c;
+        out[k] = c.value;
+      }
+      if (msg.seq !== undefined) {
+        if (!Number.isInteger(msg.seq) || msg.seq < 0 || msg.seq > 2147483647) return { ok: false, reason: "bad_seq" };
+        out.seq = msg.seq;
+      }
+      return { ok: true, value: out };
+    }
+    case "draw":
+    case "rub": {
+      const c = cleanStroke(msg.stroke);
+      if (!c.ok) return c;
+      if (c.value.length === 0) return { ok: false, reason: "empty_stroke" };
+      const out = { type: msg.type, stroke: c.value };
+      if (msg.id !== undefined) {
+        if (typeof msg.id !== "number" && typeof msg.id !== "string") return { ok: false, reason: "bad_id" };
+        if (String(msg.id).length > LIMITS.idMaxLength) return { ok: false, reason: "bad_id" };
+        out.id = msg.id;
+      }
+      return { ok: true, value: out };
+    }
+    case "select": {
+      if (!Number.isInteger(msg.level) || msg.level < 0 || msg.level > LIMITS.maxLevel) return { ok: false, reason: "bad_level" };
+      return { ok: true, value: { type: "select", level: msg.level } };
+    }
+    default:
+      return { ok: true, value: { type: msg.type } };
+  }
+}
+
+export function isValidRoomCode(code) {
+  return typeof code === "string" && /^[A-Z0-9]{4}$/.test(code);
+}
+
+export function isValidPlayerId(id) {
+  return typeof id === "string" && id.length >= 8 && id.length <= LIMITS.idMaxLength && /^[A-Za-z0-9-]+$/.test(id);
+}
+
+export function isValidToken(token) {
+  return typeof token === "string" && token.length >= LIMITS.tokenMinLength && token.length <= LIMITS.tokenMaxLength;
+}
+
+// Parse and size-check one raw WebSocket frame. Returns { ok, msg } or { ok: false, reason }.
+export function parseFrame(raw, max = LIMITS.rawBytes) {
+  if (typeof raw !== "string") return { ok: false, reason: "not_text" };
+  if (raw.length > max) return { ok: false, reason: "too_large" };
+  let msg;
+  try { msg = JSON.parse(raw); } catch (e) { return { ok: false, reason: "bad_json" }; }
+  if (!msg || typeof msg !== "object" || Array.isArray(msg)) return { ok: false, reason: "not_object" };
+  return { ok: true, msg };
+}
+
+// Token bucket per connection and rate class. `now` is injectable for tests.
+export class RateLimiter {
+  constructor(classes = RATE_CLASSES) {
+    this.classes = classes;
+    this.buckets = new Map();
+    this.violations = 0;
+  }
+  take(cls, now = Date.now()) {
+    const cfg = this.classes[cls];
+    if (!cfg) return false;
+    let b = this.buckets.get(cls);
+    if (!b) { b = { tokens: cfg.burst, last: now }; this.buckets.set(cls, b); }
+    const elapsed = Math.max(0, now - b.last) / 1000;
+    b.tokens = Math.min(cfg.burst, b.tokens + elapsed * cfg.rate);
+    b.last = now;
+    if (b.tokens >= 1) { b.tokens -= 1; return true; }
+    this.violations++;
+    return false;
+  }
+}

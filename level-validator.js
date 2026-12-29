@@ -1,0 +1,120 @@
+// Structural validation for level definitions (levels.js). This checks the data, not whether a
+// level can be won: tests/levels.test.mjs proves solvability with the winning plans.
+//
+// validateLevel(level) returns { ok, errors, warnings }. Errors make a level unplayable and should
+// fail the build. Warnings point at likely mistakes that can still be played.
+
+export const TILE_CODES = new Set(['#', '.', 'p', 'f', 'i', 'o', '=', 'g', '^', 'b', 'u', 'n', 'm', 't']);
+// Codes that block movement when a player stands or walks into them.
+export const SOLID_CODES = new Set(['#', 'p', 'f', 'i', 'o', '=', 'b']);
+
+const isInt = (v) => Number.isInteger(v);
+const inBounds = (level, x, y) => isInt(x) && isInt(y) && x >= 0 && y >= 0 && x < level.width && y < level.height;
+
+export function validateLevel(level) {
+  const errors = [];
+  const warnings = [];
+  const err = (m) => errors.push(m);
+  const warn = (m) => warnings.push(m);
+
+  if (!level || typeof level !== 'object') return { ok: false, errors: ['level is not an object'], warnings };
+  if (!isInt(level.id) || level.id < 1) err(`id must be a positive integer (got ${level.id})`);
+  if (typeof level.name !== 'string' || !level.name.trim()) err('name must be a non-empty string');
+  if (!(typeof level.par === 'number' && level.par > 0)) err(`par must be a positive number (got ${level.par})`);
+  if (!isInt(level.width) || level.width < 3) err(`width must be an integer of at least 3 (got ${level.width})`);
+  if (!isInt(level.height) || level.height < 3) err(`height must be an integer of at least 3 (got ${level.height})`);
+
+  // Grid shape and tile codes.
+  const rows = Array.isArray(level.tiles) ? level.tiles : [];
+  if (rows.length !== level.height) err(`tiles has ${rows.length} rows, height is ${level.height}`);
+  const counts = { n: 0, m: 0, t: 0 };
+  rows.forEach((row, y) => {
+    if (typeof row !== 'string') { err(`row ${y} is not a string`); return; }
+    if (row.length !== level.width) err(`row ${y} has ${row.length} cells, width is ${level.width}`);
+    for (let x = 0; x < row.length; x++) {
+      const c = row[x];
+      if (!TILE_CODES.has(c)) err(`unknown tile '${c}' at (${x},${y})`);
+      if (c in counts) counts[c]++;
+    }
+  });
+  const tileAt = (x, y) => (inBounds(level, x, y) && rows[y] ? rows[y][x] : '#');
+
+  // The outer frame should be solid so players cannot leave the grid.
+  rows.forEach((row, y) => {
+    if (typeof row !== 'string') return;
+    if (row[0] !== '#' && row[0] !== undefined) warn(`row ${y} has no wall on the left edge`);
+    if (row[row.length - 1] !== '#') warn(`row ${y} has no wall on the right edge`);
+  });
+
+  // Starts: a player's feet sit on the top edge of the cell they stand on. The body occupies the
+  // cell above, so that cell must be air, and the cell below must give support.
+  for (const [who, key] of [['pencil', 'pencilStart'], ['eraser', 'eraserStart']]) {
+    const s = level[key];
+    if (!Array.isArray(s) || s.length !== 2) { err(`${key} must be [x, y]`); continue; }
+    const [x, y] = s;
+    if (!inBounds(level, x, y)) { err(`${key} ${JSON.stringify(s)} is outside the grid`); continue; }
+    if (tileAt(x, y - 1) !== '.') warn(`${who} start has a non-air cell above its feet`);
+    if (!SOLID_CODES.has(tileAt(x, y)) && tileAt(x, y) !== 'u') warn(`${who} start has no floor below it`);
+  }
+
+  // Doors: a door is a feet line at [x, y]; it should sit on a floor.
+  for (const [who, key] of [['pencil', 'pencilDoor'], ['eraser', 'eraserDoor']]) {
+    const d = level[key];
+    if (!Array.isArray(d) || d.length !== 2) { err(`${key} must be [x, y]`); continue; }
+    const [x, y] = d;
+    if (!inBounds(level, x, y)) { err(`${key} ${JSON.stringify(d)} is outside the grid`); continue; }
+    if (!SOLID_CODES.has(tileAt(x, y)) && tileAt(x, y) !== 'u') warn(`${who} door has no floor below it`);
+  }
+  if (Array.isArray(level.pencilDoor) && Array.isArray(level.eraserDoor)
+      && level.pencilDoor[0] === level.eraserDoor[0] && level.pencilDoor[1] === level.eraserDoor[1]) {
+    warn('both doors share one cell');
+  }
+
+  // Portals come in pairs: one 'n' and one 'm' (more than one of each is allowed by the simulation,
+  // but each 'n' links to the first 'm' it finds, so a level with several is hard to read).
+  if (counts.n !== counts.m) err(`portals are unpaired: ${counts.n} 'n' and ${counts.m} 'm'`);
+  if (counts.n > 1) warn(`${counts.n} 'n' portals; the simulation links each to the first 'm', which is confusing`);
+
+  // Switches: each plate must be a plate tile, and each gate a gate tile.
+  const switches = Array.isArray(level.switches) ? level.switches : [];
+  const seenIds = new Set();
+  for (const sw of switches) {
+    if (seenIds.has(sw.id)) err(`switch id ${sw.id} is used twice`);
+    seenIds.add(sw.id);
+    if (sw.owner !== 'pencil' && sw.owner !== 'eraser') err(`switch ${sw.id} owner must be 'pencil' or 'eraser'`);
+    if (!Array.isArray(sw.plate) || !inBounds(level, sw.plate[0], sw.plate[1])) { err(`switch ${sw.id} plate is outside the grid`); }
+    else if (!['=', 'o'].includes(tileAt(sw.plate[0], sw.plate[1]))) err(`switch ${sw.id} plate at ${JSON.stringify(sw.plate)} is not a plate tile`);
+    if (!Array.isArray(sw.gates) || sw.gates.length === 0) err(`switch ${sw.id} has no gates`);
+    for (const g of sw.gates || []) {
+      if (!inBounds(level, g[0], g[1])) err(`switch ${sw.id} gate ${JSON.stringify(g)} is outside the grid`);
+      else if (tileAt(g[0], g[1]) !== 'g') err(`switch ${sw.id} gate at ${JSON.stringify(g)} is not a gate tile`);
+    }
+  }
+  // Every gate tile should be controlled by some switch, or it is a permanent wall.
+  const controlled = new Set(switches.flatMap((sw) => (sw.gates || []).map((g) => g[0] + ',' + g[1])));
+  rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) {
+    if (row[x] === 'g' && !controlled.has(x + ',' + y)) warn(`gate at (${x},${y}) has no switch`);
+  } });
+
+  // Bounce pads need open air above them to launch into.
+  rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) {
+    if (row[x] === 'b' && tileAt(x, y - 1) !== '.' ) warn(`bounce pad at (${x},${y}) has no air above it`);
+  } });
+
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+// Validates a whole table: unique ids, and sequential ids starting at 1 (save data keys on ids).
+export function validateLevels(levels) {
+  const report = { ok: true, levels: {}, errors: [], warnings: [] };
+  const ids = new Set();
+  levels.forEach((L, i) => {
+    const r = validateLevel(L);
+    report.levels[L && L.id] = r;
+    if (!r.ok) report.ok = false;
+    if (L && ids.has(L.id)) { report.errors.push(`duplicate level id ${L.id}`); report.ok = false; }
+    if (L) ids.add(L.id);
+    if (L && L.id !== i + 1) report.warnings.push(`level at position ${i + 1} has id ${L.id}`);
+  });
+  return report;
+}

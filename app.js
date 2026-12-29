@@ -7,6 +7,7 @@ import { initState, step, starsFor, eraseInkCircle, erasePaperTiles } from './ga
 import { LEVELS } from './levels.js';
 import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel } from './protocol.js';
 import { audio } from './audio.js';
+import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
 
 const TAU = Math.PI * 2;
@@ -15,17 +16,12 @@ const params = new URLSearchParams(location.search);
 const mode = params.get('mode') || (window.innerWidth >= 1000 ? 'tv' : 'phone');
 
 /* ================= preferences (localStorage keys unchanged) ================= */
-function parseJSON(s, d) { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } }
 let playerId = localStorage.getItem('pe_pid') || null;
 let lang = localStorage.getItem('pe_lang') || 'en';
 let soundOn = localStorage.getItem('pe_sound') !== 'off';
-let bestTimes = parseJSON(localStorage.getItem('pe_best'), {});
-let starsByLevel = parseJSON(localStorage.getItem('pe_stars'), {});
-let unlockedLevel = parseInt(localStorage.getItem('pe_unlocked') || '0', 10) || 0;
-let clearedLevelIds = new Set(parseJSON(localStorage.getItem('pe_cleared'), []));
-function saveBest() { localStorage.setItem('pe_best', JSON.stringify(bestTimes)); localStorage.setItem('pe_stars', JSON.stringify(starsByLevel)); }
-function saveUnlocked() { localStorage.setItem('pe_unlocked', String(unlockedLevel)); }
-function saveCleared() { localStorage.setItem('pe_cleared', JSON.stringify([...clearedLevelIds])); }
+// Progress is keyed by level ID (see save-manager.js). It migrates the v1 keys on first load.
+const progress = createSaveManager(localStorage, LEVELS);
+progress.load();
 function saveLang() { localStorage.setItem('pe_lang', lang); }
 
 /* ================= i18n ================= */
@@ -42,7 +38,7 @@ const I18N = {
     tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
     emptyInk: 'Out of ink', emptyDust: 'Out of dust',
     charPencil: 'Pencil', charEraser: 'Eraser', ink: 'Ink', dust: 'Dust',
-    padHint: 'Drag on the pad', locked: 'Locked',
+    padHint: 'Drag on the pad',
   },
   fr: {
     roomCode: 'Code de la salle', joinHint: 'Ouvre le jeu sur ton téléphone et entre ce code.',
@@ -56,7 +52,7 @@ const I18N = {
     tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
     charPencil: 'Crayon', charEraser: 'Gomme', ink: 'Encre', dust: 'Poussière',
-    padHint: 'Glisse sur la feuille', locked: 'Verrouillé',
+    padHint: 'Glisse sur la feuille',
   },
 };
 function T(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
@@ -110,7 +106,10 @@ function armAudio() {
 let ws = null, roomCode = '', slot = null;
 let peerCount = 0, started = false;
 const peerSlots = new Set();
-const tvToken = Math.random().toString(36).slice(2);
+// The TV keeps its room code and token for the life of the tab, so a reload rejoins the same room.
+const tvToken = sessionStorage.getItem('pe_tvtoken') || (() => { const t = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); sessionStorage.setItem('pe_tvtoken', t); return t; })();
+const PROTOCOL_VERSION = 2;
+let phoneSeq = 0;
 let phoneInputs = { 0: blankInput(), 1: blankInput() };
 let lastPhoneInput = { 0: null, 1: null };
 let lastPhoneInputTime = { 0: 0, 1: 0 };
@@ -185,10 +184,7 @@ function showClear() {
   const L = LEVELS[currentLevel];
   const t = gameState.time;
   const st = starsFor(L, t);
-  starsByLevel[currentLevel] = Math.max(starsByLevel[currentLevel] || 0, st);
-  if (!bestTimes[currentLevel] || t < bestTimes[currentLevel]) bestTimes[currentLevel] = t;
-  if (currentLevel >= unlockedLevel && currentLevel < LEVELS.length - 1) { unlockedLevel = currentLevel + 1; saveUnlocked(); }
-  clearedLevelIds.add(L.id); saveCleared(); saveBest();
+  const rec = progress.recordClear(L.id, { time: t, stars: st });
   const hasNext = currentLevel < LEVELS.length - 1;
   setOverlay(`
     <div class="panel clearPanel">
@@ -198,7 +194,7 @@ function showClear() {
       <div class="starsBig stars anim">${[0, 1, 2].map((i) => `<span class="star ${i < st ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.18}s">★</span>`).join('')}</div>
       <div class="resultRow">
         <div class="resultBox"><span>${T('time')}</span><b>${t.toFixed(1)}s</b></div>
-        <div class="resultBox"><span>${T('best')}</span><b>${bestTimes[currentLevel].toFixed(1)}s</b></div>
+        <div class="resultBox"><span>${T('best')}</span><b>${rec.after.bestTime.toFixed(1)}s</b></div>
       </div>
       <div class="pillRow">
         ${hasNext ? `<button class="btn mint" id="tvNextBtn" type="button">${T('next')} ${ICON.play}</button>` : ''}
@@ -254,9 +250,10 @@ function showLevelSelect() {
     </div>`, 'select');
   const grid = $('levelGrid');
   LEVELS.forEach((L, i) => {
-    const cleared = clearedLevelIds.has(L.id);
-    const st = starsByLevel[i] || 0;
-    const bt = bestTimes[i];
+    const rec = progress.get(L.id);
+    const cleared = rec.cleared;
+    const st = rec.stars;
+    const bt = rec.bestTime;
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'lvlCard w' + Math.floor(i / 5) + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '');
@@ -291,7 +288,7 @@ function connect(code) {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ws/' + code);
   window.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', role: mode, code, playerId, token: tvToken }));
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', v: PROTOCOL_VERSION, role: mode === 'phone' ? 'phone' : 'tv', code, playerId, token: tvToken }));
   ws.onmessage = (e) => {
     let msg;
     try { msg = JSON.parse(e.data); } catch (err) { return; }
@@ -301,7 +298,7 @@ function connect(code) {
 }
 function onMessage(msg, code) {
   if (mode === 'tv' && msg.type === 'error' && msg.code === 'code_taken') {
-    ws.onclose = null; ws.close(); roomCode = genCode(); connect(roomCode); return;
+    ws.onclose = null; ws.close(); roomCode = genCode(); sessionStorage.setItem('pe_room', roomCode); connect(roomCode); return;
   }
   if (msg.type === 'welcome') {
     if (msg.role === 'tv') { peerSlots.clear(); peerCount = 0; roomCode = code; window.roomCode = roomCode; showRoomCode(); }
@@ -1390,9 +1387,12 @@ function showPhoneMsg(text) {
   el.textContent = text || '';
   el.classList.toggle('show', !!text);
 }
+function sendHeartbeat() {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ping' }));
+}
 function sendPhoneInput() {
   if (mode !== 'phone' || !ws || ws.readyState !== 1) return;
-  ws.send(JSON.stringify({ type: 'input', slot: phoneSlot, ...phoneInputState }));
+  ws.send(JSON.stringify({ type: 'input', slot: phoneSlot, seq: ++phoneSeq, ...phoneInputState }));
 }
 const holdReleasers = new Set();
 function releaseAllHolds() { for (const r of [...holdReleasers]) r(); }
@@ -1639,6 +1639,7 @@ function initPhone() {
   bindTap('btnRetryPhone', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' })); });
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
   setInterval(sendPhoneInput, 80);
+  setInterval(sendHeartbeat, 10000);
   let lastPad = 0;
   const padLoop = (now) => {
     requestAnimationFrame(padLoop);
@@ -1656,12 +1657,14 @@ function initTv() {
   $('tvSoundBtn').addEventListener('click', () => setSound(!soundOn));
   $('tvRetryBtn').addEventListener('click', () => retryLevel());
   $('tvRetryBtn').innerHTML = ICON.retry;
-  roomCode = genCode();
+  roomCode = sessionStorage.getItem('pe_room') || genCode();
+  sessionStorage.setItem('pe_room', roomCode);
   window.roomCode = roomCode;
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
   drawAllAvatars();
   connect(roomCode);
+  setInterval(sendHeartbeat, 10000);
   syncHooks();
   requestAnimationFrame(tvLoop);
 }
