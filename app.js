@@ -428,7 +428,8 @@ function onPhoneSideMessage(msg) {
     }
     case 'level': applyLevelInfo(msg); break;
     case 'paused': phoneInputState.pause = !!msg.user; syncPauseButton(); showPhoneMsg(msg.paused ? T('paused') : ''); break;
-    case 'tv_ready': showPhoneMsg(''); break;
+    // The TV may have reloaded and lost the looks: send this phone's look again.
+    case 'tv_ready': showPhoneMsg(''); sendLook(); break;
     case 'waiting_tv': showPhoneMsg(T('noTv')); break;
     case 'tv_gone': showPhoneMsg(T('tvGone')); break;
     case 'error': ws.onclose = null; showPhoneMsg(msg.code === 'room_full' ? T('roomFull') : T('invalidCode') + ' : ' + msg.code); break;
@@ -1285,17 +1286,19 @@ function renderTvHud() {
 function drawAllAvatars() {
   for (const [id, kind] of [['hudAvatarP', 'pencil'], ['hudAvatarE', 'eraser']]) {
     const cv = $(id);
-    if (cv) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); drawAvatar(c, kind, cv.width / 2, cv.height / 2, cv.width / 2 - 3); }
+    if (cv) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); drawAvatar(c, kind, cv.width / 2, cv.height / 2, cv.width / 2 - 3, SKIN[kind]); }
   }
 }
 
 /* Round character portrait used by the TV HUD, the phone role icon and the pad. */
-function drawAvatar(c, kind, cx, cy, r) {
+function drawAvatar(c, kind, cx, cy, r, look) {
+  // The look picks the colours from PALETTE; an unknown look falls back to the role's first body.
+  const lk = look && PALETTE[kind] && PALETTE[kind][look.body] ? look : { body: LOOKS[kind][0] };
+  const pal = PALETTE[kind][lk.body];
   c.save();
   c.beginPath(); c.arc(cx, cy, r, 0, TAU);
   const g = c.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.05, cx, cy, r);
-  if (kind === 'pencil') { g.addColorStop(0, '#FFF0B8'); g.addColorStop(0.5, '#FFC24B'); g.addColorStop(1, '#E8921F'); }
-  else { g.addColorStop(0, '#FBE6EE'); g.addColorStop(0.5, '#E58AA8'); g.addColorStop(1, '#C9557E'); }
+  g.addColorStop(0, pal.body[0]); g.addColorStop(0.5, pal.body[1]); g.addColorStop(1, pal.body[3]);
   c.fillStyle = g; c.fill();
   c.lineWidth = Math.max(2.2, r * 0.13); c.strokeStyle = '#3A2A3F'; c.stroke();
   c.beginPath(); c.arc(cx, cy, r - r * 0.07, 0, TAU);
@@ -1307,18 +1310,18 @@ function drawAvatar(c, kind, cx, cy, r) {
     c.translate(0, 1);
     c.beginPath(); c.moveTo(-2.7, 19); c.lineTo(2.7, 19); c.lineTo(0, 25); c.closePath(); c.fillStyle = '#3A2A3F'; c.fill();
     c.beginPath(); c.moveTo(-5.2, 9); c.lineTo(5.2, 9); c.lineTo(2.8, 17); c.lineTo(-2.8, 17); c.closePath(); c.fillStyle = '#FFE7B5'; c.fill();
-    const b = c.createLinearGradient(-6, 0, 6, 0); b.addColorStop(0, '#FFFDF4'); b.addColorStop(0.55, '#FFF0D2'); b.addColorStop(1, '#EBCB9A');
+    const b = c.createLinearGradient(-6, 0, 6, 0); b.addColorStop(0, pal.body[0]); b.addColorStop(0.55, pal.body[1]); b.addColorStop(1, pal.body[2]);
     c.fillStyle = b; c.beginPath(); c.roundRect(-5.4, -15, 10.8, 25, 2.5); c.fill();
     c.fillStyle = 'rgba(110,55,15,.2)'; c.fillRect(1.9, -14, 1.4, 23);
-    c.fillStyle = '#F08F45'; c.fillRect(-5.2, -15, 10.4, 4);
+    c.fillStyle = pal.body[2]; c.fillRect(-5.2, -15, 10.4, 4);
   } else {
     c.translate(0, 1.5);
     c.fillStyle = '#FFF4F8';
     c.beginPath(); c.roundRect(-5, 9, 4.6, 8, 2); c.fill(); c.beginPath(); c.roundRect(1, 9, 4.6, 8, 2); c.fill();
-    const b = c.createLinearGradient(-9, -11, 9, 11); b.addColorStop(0, '#FFFFFF'); b.addColorStop(0.55, '#FFEAF2'); b.addColorStop(1, '#F2C4D6');
+    const b = c.createLinearGradient(-9, -11, 9, 11); b.addColorStop(0, pal.body[0]); b.addColorStop(0.55, pal.body[1]); b.addColorStop(1, pal.body[2]);
     c.fillStyle = b; c.beginPath(); c.roundRect(-10, -11, 20, 22, 6); c.fill();
     c.save(); c.beginPath(); c.roundRect(-10, -11, 20, 22, 6); c.clip();
-    const band = c.createLinearGradient(-10, 0, 10, 0); band.addColorStop(0, '#BDEBFF'); band.addColorStop(1, '#3C92D9');
+    const band = c.createLinearGradient(-10, 0, 10, 0); band.addColorStop(0, PALETTE.eraser[lk.body].band[0]); band.addColorStop(1, PALETTE.eraser[lk.body].band[2]);
     c.fillStyle = band; c.fillRect(-11, 3, 22, 6.5);
     c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-11, 4.2, 22, 1.4);
     c.restore();
@@ -1462,7 +1465,7 @@ function onPhoneWelcome(msg) {
   $('controller').hidden = false;
   $('phoneBottom').hidden = false;
   $('roleIconCanvas').getContext('2d').clearRect(0, 0, 112, 112);
-  drawAvatar($('roleIconCanvas').getContext('2d'), phoneChar, 56, 56, 52);
+  drawAvatar($('roleIconCanvas').getContext('2d'), phoneChar, 56, 56, 52, phoneLook);
   refreshPhoneTexts();
   applyPhoneHud({});
   drawPadPreview(performance.now());
@@ -1795,7 +1798,7 @@ function drawPadPreview(now) {
   // Me, bobbing gently.
   const bob = Math.sin((now || 0) * 0.004) * scale * 0.03;
   c.fillStyle = 'rgba(58,42,63,.2)'; c.beginPath(); c.ellipse(w / 2, h / 2 + scale * 0.36, scale * 0.28, scale * 0.07, 0, 0, TAU); c.fill();
-  drawAvatar(c, phoneChar === 'eraser' ? 'eraser' : 'pencil', w / 2, h / 2 + bob, scale * 0.32);
+  drawAvatar(c, phoneChar === 'eraser' ? 'eraser' : 'pencil', w / 2, h / 2 + bob, scale * 0.32, phoneLook);
 }
 
 function initPhone() {
