@@ -14,7 +14,7 @@ function tileCode(state, x, y) {
 }
 
 function isSolidTile(state, code, x, y) {
-  if (code === "#" || code === "p" || code === "f" || code === "i" || code === "o" || code === "=") return true;
+  if (code === "#" || code === "p" || code === "f" || code === "i" || code === "o" || code === "=" || code === "b") return true;
   if (code === "g") {
     const key = x + "," + y;
     return !state.openGates.has(key);
@@ -170,6 +170,21 @@ function kill(state) {
   state.dead = true; state.deathTimer = 0.5; state.events.push("death");
 }
 
+// One-way ledges ('u') are solid only when a player lands on them from above.
+// Returns the ledge row when the feet cross (or already rest on) its top edge this step.
+function oneWayRowFor(state, x, y, ny) {
+  const ixL = Math.floor(x - 0.29), ixR = Math.floor(x + 0.29);
+  const r0 = Math.max(0, Math.floor(y) - 1), r1 = Math.min(state.height - 1, Math.floor(ny) + 1);
+  for (let r = r0; r <= r1; r++) {
+    if (y > r + 0.05) continue;   // feet already below this ledge's top
+    if (ny < r - 0.001) continue; // not reached this step
+    for (let ix = ixL; ix <= ixR; ix++) {
+      if (ix >= 0 && ix < state.width && state.grid[r][ix] === "u") return r;
+    }
+  }
+  return null;
+}
+
 function movePlayer(state, p, input, dt) {
   const speed = 3;
   let want = 0;
@@ -183,9 +198,14 @@ function movePlayer(state, p, input, dt) {
   } else {
     p.vx = 0;
   }
+  const vyIn = p.vy;
   if (!p.onGround) p.vy += 22 * dt; else p.vy = 0;
   const ny = p.y + p.vy * dt;
-  if (!collidesBox(state, p.x, ny)) {
+  const ledgeRow = p.vy >= 0 ? oneWayRowFor(state, p.x, p.y, ny) : null;
+  if (ledgeRow !== null) {
+    p.y = ledgeRow + 0.01; p.vy = 0; p.onGround = true;
+  } else if (!collidesBox(state, p.x, ny) || (p.vy > 0 && collidesBox(state, p.x, p.y) && !collidesBoxTiles(state, p.x, ny))) {
+    // Falling out of ink the body is already overlapping: keep sinking, never hover.
     p.y = ny; p.onGround = false;
   } else {
     if (p.vy > 0) {
@@ -208,12 +228,13 @@ function movePlayer(state, p, input, dt) {
     const tRow = Math.floor(p.y);
     if (tRow >= 0 && tRow < state.height) {
       const ix = Math.floor(p.x);
-      if (ix >= 0 && ix < state.width && tileSolidAt(state, ix + 0.5, tRow + 0.5)) {
+      if (ix >= 0 && ix < state.width && (tileSolidAt(state, ix + 0.5, tRow + 0.5) || (state.grid[tRow][ix] === "u" && p.y - tRow <= 0.05 && vyIn >= 0))) {
         surfaceY = tRow;
       }
     }
     const iy = inkSurfaceY(state, p.x);
-    if (iy !== null) {
+    // Ink above the top row is not a reachable floor; snapping to it left the eraser floating.
+    if (iy !== null && iy >= 0) {
       const dist = distToStrokes(state, p.x, p.y);
       if (dist <= 1.5) {
         const cur = p.y - 0.01;
@@ -239,6 +260,14 @@ function movePlayer(state, p, input, dt) {
       }
     } else {
       p.onGround = false;
+    }
+  }
+  // Landing this step (falling speed was positive, now stopped) on a pad's top edge.
+  if (!p.dead && vyIn > 0 && p.vy === 0) {
+    const bRow = Math.floor(p.y + 0.05), bCol = Math.floor(p.x);
+    if (bRow >= 0 && bRow < state.height && bCol >= 0 && bCol < state.width && state.grid[bRow][bCol] === "b" && Math.abs(p.y - bRow) <= 0.1) {
+      p.vy = -10; p.onGround = false;
+      state.events.push("bounce");
     }
   }
   const _ur = Math.floor(p.y);
@@ -540,6 +569,18 @@ function computeSafeCells(state) {
     adj.set(key, nbrs);
   }
   const goals = new Set();
+  // Bounce pads launch players up into the floor cells above them, so those
+  // cells count as reachable even though walking cannot reach them.
+  for (let by = 0; by < h; by++) {
+    for (let bx = 0; bx < w; bx++) {
+      if (state.grid[by][bx] !== "b") continue;
+      goals.add(bx + "," + by);
+      for (const k of cells) {
+        const [fx, fy] = k.split(",").map(Number);
+        if (fy < by && by - fy <= 3 && Math.abs(fx - bx) <= 4) goals.add(k);
+      }
+    }
+  }
   for (const door of [state.level.pencilDoor, state.level.eraserDoor]) {
     const k = Math.floor(door[0]) + "," + door[1];
     if (cells.has(k)) goals.add(k);

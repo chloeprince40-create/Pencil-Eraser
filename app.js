@@ -227,6 +227,8 @@ function drawThumb(cv, L) {
       else if (code === 'f') { c.fillStyle = '#E9C98F'; c.fillRect(px + 0.5, py + 0.5, tw - 1, th - 1); }
       else if (code === '^') { c.fillStyle = '#FF8F7A'; c.beginPath(); c.moveTo(px + tw * 0.15, py + th); c.lineTo(px + tw * 0.5, py + th * 0.35); c.lineTo(px + tw * 0.85, py + th); c.fill(); }
       else if (code === 'i') { c.fillStyle = '#F3E6C6'; c.fillRect(px + 0.5, py + 0.5, tw - 1, th - 1); }
+      else if (code === 'b') { c.fillStyle = '#D9644C'; c.fillRect(px + 0.5, py + th * 0.5, tw - 1, th * 0.5); }
+      else if (code === 'u') { c.fillStyle = '#C9A36B'; c.fillRect(px + 0.5, py + th * 0.05, tw - 1, th * 0.2); }
     }
   }
   const dot = (x, y, col) => { c.fillStyle = col; c.beginPath(); c.arc((x + 0.5) * tw, (y + 0.5) * th, Math.min(tw, th) * 0.3, 0, TAU); c.fill(); };
@@ -586,6 +588,8 @@ function rebuildBoard() {
       if (code === '#' || code === 'p') paintWall(c, G, x, y, px, py, t);
       else if (code === 'i') paintInkTile(c, px, py, t);
       else if (code === '^') paintSpikes(c, px, py, t);
+      else if (code === 'b') paintBounce(c, px, py, t);
+      else if (code === 'u') paintLedge1(c, px, py, t);
     }
   }
   // Doors stand in their cells.
@@ -613,6 +617,25 @@ function archPath(c, cx, top, base, w) {
   c.moveTo(cx - r, base); c.lineTo(cx - r, top + r);
   c.arc(cx, top + r, r, Math.PI, Math.PI * 2, false);
   c.lineTo(cx + r, base); c.closePath();
+}
+// Bounce pad: a coral cushion with a coiled spring on top.
+function paintBounce(c, px, py, t) {
+  const r = Math.max(4, t * 0.12);
+  c.fillStyle = '#D9644C'; c.beginPath(); c.roundRect(px + t * 0.05, py + t * 0.5, t * 0.9, t * 0.46, r); c.fill();
+  c.fillStyle = '#FF9B82'; c.beginPath(); c.roundRect(px + t * 0.1, py + t * 0.5, t * 0.8, t * 0.12, [r, r, 0, 0]); c.fill();
+  c.strokeStyle = '#7A2F22'; c.lineWidth = Math.max(1.5, t * 0.04); c.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {
+    const yy = py + t * (0.14 + k * 0.12);
+    c.beginPath(); c.moveTo(px + t * 0.22, yy); c.quadraticCurveTo(px + t * 0.5, yy - t * 0.05, px + t * 0.78, yy); c.stroke();
+  }
+}
+// One-way ledge: a thin wooden plank that you can stand on or rise through.
+function paintLedge1(c, px, py, t) {
+  const r = Math.max(2, t * 0.05);
+  c.fillStyle = '#C9A36B'; c.beginPath(); c.roundRect(px + t * 0.02, py + t * 0.02, t * 0.96, t * 0.16, r); c.fill();
+  c.fillStyle = '#E9CD9C'; c.fillRect(px + t * 0.08, py + t * 0.05, t * 0.84, t * 0.04);
+  c.strokeStyle = 'rgba(122,88,44,.55)'; c.lineWidth = 1.2; c.setLineDash([t * 0.08, t * 0.06]);
+  c.beginPath(); c.moveTo(px + t * 0.04, py + t * 0.22); c.lineTo(px + t * 0.96, py + t * 0.22); c.stroke(); c.setLineDash([]);
 }
 function paintWall(c, G, x, y, px, py, t) {
   const H = G.length, W = G[0].length;
@@ -1097,6 +1120,7 @@ function handleSimEvents(now) {
       if (now - lastRubSfx > 110) { lastRubSfx = now; audio.sfx('rub'); }
     }
     else if (ev === 'pop') { audio.sfx('pop'); FX.setShake(0.12); boardDirty = true; }
+    else if (ev === 'bounce') { audio.sfx('plate'); FX.worldBurst(P.x, P.y + 0.1, { count: 9, speed: 2.6, colors: ['#FF9B82', '#FFFFFF'], life: 0.45, shape: 'circle', size: 2.2, grav: 4, lift: 0.6 }); }
     else if (ev === 'plate') { audio.sfx('plate'); FX.worldBurst(P.x, P.y, { count: 8, speed: 2, colors: ['#FFE08A', '#FFFFFF'], life: 0.5, shape: 'star', size: 2.4, grav: 5 }); }
     else if (ev === 'gate') { audio.sfx('gate'); boardDirty = true; FX.worldBurst(E.x, E.y, { count: 10, speed: 2.4, colors: ['#8ED2FF', '#FFFFFF'], life: 0.6, shape: 'star', size: 2.4, grav: 4 }); }
     else if (ev === 'death') {
@@ -1407,6 +1431,11 @@ function drawPadPreview(now) {
         } else if (code === 'g') {
           c.fillStyle = '#D6A55E'; c.beginPath(); c.roundRect(px + scale * 0.3, py + 2, scale * 0.4, scale - 2, scale * 0.2); c.fill();
           c.fillStyle = '#3A2A3F'; c.fillRect(px + scale * 0.36, py + scale * 0.3, scale * 0.28, scale * 0.66);
+        } else if (code === 'b') {
+          c.fillStyle = '#D9644C'; c.beginPath(); c.roundRect(px + 1, py + scale * 0.5, scale - 2, scale * 0.5 - 1, r); c.fill();
+          c.strokeStyle = '#7A2F22'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + scale * 0.25, py + scale * 0.42); c.lineTo(px + scale * 0.75, py + scale * 0.42); c.stroke();
+        } else if (code === 'u') {
+          c.fillStyle = '#C9A36B'; c.fillRect(px + 1, py + scale * 0.05, scale - 2, scale * 0.22);
         } else if (code === 'i') {
           c.fillStyle = '#FFF7E3'; c.beginPath(); c.roundRect(px + 3, py + 3, scale - 6, scale - 6, r); c.fill();
         } else if (code === '^') {
