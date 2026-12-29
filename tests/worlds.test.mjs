@@ -34,6 +34,6 @@ test("overlap, gaps and a misplaced boss are caught", () => {
 });
 
 test("an available world may not list levels that do not exist", () => {
-  const r = validateWorlds([{ id: 1, name: "x", first: 1, last: 20, status: "available", boss: null }], LEVELS);
-  assert.ok(r.errors.some((e) => /missing level 16/.test(e)));
+  const r = validateWorlds([{ id: 1, name: "x", first: 1, last: 31, status: "available", boss: null }], LEVELS);
+  assert.ok(r.errors.some((e) => /missing level 31/.test(e)));
 });

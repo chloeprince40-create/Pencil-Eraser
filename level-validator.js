@@ -82,6 +82,14 @@ export function validateLevel(level) {
     if (problem) err(`${key} ${JSON.stringify(d)}: ${problem}`);
     doors[who] = d;
   }
+  // The simulation resets a player whose feet drop more than half a tile below its own door row
+  // (game.js fellTooFar). So a door above its start row resets the player on the first frame.
+  for (const who of ['pencil', 'eraser']) {
+    if (!starts[who] || !doors[who]) continue;
+    if (doors[who][1] < starts[who][1]) {
+      err(`${who} door ${JSON.stringify(doors[who])} is above the ${who} start ${JSON.stringify(starts[who])}: the ${who} would be reset as soon as it moves`);
+    }
+  }
   if (Array.isArray(level.pencilDoor) && Array.isArray(level.eraserDoor)
       && level.pencilDoor[0] === level.eraserDoor[0] && level.pencilDoor[1] === level.eraserDoor[1]) {
     warn('both doors share one cell');

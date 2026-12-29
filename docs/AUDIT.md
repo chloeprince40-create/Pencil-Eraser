@@ -1,7 +1,72 @@
 # Audit: inventory, fixes and open items
 
-Last updated for the stage 2 work on this branch (core split, validation, progress). Stage 1 items are
-kept below for reference.
+Last updated for stage 7 (levels 16–30, worlds 4–6, the final-tree browser run). Earlier stages are
+kept below for reference, newest first.
+
+## Stage 7: levels 16–30, worlds 4–6 and the final-tree browser run (brief items 12, 15)
+
+### Done
+
+- `levels.js` has 30 levels. Levels 16–30 are new. Par: 16–25 at 30, 26–29 at 40, 30 at 45.
+- Level 30, "The Final Erasure", is the puzzle boss. It uses only existing mechanics (plates, gates, timed gates, portals, crumbling floors, ink, paper, bounce pads). There is no separate boss mechanic yet.
+- `worlds.js`: worlds 4–6 (Coloring Studio, Magical Desk, Master Sketchbook) are `available`. **They use existing mechanics only.** The brief's new elements for those worlds are not built (see "Still not started").
+- Validator rule (`level-validator.js`): a door above its own start row is an error. Level 18 had its door one row up. The player was reset at once (`fellTooFar`), so the level could not be solved. The door moved to the start row, and the validator now rejects this layout.
+- Changes made after the first browser runs, each traced to a cause:
+  - Levels 16, 24, 26, 30 (pit edge): the first ink stroke ended at the pit edge (x 5.0), and a small pencil drift dropped the pencil. Each plan now uses two strokes, ending at 5.5 and 7.
+  - Level 17 (plate): the eraser overshot its target (9.20 against 8.65), so the plate at x 8–9 released early. The plate moved to [10,4].
+  - Level 20 (timed gate): the walk crossed the gate in one long step and failed. The plan now waits beside the gate.
+  - Level 23 (two timed gates): gates three tiles apart with no waiting pocket killed the pencil. A pocket was added.
+  - Level 25 (plate): the plate moved to [10,4] and a wall was extended to x 11.
+  - Level 29 (rub): the eraser's rub (radius 1.5 at x 7.5) erased the ink bridge under it. The bridge now ends at x ≤ 6.0.
+  - Level 24 and 29: the eraser's door moved to [7,4]. Timed-gate plans for 20, 23, 24, 28 and 29 wait beside each gate.
+  - Level 21 (rebuilt, not retuned): the portal moved to the right and the eraser's door moved to x 5, so the eraser stops before the portal and only the pencil uses it. The old plan had failed 3 of 3 in one run and won once in another, and the cause was never found, so the layout was changed rather than the timing.
+
+### Tested
+
+- `npm test`: 197 of 197. The physics digest has 90 entries. Entries changed in this stage: levels 17 and 25 (earlier edits) and level 21 (rebuilt). Level 21 was re-baselined in `tests/golden/physics-digest.json`. Levels 1–15 and 16–30 are otherwise unchanged in the digest.
+- `npm run validate:levels`: 30 levels, 0 errors, 0 warnings.
+- `tests/levels.test.mjs`: every plan 1–30 is solved in the simulator at its recorded timings (90 of 90).
+- `tests/level-validator.test.mjs`: 20 tests, including the door-above-start rule.
+- `tests/worlds.test.mjs`: the world table covers levels 1–30, all `available`.
+- `PE_BASE=<url> npm run test:live` on the final tree: 210 of 210. This includes the WebSocket integration tests, which were last run in stage 4.
+- Browser checks on the final tree (preview on `wrangler dev`, port 8804):
+  - Pause, two phones: phone 0 pauses, phone 1 resumes (`review_checks_v5`, 7 of 7). Phone 0 resumes its own pause.
+  - A replaced phone tab does not reconnect, and the newer tab holds the connection.
+  - TV reload keeps the room code, and the phone stays connected.
+  - Rub: the wall is gone on both pads after a rub (level 1).
+  - Phone reload mid-level: phone 1 rejoins and keeps its slot.
+
+### Browser: full two-phone run of levels 1–30 in one pass (final tree)
+
+Run with no seeded progress, a 70 s walk limit per step, and up to 4 attempts per level. The TV was 426 × 240.
+
+- **All 30 levels were won within 4 attempts.** 24 of 30 were won on attempt 1.
+- No page errors.
+- Pause, rub and reload checks passed in this run.
+
+| Level | First attempt | Result |
+|---|---|---|
+| 3 | failed (235.6 s) | attempt 2 failed (233.0 s), attempt 3 won (27.3 s) |
+| 4 | failed (128.9 s) | attempt 2 won (79.0 s) |
+| 5 | failed (159.9 s) | attempt 2 won (36.2 s) |
+| 14 | failed (98.3 s) | attempt 2 won (103.9 s) |
+| 25 | failed (213.2 s) | attempts 2 and 3 failed (213.1 s, 146.9 s), attempt 4 won (10.9 s) |
+| 30 (boss) | failed (264.8 s) | attempt 2 failed (266.5 s), attempt 3 won (198.0 s) |
+
+Other levels were won on attempt 1. Winning times ranged from 7.8 s (level 27) to 346 s (level 18).
+
+Standalone runs after the full pass:
+
+- Level 21, new layout: 3 of 3 on attempt 1 (39.3 s, 32.8 s, 30.8 s).
+- Level 25 alone: attempt 1 won (25.9 s). In the full pass it failed three times first.
+- Level 3 alone: attempt 1 won (96.1 s). Two further runs with per-step logs: one won (103.3 s), one failed (234.0 s).
+
+### Not resolved
+
+- **Level 3 (most likely cause identified, not confirmed).** The pencil holds a one-tile plate at x 2–3 to open a gate at x 6, and the eraser walks past it. In the failing run, the pencil's first walk stopped at x 2.35, which is outside the 0.1 tolerance, so the step ran to its 70 s timeout. The pencil then drifted to x 3.10 during the eraser's walk. That is off the plate, so the gate closed and the eraser stopped at x 5.70. The most likely reason for the drift is that input release lags behind the TV's 500 ms input timeout when the sandbox is loaded. Chromium was using about 170% of 2 CPUs with three pages open during the full run. The level has not been changed. A two-tile plate would give the pencil room to drift, but that changes a level that was already accepted, so it is left for a decision.
+- **Level 25 and level 30.** Both failed on early attempts in the full pass and won later. The cause was not found. Level 25 won alone on the first attempt, so the failures look timing-related. Level 30 is the boss, so this matters more: it needed 3 attempts in the single pass.
+- **Levels 4 and 8.** Browser failures from stage 4 and stage 6 are still unexplained. Level 4 failed on its first attempt in this run as well.
+- **Sandbox load.** The browser test rig is slow (the same level took 27–49 s in earlier runs and 96–103 s here), so timing-sensitive levels fail more often here than they would on a faster machine. This is not yet proven to be the only cause.
 
 ## Level locks (decided and built)
 
@@ -34,6 +99,13 @@ kept below for reference.
 - Gamepad input has not been checked in a browser with a real controller.
 - Gamepad cannot draw or rub, and it cannot start a game on its own (the game still needs two phones).
 
+## Stage 6: fixed-step simulation clock
+
+- `sim-clock.js` turns real frame time into whole 1/60 s steps. A slow frame runs several steps, so the game runs at real speed on a slow TV. Real time per frame is capped at 0.25 s (15 steps), and the rest is dropped so a backgrounded tab does not replay minutes. Leftover time is cleared on pause, on level select and on level start.
+- At 60 fps this is one step per frame, as before, so the golden physics digests are unchanged. Other frame rates now give the same game, which they did not before.
+- Browser: level 9 (seeded with 1–8 cleared, default 25 s walk limit) won in 41.6 s. It failed the same limit before this change.
+- Tests: `tests/sim-clock.test.mjs` (6 tests): drift-free at 60 fps, real speed at 144 fps, real speed at 20 fps and 5 fps, the frame cap and backlog drop, bad frame times, reset.
+
 ## Browser playthrough on the final tree (two phones, levels 1–15)
 
 Run on `/tmp/pe-v9` (a copy of the working tree at `7490fa2`, on `wrangler dev` port 8802), with the TV at 426 x 240 and a 70 s limit per walk. All 15 levels won in one run (level 14 on its second attempt). Pause (phone 0 pauses, phone 1 resumes), rub (wall gone on both pads) and reload (phone 1 rejoins mid-level) all passed. No page errors.
@@ -49,7 +121,7 @@ Before this run, several levels failed in the browser and were traced to this sa
 - Level 9 and the later levels failed because the TV ran far slower than real time, so a walk outlasted the harness's 25 s limit. With the 70 s limit they win.
 - Levels 9–15 were checked separately (seeded with levels 1–8 cleared): all won on the first attempt on the final tree.
 
-**Open for the TV:** the simulation advances by the real frame time, capped at 0.05 s per frame. On a slow TV, the game runs in slow motion. A fixed-step accumulator would keep it at real speed. This is not done.
+**Fixed by the fixed-step clock (see Stage 6):** the TV simulation used to advance by the real frame time, capped at 0.05 s per frame, so a slow TV ran in slow motion. Level 9 failed the default 25 s walk limit for that reason.
 
 ## Stage 4: performance, listeners and reconnects (brief item 14)
 
@@ -167,16 +239,15 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 ## Still not started (from the brief)
 
-- Levels 16–30 and worlds 4–6 (their IDs are reserved in `worlds.js`).
-- `elements.js` (the 18-element environmental system). The existing tile codes are the only environment objects.
+- Brief elements (`elements.js`): GraphiteDust, PencilShavings, Sharpener, EraserDust, CorrectionFluid, ColorPlatform, Crayon, MarkerTrail, Paintbrush, PaperClip, RubberBand, Ruler, StickyNote, MagnifyingGlass, LivingDrawing, IncompleteDrawing, PaperTear and DoodleCreature. Worlds 4–6 and the boss use existing mechanics only, so these are not needed by the current levels, but the brief still asks for them.
 - `animation-manager.js`. Audio (`audio-manager.js`) and gamepad (`gamepad.js`) have a first pass (Stage 5). Performance has its first pass (Stage 4).
 - Frontend redesign: menus, world map, level select, HUD, victory and defeat screens, accessibility settings.
 - Phone controller redesign (Pencil and Eraser skins, haptics, calibration, orientation).
 - Stars and collectibles per level, secrets, cosmetics, world rewards.
-- Boss level (level 30).
+- Boss mechanics: level 30 is a puzzle built from existing mechanics. The separate boss mechanic is not built.
 - Stage 1 decision on level gating: resolved. See "Level locks" above.
 
 ## Tests
 
-- `npm test`: 144 unit tests (stage 4 adds 3 particle-cap and 1 reconnect-delay test; stage 5 adds 6 audio and 6 gamepad tests) (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
-- `PE_BASE=<url> npm run test:live`: adds the WebSocket integration tests. Last run in stage 4: 145 of 145 against a local `wrangler dev`.
+- `npm test`: 197 unit tests (stage 7 adds the level 16–30 tests, the validator's door-above-start rule and the worlds table tests; stage 6 adds 6 fixed-step clock tests; stage 4 adds 3 particle-cap and 1 reconnect-delay test; stage 5 adds 6 audio and 6 gamepad tests) (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
+- `PE_BASE=<url> npm run test:live`: adds the WebSocket integration tests. Last run in stage 7: 210 of 210 (the unit tests plus the WebSocket integration tests) against a local `wrangler dev` on the final tree.

@@ -12,6 +12,7 @@ import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge } from './gamepad.js';
+import { createSimClock, SIM_STEP } from './sim-clock.js';
 
 const TAU = Math.PI * 2;
 const $ = (id) => document.getElementById(id);
@@ -496,6 +497,7 @@ function startLevel(i) {
   const gc = $('gameCanvas');
   if (gc) { gc.classList.remove('enter'); void gc.offsetWidth; gc.classList.add('enter'); }
   currentLevel = i;
+  simClock.reset();
   audio.setTrack(trackForLevel(i));
   appliedStrokeIds.clear();
   gameState = initState(LEVELS[i]);
@@ -1247,7 +1249,9 @@ function drawAvatar(c, kind, cx, cy, r) {
 }
 
 const startEdge = new PressEdge();
-function runSimulation(now, dt) {
+// The simulation advances in fixed 1/60 s steps (sim-clock.js), so a slow TV frame rate does not slow the game.
+const simClock = createSimClock();
+function runSimulation(now, frameSeconds) {
   // Expire stale phone input after 500 ms without a frame; otherwise re-apply the latest.
   for (const s of [0, 1]) {
     if (Date.now() - (lastPhoneInputTime[s] || 0) > 500) {
@@ -1258,15 +1262,16 @@ function runSimulation(now, dt) {
   const pads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? readGamepads(navigator.getGamepads()) : [];
   const gi = [gamepadIntent(pads[0]), gamepadIntent(pads[1])];
   if (startEdge.update((gi[0] && gi[0].start) || (gi[1] && gi[1].start))) userPause = !userPause;
-  if (!gameState || pausedByUser || pausedByDrop || clearScreen || levelSelect) return;
+  if (!gameState || pausedByUser || pausedByDrop || clearScreen || levelSelect) { simClock.reset(); return; }
   const mp = mergeIntent(phoneInputs[0], gi[0]), me = mergeIntent(phoneInputs[1], gi[1]);
   const inputs = {
     pencil: { left: mp.left, right: mp.right, draw: phoneInputs[0].draw, rub: false, pause: false, drawStroke: phoneInputs[0].drawStroke || [] },
     eraser: { left: me.left, right: me.right, draw: false, rub: phoneInputs[1].rub, pause: false, rubStroke: phoneInputs[1].rubStroke || [] },
     pause: false,
   };
-  step(gameState, inputs, dt);
-  handleSimEvents(now);
+  // Whole fixed steps for the real time this frame took; step() ignores input once the level is won or dead.
+  const n = simClock.advance(frameSeconds);
+  for (let i = 0; i < n; i++) { step(gameState, inputs, SIM_STEP); handleSimEvents(now); }
   if (gameState.won && !clearScreen) { clearScreen = true; showClear(); }
   if (now - lastHudAt > 100) { lastHudAt = now; broadcastHud(); }
   const moving = gameState.players.pencil.vx !== 0 || gameState.players.eraser.vx !== 0;
@@ -1325,7 +1330,8 @@ function handleSimEvents(now) {
 
 function tvLoop(now) {
   requestAnimationFrame(tvLoop);
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const realDt = (now - lastTime) / 1000;
+  const dt = Math.min(0.05, realDt);
   lastTime = now;
   frameDt = dt || 1 / 60;
   if (canvas.width < 4) return;
@@ -1337,7 +1343,7 @@ function tvLoop(now) {
     broadcast({ type: 'paused', paused: pausedByUser || pausedByDrop, user: pausedByUser });
   }
 
-  runSimulation(now, dt);
+  runSimulation(now, realDt);
 
   // Character and world animation.
   if (!gameState || (!pausedByUser && !pausedByDrop)) {

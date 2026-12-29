@@ -36,9 +36,9 @@ CLOUDFLARE_API_TOKEN=<your token> CLOUDFLARE_ACCOUNT_ID=<your account id> npx wr
 - `app.js` – the whole client: TV view, phone pads, level select, win screen, sound, translations
 - `game.js` – the level state and turn loop: start, step, win and death, stars
 - `physics.js` – collision, walking, ink, portals, switches, falling tiles (no dependency on `game.js`)
-- `levels.js` – the 15 level layouts
+- `levels.js` – the 30 level layouts (six worlds of five; level 30 is the final puzzle)
 - `level-validator.js` – checks level data: tile codes, sizes, starts, doors, switches, portals
-- `worlds.js` – the six worlds and which level IDs belong to each (worlds 4–6 are planned)
+- `worlds.js` – the six worlds and which level IDs belong to each
 - `save-manager.js` – progress by level ID (`pe_save_v2`), with migration from the v1 keys
 - `audio-manager.js` – procedural music (menu and six world tracks) and sound effects, with music, effects and interface volumes. Synthesised in the browser, so there are no audio files and no copyrighted material
 - `gamepad.js` – TV gamepad input (Gamepad API): the stick and D-pad move the Pencil (pad 0) and the Eraser (pad 1), and Start pauses. Drawing and rubbing stay on the phones

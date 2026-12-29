@@ -134,3 +134,16 @@ test("checkpoints must be valid feet lines when present", () => {
   const notArray = base(); notArray.checkpoints = "nope";
   assert.ok(validateLevel(notArray).errors.some((e) => /checkpoints must be an array/.test(e)));
 });
+
+test("a door above its own start row is an error (the player would be reset at once)", () => {
+  const L = base();
+  L.pencilDoor = [2, 2]; // the body would stand in row 1, but the pencil starts at feet line 3
+  const r = validateLevel(L);
+  assert.ok(r.errors.some((e) => /pencil door .* is above the pencil start/.test(e)), JSON.stringify(r.errors));
+});
+
+test("a door on the same row as its start, or below it, is fine", () => {
+  const L = base();
+  L.pencilDoor = [2, 3]; L.eraserDoor = [1, 3];
+  assert.deepEqual(validateLevel(L).errors, []);
+});
