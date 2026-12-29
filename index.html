@@ -125,6 +125,9 @@
   .lvlCard:hover{transform:translateY(-3px) rotate(-.6deg)}
   .lvlCard:active{transform:translateY(4px);box-shadow:0 2px 0 var(--plum)}
   .lvlCard.current{background:#FFF1CC}
+  .lvlCard.locked{filter:grayscale(1);opacity:.6;cursor:not-allowed}
+  .lvlCard.locked:hover,.lvlCard.locked:active{transform:none;box-shadow:0 6px 0 var(--plum)}
+  .lvlCard.locked canvas{opacity:.35}
   .lvlCard.cleared::after{content:"✓";position:absolute;right:-10px;top:-12px;width:34px;height:34px;border-radius:50%;background:var(--mint);border:3px solid var(--plum);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
   .lvlCard canvas{width:100%;aspect-ratio:12/7;display:block;border-radius:12px;border:2px solid var(--plum);background:var(--paper)}
   .lvlNum{font-size:14px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--plum-soft);margin-top:8px}

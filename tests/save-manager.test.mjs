@@ -101,3 +101,44 @@ test("a failing storage does not throw", () => {
   assert.doesNotThrow(() => s.recordClear(1, { time: 5, stars: 1 }));
   assert.equal(s.isCleared(1), true);
 });
+
+test("only level 1 is open on a fresh device", () => {
+  const s = createSaveManager(memStorage(), LEVELS);
+  s.load();
+  assert.deepEqual(s.unlockedIds(), [1]);
+  assert.equal(s.isUnlocked(2), false);
+});
+
+test("clearing a level opens the next one, one step at a time", () => {
+  const s = createSaveManager(memStorage(), LEVELS);
+  s.load();
+  s.recordClear(1, { time: 30, stars: 2 });
+  assert.equal(s.isUnlocked(2), true);
+  assert.equal(s.isUnlocked(3), false);
+  s.recordClear(2, { time: 30, stars: 2 });
+  assert.equal(s.isUnlocked(3), true);
+  assert.equal(s.isUnlocked(4), false);
+});
+
+test("a cleared level stays open even if the level before it is not cleared", () => {
+  const s = createSaveManager(memStorage({ [SAVE_KEY]: JSON.stringify({ version: 2, levels: { 5: { cleared: true, stars: 1 } } }) }), LEVELS);
+  s.load();
+  assert.equal(s.isUnlocked(5), true);
+  assert.equal(s.isUnlocked(6), true);   // level 5 is cleared, so 6 is open
+  assert.equal(s.isUnlocked(4), false);  // 4 is not cleared and 3 is not cleared
+  assert.equal(s.isUnlocked(7), false);
+});
+
+test("migrated v1 progress opens the right levels", () => {
+  const st = memStorage({ pe_cleared: JSON.stringify([1, 5]) });
+  const s = createSaveManager(st, LEVELS);
+  s.load();
+  assert.deepEqual(s.unlockedIds(), [1, 2, 5, 6]);
+});
+
+test("unknown level ids are never unlocked", () => {
+  const s = createSaveManager(memStorage(), LEVELS);
+  s.load();
+  assert.equal(s.isUnlocked(0), false);
+  assert.equal(s.isUnlocked(999), false);
+});

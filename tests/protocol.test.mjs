@@ -63,6 +63,7 @@ test("unknown types and non-object messages are rejected", () => {
 test("select levels are integers in range", () => {
   assert.deepEqual(validatePhoneMessage({ type: "select", level: 3 }).value, { type: "select", level: 3 });
   assert.equal(validatePhoneMessage({ type: "select", level: -1 }).reason, "bad_level");
+  assert.equal(validatePhoneMessage({ type: "select", level: 0 }).reason, "bad_level");
   assert.equal(validatePhoneMessage({ type: "select", level: 1.2 }).reason, "bad_level");
   assert.equal(validatePhoneMessage({ type: "select", level: "3" }).reason, "bad_level");
   assert.equal(validatePhoneMessage({ type: "select", level: LIMITS.maxLevel + 1 }).reason, "bad_level");
