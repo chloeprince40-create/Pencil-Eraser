@@ -229,6 +229,8 @@ function drawThumb(cv, L) {
       else if (code === 'i') { c.fillStyle = '#F3E6C6'; c.fillRect(px + 0.5, py + 0.5, tw - 1, th - 1); }
       else if (code === 'b') { c.fillStyle = '#D9644C'; c.fillRect(px + 0.5, py + th * 0.5, tw - 1, th * 0.5); }
       else if (code === 'u') { c.fillStyle = '#C9A36B'; c.fillRect(px + 0.5, py + th * 0.05, tw - 1, th * 0.2); }
+      else if (code === 'n' || code === 'm') { c.fillStyle = code === 'n' ? '#9B7BFF' : '#5EE2D0'; c.beginPath(); c.ellipse(px + tw * 0.5, py + th * 0.5, tw * 0.3, th * 0.35, 0, 0, TAU); c.fill(); }
+      else if (code === 't') { c.fillStyle = '#5C4B7A'; c.fillRect(px + tw * 0.3, py + th * 0.12, tw * 0.4, th * 0.76); }
     }
   }
   const dot = (x, y, col) => { c.fillStyle = col; c.beginPath(); c.arc((x + 0.5) * tw, (y + 0.5) * th, Math.min(tw, th) * 0.3, 0, TAU); c.fill(); };
@@ -637,10 +639,36 @@ function paintLedge1(c, px, py, t) {
   c.strokeStyle = 'rgba(122,88,44,.55)'; c.lineWidth = 1.2; c.setLineDash([t * 0.08, t * 0.06]);
   c.beginPath(); c.moveTo(px + t * 0.04, py + t * 0.22); c.lineTo(px + t * 0.96, py + t * 0.22); c.stroke(); c.setLineDash([]);
 }
+// Portal: a swirling ring. 'n' is violet, 'm' is mint, both spin slowly.
+function drawPortal(c, px, py, t, code, now) {
+  const cx = px + t * 0.5, cy = py + t * 0.5, rx = t * 0.36, ry = t * 0.44;
+  const col = code === 'n' ? '#9B7BFF' : '#5EE2D0';
+  const glow = c.createRadialGradient(cx, cy, rx * 0.2, cx, cy, t * 0.7);
+  glow.addColorStop(0, col + 'AA'); glow.addColorStop(1, col + '00');
+  c.fillStyle = glow; c.beginPath(); c.arc(cx, cy, t * 0.7, 0, TAU); c.fill();
+  c.fillStyle = '#2A2140'; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, TAU); c.fill();
+  c.strokeStyle = col; c.lineWidth = Math.max(2, t * 0.07);
+  const spin = (now || 0) * (code === 'n' ? 2.4 : -2.4);
+  for (let k = 0; k < 2; k++) {
+    c.beginPath(); c.ellipse(cx, cy, rx * (0.6 + k * 0.25), ry * (0.6 + k * 0.25), spin + k * 1.6, 0.2, Math.PI * 1.6); c.stroke();
+  }
+}
+// Timed gate: barred while shut, a faint dashed frame while open.
+function drawTimedGate(c, px, py, t, shut) {
+  if (shut) {
+    c.fillStyle = '#5C4B7A'; c.beginPath(); c.roundRect(px + t * 0.08, py + t * 0.12, t * 0.84, t * 0.76, t * 0.1); c.fill();
+    c.strokeStyle = '#B7A6E0'; c.lineWidth = Math.max(2, t * 0.05);
+    for (let k = 1; k < 4; k++) { const xx = px + t * (0.08 + k * 0.21); c.beginPath(); c.moveTo(xx, py + t * 0.16); c.lineTo(xx, py + t * 0.84); c.stroke(); }
+  } else {
+    c.setLineDash([t * 0.1, t * 0.08]); c.strokeStyle = 'rgba(92,75,122,.7)'; c.lineWidth = 2;
+    c.strokeRect(px + t * 0.1, py + t * 0.14, t * 0.8, t * 0.72); c.setLineDash([]);
+  }
+}
 function paintWall(c, G, x, y, px, py, t) {
   const H = G.length, W = G[0].length;
   const isBorder = x === 0 || x === W - 1 || y === 0 || y === H - 1;
-  const ledge = !isBorder && y > 0 && G[y - 1][x] === '.';
+  const aboveWalk = y > 0 && ['.', 't', 'n', 'm'].includes(G[y - 1][x]);
+  const ledge = !isBorder && aboveWalk;
   const leftAir = x > 0 && !isSolid(G[y][x - 1]);
   const rightAir = x < W - 1 && !isSolid(G[y][x + 1]);
   const topAir = y > 0 && !isSolid(G[y - 1][x]);
@@ -828,6 +856,10 @@ function drawDynamicTiles(V, now, ox, oy, t) {
         const timer = V.fallTimers ? V.fallTimers[key] : undefined;
         const amp = typeof timer === 'number' ? clamp01(1 - timer / 0.6) : 0;
         drawFallTile(ctx, px, py, t, amp, now);
+      } else if (code === 'n' || code === 'm') {
+        drawPortal(ctx, px, py, t, code, now);
+      } else if (code === 't') {
+        drawTimedGate(ctx, px, py, t, !V.tgOpen);
       } else if (code === 'g') {
         const open = V.openGates && V.openGates.has(key) ? 1 : 0;
         const v = approach(gateVis, key, open, dt);
@@ -1120,6 +1152,7 @@ function handleSimEvents(now) {
       if (now - lastRubSfx > 110) { lastRubSfx = now; audio.sfx('rub'); }
     }
     else if (ev === 'pop') { audio.sfx('pop'); FX.setShake(0.12); boardDirty = true; }
+    else if (ev === 'portal') { audio.sfx('chime'); for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y - 0.5, { count: 10, speed: 2.2, colors: ['#9B7BFF', '#5EE2D0', '#FFFFFF'], life: 0.5, shape: 'star', size: 2.2, grav: 0, lift: 0.4 }); }
     else if (ev === 'bounce') { audio.sfx('plate'); FX.worldBurst(P.x, P.y + 0.1, { count: 9, speed: 2.6, colors: ['#FF9B82', '#FFFFFF'], life: 0.45, shape: 'circle', size: 2.2, grav: 4, lift: 0.6 }); }
     else if (ev === 'plate') { audio.sfx('plate'); FX.worldBurst(P.x, P.y, { count: 8, speed: 2, colors: ['#FFE08A', '#FFFFFF'], life: 0.5, shape: 'star', size: 2.4, grav: 5 }); }
     else if (ev === 'gate') { audio.sfx('gate'); boardDirty = true; FX.worldBurst(E.x, E.y, { count: 10, speed: 2.4, colors: ['#8ED2FF', '#FFFFFF'], life: 0.6, shape: 'star', size: 2.4, grav: 4 }); }
@@ -1436,6 +1469,11 @@ function drawPadPreview(now) {
           c.strokeStyle = '#7A2F22'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + scale * 0.25, py + scale * 0.42); c.lineTo(px + scale * 0.75, py + scale * 0.42); c.stroke();
         } else if (code === 'u') {
           c.fillStyle = '#C9A36B'; c.fillRect(px + 1, py + scale * 0.05, scale - 2, scale * 0.22);
+        } else if (code === 'n' || code === 'm') {
+          c.fillStyle = code === 'n' ? '#2A2140' : '#16352F'; c.beginPath(); c.ellipse(px + scale * 0.5, py + scale * 0.5, scale * 0.36, scale * 0.44, 0, 0, TAU); c.fill();
+          c.strokeStyle = code === 'n' ? '#9B7BFF' : '#5EE2D0'; c.lineWidth = 2; c.beginPath(); c.ellipse(px + scale * 0.5, py + scale * 0.5, scale * 0.22, scale * 0.26, 0, 0, TAU); c.stroke();
+        } else if (code === 't') {
+          c.fillStyle = '#5C4B7A'; c.beginPath(); c.roundRect(px + scale * 0.1, py + scale * 0.12, scale * 0.8, scale * 0.76, r); c.fill();
         } else if (code === 'i') {
           c.fillStyle = '#FFF7E3'; c.beginPath(); c.roundRect(px + 3, py + 3, scale - 6, scale - 6, r); c.fill();
         } else if (code === '^') {

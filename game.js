@@ -1,4 +1,6 @@
 export const DEFAULT_W = 32;
+// Timed gates ('t') are open for TG_HALF seconds, then shut for TG_HALF seconds, and so on.
+export const TG_HALF = 2.0;
 export const DEFAULT_H = 18;
 
 export function cloneLevel(level) {
@@ -19,6 +21,7 @@ function isSolidTile(state, code, x, y) {
     const key = x + "," + y;
     return !state.openGates.has(key);
   }
+  if (code === "t") return !state.tgOpen;
   return false;
 }
 
@@ -153,7 +156,7 @@ export function initState(level) {
       pencil: { x: level.pencilStart[0] + 0.5, y: level.pencilStart[1], vx: 0, vy: 0, facing: 1, onGround: true, dead: false },
       eraser: { x: level.eraserStart[0] + 0.5, y: level.eraserStart[1], vx: 0, vy: 0, facing: 1, onGround: true, dead: false },
     },
-    switches, openGates: new Set(), fallTimers: {},
+    switches, openGates: new Set(), fallTimers: {}, tgOpen: true,
     meters: { pencil: 5, eraser: 4 },
     drawHeld: false, drawAnchorX: null, drawAnchorY: null, drawPointCount: 0, activeStrokeIndex: -1, inkEmptyNotified: false,
     rubHeld: false, rubAnchorX: null, rubAnchorY: null, rubPointCount: 0, dustEmptyNotified: false,
@@ -168,6 +171,49 @@ function resetLevel(state) { Object.assign(state, initState(state.level)); }
 function kill(state) {
   if (state.dead || state.won) return;
   state.dead = true; state.deathTimer = 0.5; state.events.push("death");
+}
+
+// A timed gate that shuts on a player crushes them.
+function crushedInGate(state, p) {
+  const x0 = Math.floor(p.x - 0.29), x1 = Math.floor(p.x + 0.29);
+  const y0 = Math.floor(p.y - 0.89), y1 = Math.floor(p.y - 0.15);
+  for (let iy = Math.max(0, y0); iy <= Math.min(state.height - 1, y1); iy++) {
+    for (let ix = Math.max(0, x0); ix <= Math.min(state.width - 1, x1); ix++) {
+      if (state.grid[iy][ix] === "t") return true;
+    }
+  }
+  return false;
+}
+
+// Portals: 'n' and 'm' cells link to each other. Stepping into one moves the player to the
+// other, feet on the bottom edge of its cell. A player must leave the portal before it can fire again.
+function portalPartner(state, code) {
+  const want = code === "n" ? "m" : code === "m" ? "n" : null;
+  if (!want) return null;
+  for (let iy = 0; iy < state.height; iy++) {
+    for (let ix = 0; ix < state.width; ix++) {
+      if (state.grid[iy][ix] === want) return [ix, iy];
+    }
+  }
+  return null;
+}
+
+function handlePortals(state) {
+  for (const key of ["pencil", "eraser"]) {
+    const p = state.players[key];
+    if (p.dead) continue;
+    const ix = Math.floor(p.x), iy = Math.floor(p.y - 0.5);
+    const code = iy >= 0 && iy < state.height && ix >= 0 && ix < state.width ? state.grid[iy][ix] : ".";
+    if (code !== "n" && code !== "m") { p.portalLock = false; continue; }
+    if (p.portalLock) continue;
+    const dest = portalPartner(state, code);
+    if (!dest) continue;
+    const nx = dest[0] + 0.5, ny = dest[1] + 1;
+    if (collidesBox(state, nx, ny)) continue;
+    p.x = nx; p.y = ny; p.vy = 0; p.onGround = false;
+    p.portalLock = true;
+    state.events.push("portal");
+  }
 }
 
 // One-way ledges ('u') are solid only when a player lands on them from above.
@@ -320,6 +366,9 @@ export function eraseInkCircle(state, cx, cy, r) {
     if (cur.length >= 2) out.push(cur);
   }
   state.inkStrokes = out;
+  // The array was rebuilt, so the stroke being drawn no longer has a valid index.
+  // handleDrawing starts a fresh stroke from here on.
+  state.activeStrokeIndex = -1;
 }
 
 export function erasePaperTiles(state, cx, cy, r) {
@@ -353,7 +402,11 @@ function handleDrawing(state, input, dt) {
     state.activeStrokeIndex = state.inkStrokes.length - 1;
   }
   // Process any new committed points (whether or not still drawing)
-  if (state.drawHeld && state.activeStrokeIndex >= 0 && stroke.length > state.drawPointCount) {
+  if (state.drawHeld && stroke.length > state.drawPointCount) {
+    if (state.activeStrokeIndex < 0 || !state.inkStrokes[state.activeStrokeIndex]) {
+      state.inkStrokes.push([]);
+      state.activeStrokeIndex = state.inkStrokes.length - 1;
+    }
     const active = state.inkStrokes[state.activeStrokeIndex];
     for (let i = state.drawPointCount; i < stroke.length; i++) {
       const raw = { x: (stroke[i].x || 0), y: (stroke[i].y || 0) };
@@ -573,6 +626,10 @@ function computeSafeCells(state) {
   // cells count as reachable even though walking cannot reach them.
   for (let by = 0; by < h; by++) {
     for (let bx = 0; bx < w; bx++) {
+      if (state.grid[by][bx] === "n" || state.grid[by][bx] === "m") {
+        if (by + 1 < h) goals.add(bx + "," + (by + 1));
+        continue;
+      }
       if (state.grid[by][bx] !== "b") continue;
       goals.add(bx + "," + by);
       for (const k of cells) {
@@ -629,6 +686,13 @@ export function step(state, inputs, dt) {
     return state;
   }
   state.time += dt;
+  state.tgOpen = Math.floor(state.time / TG_HALF) % 2 === 0;
+  if (!state.tgOpen) {
+    for (const key of ["pencil", "eraser"]) {
+      if (!state.players[key].dead && crushedInGate(state, state.players[key])) kill(state);
+    }
+    if (state.dead) return state;
+  }
   const pIn = (inputs && inputs.pencil) || {};
   const eIn = (inputs && inputs.eraser) || {};
   let fell = false;
@@ -659,6 +723,7 @@ export function step(state, inputs, dt) {
     }
   }
   if (fell) { state.winTimer = 0; return state; }
+  handlePortals(state);
   handleSwitches(state);
   handleFallingPlatforms(state, dt);
   handleDrawing(state, pIn, dt);
