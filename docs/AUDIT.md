@@ -30,9 +30,26 @@ kept below for reference.
 
 ### Not done or not checked
 
-- No browser listening test has been done on the audio mix, and nothing has been measured for loudness or clipping.
+- No listening test has been done on the audio mix. Loudness and clipping have not been measured. The Sound panel has a browser check (open, change, save, reload, back).
 - Gamepad input has not been checked in a browser with a real controller.
 - Gamepad cannot draw or rub, and it cannot start a game on its own (the game still needs two phones).
+
+## Browser playthrough on the final tree (two phones, levels 1–15)
+
+Run on `/tmp/pe-v9` (a copy of the working tree at `7490fa2`, on `wrangler dev` port 8802), with the TV at 426 x 240 and a 70 s limit per walk. All 15 levels won in one run (level 14 on its second attempt). Pause (phone 0 pauses, phone 1 resumes), rub (wall gone on both pads) and reload (phone 1 rejoins mid-level) all passed. No page errors.
+
+| Levels | Result |
+|---|---|
+| 1–13, 15 | won on the first attempt |
+| 14 | failed the first attempt, won the second |
+
+Before this run, several levels failed in the browser and were traced to this sandbox, not to the levels:
+
+- Level 4 and level 8 lost held directions when the phone page's 80 ms input timer slowed to about 1 Hz under CPU load (2 CPUs). The TV then drops a held input after 500 ms, which is intended. Level 8 failed four times in one full sequence on an earlier build, then passed three solo runs and the full sequence on the final tree. That earlier cause is not fully explained.
+- Level 9 and the later levels failed because the TV ran far slower than real time, so a walk outlasted the harness's 25 s limit. With the 70 s limit they win.
+- Levels 9–15 were checked separately (seeded with levels 1–8 cleared): all won on the first attempt on the final tree.
+
+**Open for the TV:** the simulation advances by the real frame time, capped at 0.05 s per frame. On a slow TV, the game runs in slow motion. A fixed-step accumulator would keep it at real speed. This is not done.
 
 ## Stage 4: performance, listeners and reconnects (brief item 14)
 
