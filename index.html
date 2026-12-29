@@ -29,7 +29,7 @@
 
   /* ---------- shared pieces ---------- */
   .kicker{font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--plum-soft)}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 22px;border-radius:999px;border:4px solid var(--plum);background:var(--paper);font-size:22px;font-weight:700;color:var(--plum);box-shadow:0 6px 0 var(--plum);transition:transform .08s ease, box-shadow .08s ease, filter .15s}
+  .btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 22px;border-radius:999px;border:4px solid var(--plum);background:var(--paper);font-size:22px;font-weight:700;color:var(--plum);box-shadow:0 6px 0 var(--plum);transition:transform .08s ease, box-shadow .08s ease, filter .15s}
   .btn:hover{filter:brightness(1.04)}
   .btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--plum)}
   .btn.pink{background:var(--eraser)}
@@ -90,7 +90,7 @@
   #tvOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;padding:24px}
   #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 
-  .panel{pointer-events:auto;position:relative;background:var(--paper);color:var(--plum);border:5px solid var(--plum);border-radius:34px;box-shadow:0 12px 0 var(--plum),0 28px 60px rgba(30,14,4,.35);padding:28px 36px 30px;max-width:min(940px,94%);text-align:center;animation:panelIn .5s cubic-bezier(.2,1.35,.4,1) both}
+  .panel{pointer-events:auto;max-height:100%;overflow-y:auto;position:relative;background:var(--paper);color:var(--plum);border:5px solid var(--plum);border-radius:34px;box-shadow:0 12px 0 var(--plum),0 28px 60px rgba(30,14,4,.35);padding:20px 34px 22px;max-width:min(940px,94%);text-align:center;animation:panelIn .5s cubic-bezier(.2,1.35,.4,1) both}
   .panel::before{content:"";position:absolute;left:50%;top:-16px;width:120px;height:30px;margin-left:-60px;background:rgba(255,226,150,.85);border:2px dashed rgba(58,42,63,.25);transform:rotate(-3deg);border-radius:4px}
   .panel h1{margin:6px 0 4px;font-size:58px;line-height:1.05;font-weight:700}
   .panel h2{margin:6px 0 4px;font-size:44px;line-height:1.1;font-weight:700}
@@ -117,7 +117,7 @@
   .resultBox span{display:block;font-size:15px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--plum-soft)}
   .resultBox b{font-size:36px;font-variant-numeric:tabular-nums}
   .selectPanel{width:min(1000px,94%)}
-  #levelGrid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px;margin-top:16px}
+  #levelGrid{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:10px;margin-top:8px}
   .lvlCard{position:relative;text-align:left;border:4px solid var(--plum);border-radius:22px;padding:8px 8px 10px;background:#fff;box-shadow:0 6px 0 var(--plum);transition:transform .12s ease, box-shadow .12s ease;animation:tileIn .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i) * .03s)}
   .lvlCard:hover{transform:translateY(-3px) rotate(-.6deg)}
   .lvlCard:active{transform:translateY(4px);box-shadow:0 2px 0 var(--plum)}
@@ -273,10 +273,7 @@
 
     <main class="phoneMain">
       <section id="joinPanel" class="card">
-        <div class="langRow">
-          <button id="langEnBtnPhone" class="chip" type="button">EN</button>
-          <button id="langFrBtnPhone" class="chip" type="button">FR</button>
-        </div>
+        <div class="langRow"><button class="chip langChip" data-lang="en" type="button">EN</button><button class="chip langChip" data-lang="fr" type="button">FR</button></div>
         <div id="joinTitle" class="joinTitle">Room code</div>
         <input id="codeInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" inputmode="latin">
         <button id="joinBtn" class="btn mint" type="button">Join</button>
@@ -316,6 +313,7 @@
     </div>
 
     <div id="phoneBottom" hidden>
+      <div class="langRow"><button class="chip langChip" data-lang="en" type="button">EN</button><button class="chip langChip" data-lang="fr" type="button">FR</button></div>
       <div id="nextWrap" hidden><button id="nextBtn" class="btn wide" type="button">Next level</button></div>
       <div id="selectWrap" hidden></div>
     </div>

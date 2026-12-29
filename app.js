@@ -1208,8 +1208,7 @@ function refreshPhoneTexts() {
   $('btnRetryPhone').innerHTML = ICON.retry;
   $('btnLeft').innerHTML = ICON.left;
   $('btnRight').innerHTML = ICON.right;
-  $('langEnBtnPhone').classList.toggle('on', lang === 'en');
-  $('langFrBtnPhone').classList.toggle('on', lang === 'fr');
+  document.querySelectorAll('.langChip').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
   if (!ws && !phoneChar) showPhoneMsg(T('enterCode'));
   updatePadLabels();
 }
@@ -1469,8 +1468,7 @@ function initPhone() {
     showPhoneMsg(T('waitingTv'));
   });
   $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('joinBtn').click(); });
-  $('langEnBtnPhone').addEventListener('click', () => { lang = 'en'; saveLang(); applyLangPhone(); });
-  $('langFrBtnPhone').addEventListener('click', () => { lang = 'fr'; saveLang(); applyLangPhone(); });
+  document.querySelectorAll('.langChip').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; saveLang(); applyLangPhone(); }));
   bindHold('btnLeft', () => { phoneInputState.left = true; }, () => { phoneInputState.left = false; });
   bindHold('btnRight', () => { phoneInputState.right = true; }, () => { phoneInputState.right = false; });
   $('btnSound').addEventListener('click', () => { setSound(!soundOn); audio.sfx('tap'); });
