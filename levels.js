@@ -6,7 +6,7 @@
 // row resets the players.
 
 export const LEVELS = [
-  { id:1, name:"Hop", par:80, width:12, height:7, tiles:["############","#..........#","#.....uuu..#","#####......#","#####b######","############","############"], pencilStart:[2,3], eraserStart:[1,3], pencilDoor:[9,4], eraserDoor:[10,4], switches:[], notes:"Bounce pad launches you onto the ledge." },
+  { id:1, name:"Hop", par:80, width:12, height:7, tiles:["############","#........p.#","#.....uuup.#","#####....p.#","#####b######","############","############"], pencilStart:[2,3], eraserStart:[1,3], pencilDoor:[8,4], eraserDoor:[10,4], switches:[], notes:"The eraser must rub a way through the paper wall." },
   { id:2, name:"Ink Bridge", par:80, width:12, height:7, tiles:["############","#..........#","#..........#","####...#####","####...#####","####...#####","############"], pencilStart:[3,3], eraserStart:[2,3], pencilDoor:[9,3], eraserDoor:[10,3], switches:[], notes:"Draw a bridge over the gap." },
   { id:3, name:"Plate and Gate", par:80, width:12, height:7, tiles:["############","#..........#","#..........#","#.....g....#","##=#########","############","############"], pencilStart:[1,4], eraserStart:[4,4], pencilDoor:[2,4], eraserDoor:[10,4], switches:[{"id": 1, "plate": [2, 4], "owner": "pencil", "gates": [[6, 3]]}], notes:"Hold the plate to keep the gate open." },
   { id:4, name:"Spike Hop", par:80, width:12, height:7, tiles:["############","#..........#","#..........#","#####......#","#####b^^^###","############","############"], pencilStart:[2,3], eraserStart:[1,3], pencilDoor:[9,4], eraserDoor:[10,4], switches:[], notes:"Bounce over the spikes." },
