@@ -39,7 +39,7 @@ const I18N = {
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.',
     connect: 'Connected', join: 'Join', waitingTv: 'Waiting for TV...', enterCode: 'Enter the code shown on the TV.',
-    tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full',
+    tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
     emptyInk: 'Out of ink', emptyDust: 'Out of dust',
     charPencil: 'Pencil', charEraser: 'Eraser', ink: 'Ink', dust: 'Dust',
     padHint: 'Drag on the pad', locked: 'Locked',
@@ -53,7 +53,7 @@ const I18N = {
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
     paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.',
     connect: 'Connecté', join: 'Rejoindre', waitingTv: 'En attente de la TV...', enterCode: 'Entre le code affiché sur la TV.',
-    tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine',
+    tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
     charPencil: 'Crayon', charEraser: 'Gomme', ink: 'Encre', dust: 'Poussière',
     padHint: 'Glisse sur la feuille', locked: 'Verrouillé',
@@ -109,6 +109,8 @@ function armAudio() {
 /* ================= session state ================= */
 let ws = null, roomCode = '', slot = null;
 let peerCount = 0, started = false;
+const peerSlots = new Set();
+const tvToken = Math.random().toString(36).slice(2);
 let phoneInputs = { 0: blankInput(), 1: blankInput() };
 let lastPhoneInput = { 0: null, 1: null };
 let lastPhoneInputTime = { 0: 0, 1: 0 };
@@ -181,7 +183,7 @@ function showCountdown(n) {
 }
 function showClear() {
   const L = LEVELS[currentLevel];
-  const t = (performance.now() - levelStart) / 1000;
+  const t = gameState.time;
   const st = starsFor(L, t);
   starsByLevel[currentLevel] = Math.max(starsByLevel[currentLevel] || 0, st);
   if (!bestTimes[currentLevel] || t < bestTimes[currentLevel]) bestTimes[currentLevel] = t;
@@ -235,8 +237,8 @@ function drawThumb(cv, L) {
     }
   }
   const dot = (x, y, col) => { c.fillStyle = col; c.beginPath(); c.arc((x + 0.5) * tw, (y + 0.5) * th, Math.min(tw, th) * 0.3, 0, TAU); c.fill(); };
-  dot(L.pencilDoor[0], L.pencilDoor[1], '#E8921F');
-  dot(L.eraserDoor[0], L.eraserDoor[1], '#E0588A');
+  dot(L.pencilDoor[0], L.pencilDoor[1] - 1, '#E8921F');
+  dot(L.eraserDoor[0], L.eraserDoor[1] - 1, '#E0588A');
   dot(L.pencilStart[0], L.pencilStart[1], '#FFE7A8');
   dot(L.eraserStart[0], L.eraserStart[1], '#FFD9E6');
 }
@@ -289,7 +291,7 @@ function connect(code) {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ws/' + code);
   window.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', role: mode, code, playerId }));
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', role: mode, code, playerId, token: tvToken }));
   ws.onmessage = (e) => {
     let msg;
     try { msg = JSON.parse(e.data); } catch (err) { return; }
@@ -298,8 +300,11 @@ function connect(code) {
   ws.onclose = () => { setTimeout(() => connect(code), 1200); };
 }
 function onMessage(msg, code) {
+  if (mode === 'tv' && msg.type === 'error' && msg.code === 'code_taken') {
+    ws.onclose = null; ws.close(); roomCode = genCode(); connect(roomCode); return;
+  }
   if (msg.type === 'welcome') {
-    if (msg.role === 'tv') { roomCode = code; window.roomCode = roomCode; showRoomCode(); }
+    if (msg.role === 'tv') { peerSlots.clear(); peerCount = 0; roomCode = code; window.roomCode = roomCode; showRoomCode(); }
     else {
       slot = msg.slot; window.slot = slot;
       playerId = msg.playerId; localStorage.setItem('pe_pid', playerId);
@@ -309,9 +314,9 @@ function onMessage(msg, code) {
   }
   if (mode === 'phone') { onPhoneSideMessage(msg); return; }
   // ----- TV side -----
-  if (msg.type === 'peer_join') { peerCount++; onPeerJoin(); }
+  if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(); }
   if (msg.type === 'peer_drop') {
-    peerCount = Math.max(0, peerCount - 1);
+    peerSlots.delete(msg.slot); peerCount = peerSlots.size;
     pausedByDrop = true;
     if (overlayKind !== 'clear' && overlayKind !== 'select') showPaused();
   }
@@ -371,9 +376,10 @@ function onPhoneSideMessage(msg) {
     }
     case 'level': applyLevelInfo(msg); break;
     case 'paused': showPhoneMsg(msg.paused ? T('paused') : ''); break;
-    case 'tv_ready': case 'waiting_tv': showPhoneMsg(''); break;
+    case 'tv_ready': showPhoneMsg(''); break;
+    case 'waiting_tv': showPhoneMsg(T('noTv')); break;
     case 'tv_gone': showPhoneMsg(T('tvGone')); break;
-    case 'error': showPhoneMsg(T('invalidCode') + ' : ' + msg.code); break;
+    case 'error': ws.onclose = null; showPhoneMsg(msg.code === 'room_full' ? T('roomFull') : T('invalidCode') + ' : ' + msg.code); break;
     default: break;
   }
 }
@@ -383,6 +389,9 @@ const appliedStrokeCount = { n: 0 };
 const appliedStrokeIds = new Set();
 function applyStrokeToState(state, slotNo, stroke) {
   if (!Array.isArray(stroke) || stroke.length === 0) return;
+  // A stroke only counts within reach of the character that drew it.
+  const who = state.players[slotNo === 0 ? 'pencil' : 'eraser'];
+  const far = (pt) => Math.hypot(pt.x - who.x, pt.y - who.y) > 3;
   if (slotNo === 0) {
     // Pencil: commit an ink line, paying ink for its real length.
     const active = [];
@@ -391,6 +400,7 @@ function applyStrokeToState(state, slotNo, stroke) {
     let prev = null;
     for (let i = 0; i < stroke.length; i++) {
       const pt = { x: Number(stroke[i].x) || 0, y: Number(stroke[i].y) || 0 };
+      if (far(pt)) break;
       if (!prev) { active.push(pt); prev = pt; continue; }
       const seg = Math.max(0.01, Math.hypot(pt.x - prev.x, pt.y - prev.y));
       if (ink >= seg - 1e-9) { active.push(pt); ink = Math.max(0, ink - seg); prev = pt; }
@@ -404,15 +414,17 @@ function applyStrokeToState(state, slotNo, stroke) {
     }
   } else {
     // Eraser: rub out ink and paper along the stroke, paying dust for its length.
-    let total = 0;
+    let dust = state.meters.eraser, prev = null;
     for (let i = 0; i < stroke.length; i++) {
       const pt = { x: Number(stroke[i].x) || 0, y: Number(stroke[i].y) || 0 };
+      const cost = prev ? Math.hypot(pt.x - prev.x, pt.y - prev.y) : 0;
+      if (far(pt) || dust <= 0 || cost > dust) break;
       eraseInkCircle(state, pt.x, pt.y, 1.5);
       erasePaperTiles(state, pt.x, pt.y, 1.5);
-      if (i > 0) total += Math.hypot(pt.x - (Number(stroke[i - 1].x) || 0), pt.y - (Number(stroke[i - 1].y) || 0));
+      dust -= cost; prev = pt;
       if (i % 3 === 0) FX.worldBurst(pt.x, pt.y, { count: 1, speed: 1.4, life: 0.45, colors: ['#FFFFFF', '#CFE9FF', '#FFD9E6'], size: 2, grav: 6, lift: 0.4 });
     }
-    state.meters.eraser = Math.max(0, state.meters.eraser - Math.min(total, state.meters.eraser));
+    state.meters.eraser = dust;
     audio.sfx('rub');
     boardDirty = true;
   }
@@ -428,7 +440,7 @@ function handlePhoneMsg(msg, fromSlot) {
     applyPhoneInput(phoneInputs, s, msg);
   }
   if (msg.type === 'draw' || msg.type === 'rub') {
-    if (!gameState) return;
+    if (!gameState || pausedByUser || pausedByDrop || clearScreen || levelSelect) return;
     // Each stroke is applied once per level, even if the phone resends it after a reconnect.
     const key = s + ':' + msg.id;
     if (msg.id != null && appliedStrokeIds.has(key)) return;
@@ -598,8 +610,8 @@ function rebuildBoard() {
     }
   }
   // Doors stand in their cells.
-  if (L.pencilDoor) drawDoor(c, ox + (L.pencilDoor[0] + 0.5) * t, oy + L.pencilDoor[1] * t, t, DOOR.pencil);
-  if (L.eraserDoor) drawDoor(c, ox + (L.eraserDoor[0] + 0.5) * t, oy + L.eraserDoor[1] * t, t, DOOR.eraser);
+  if (L.pencilDoor) drawDoor(c, ox + (L.pencilDoor[0] + 0.5) * t, oy + (L.pencilDoor[1] - 1) * t, t, DOOR.pencil);
+  if (L.eraserDoor) drawDoor(c, ox + (L.eraserDoor[0] + 0.5) * t, oy + (L.eraserDoor[1] - 1) * t, t, DOOR.eraser);
 
   // Gentle vignette over everything.
   const vig = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
@@ -1132,7 +1144,7 @@ function drawTv(now) {
 function renderTvHud() {
   const L = LEVELS[currentLevel];
   const V = currentView();
-  const elapsed = gameState ? (performance.now() - levelStart) / 1000 : 0;
+  const elapsed = gameState ? gameState.time : 0;
   const st = gameState ? starsFor(L, elapsed) : 0;
   setText($('hudLevelCircle'), String(currentLevel + 1));
   { const badge = $('hudLevelCircle'), w = 'hw' + Math.floor(currentLevel / 5); if (!badge.classList.contains(w)) { badge.classList.remove('hw0', 'hw1', 'hw2'); badge.classList.add(w); } }
@@ -1429,7 +1441,7 @@ function myPos() {
 function setupPad() {
   pad = $('drawPad');
   padCtx = pad.getContext('2d');
-  let stroke = [], padOrigin = null, active = false, strokeId = 0;
+  let stroke = [], padOrigin = null, active = false, strokeId = Date.now();
   const pointOf = (e) => {
     const rect = pad.getBoundingClientRect();
     const cl = e.touches ? e.touches[0] : e;
@@ -1557,7 +1569,7 @@ function drawPadPreview(now) {
     // Doors.
     for (const [door, col] of [[L.pencilDoor, '#E8921F'], [L.eraserDoor, '#E0588A']]) {
       if (!door) continue;
-      const d = toPx(door[0], door[1]);
+      const d = toPx(door[0], door[1] - 1);
       c.fillStyle = col; c.beginPath(); c.roundRect(d.x + scale * 0.2, d.y + scale * 0.15, scale * 0.6, scale * 0.85, [scale * 0.3, scale * 0.3, 4, 4]); c.fill();
       c.strokeStyle = '#3A2A3F'; c.lineWidth = 2; c.stroke();
     }
@@ -1605,6 +1617,7 @@ function initPhone() {
     audio.sfx('tap');
     const code = $('codeInput').value.trim().toUpperCase();
     if (code.length !== 4) { showPhoneMsg(T('invalidCode')); return; }
+    if (ws) { ws.onclose = null; ws.close(); }
     connect(code);
     showPhoneMsg(T('waitingTv'));
   });

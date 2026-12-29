@@ -284,7 +284,7 @@ function movePlayer(state, p, input, dt) {
       const dist = distToStrokes(state, p.x, p.y);
       if (dist <= 1.5) {
         const cur = p.y - 0.01;
-        if (Math.abs(iy - cur) <= 2.0) {
+        if (iy - cur >= -0.35 && iy - cur <= 0.25) {
           if (surfaceY === null || iy < surfaceY) {
             surfaceY = iy;
           }
@@ -367,7 +367,6 @@ export function eraseInkCircle(state, cx, cy, r) {
   }
   state.inkStrokes = out;
   // The array was rebuilt, so the stroke being drawn no longer has a valid index.
-  // handleDrawing starts a fresh stroke from here on.
   state.activeStrokeIndex = -1;
 }
 
@@ -382,128 +381,6 @@ export function erasePaperTiles(state, cx, cy, r) {
       const code = state.grid[iy][ix];
       if (code === "p" || code === "i" || code === "f") state.grid[iy][ix] = ".";
     }
-  }
-}
-
-function handleDrawing(state, input, dt) {
-  const p = state.players.pencil;
-  const stroke = Array.isArray(input && input.drawStroke) ? input.drawStroke : [];
-  const isDrawing = !!(input && input.draw);
-  if (typeof console !== 'undefined' && stroke.length > 0) {
-  }
-  // Start a new stroke when drawing begins
-  if (isDrawing && !state.drawHeld) {
-    state.drawHeld = true;
-    state.drawAnchorX = null;
-    state.drawAnchorY = null;
-    state.drawPointCount = 0;
-    state.inkEmptyNotified = false;
-    state.inkStrokes.push([]);
-    state.activeStrokeIndex = state.inkStrokes.length - 1;
-  }
-  // Process any new committed points (whether or not still drawing)
-  if (state.drawHeld && stroke.length > state.drawPointCount) {
-    if (state.activeStrokeIndex < 0 || !state.inkStrokes[state.activeStrokeIndex]) {
-      state.inkStrokes.push([]);
-      state.activeStrokeIndex = state.inkStrokes.length - 1;
-    }
-    const active = state.inkStrokes[state.activeStrokeIndex];
-    for (let i = state.drawPointCount; i < stroke.length; i++) {
-      const raw = { x: (stroke[i].x || 0), y: (stroke[i].y || 0) };
-      let world = raw;
-      const dd = Math.hypot(raw.x - p.x, raw.y - p.y);
-      if (dd > 3.0) { world = { x: p.x + (raw.x - p.x) / dd * 3.0, y: p.y + (raw.y - p.y) / dd * 3.0 }; }
-      if (active.length === 0) {
-        const d = Math.hypot(world.x - p.x, world.y - p.y);
-        // Ink charges only the drawn line length, not the distance from the
-        // character to the first point (reach is free).
-        if (d <= 3.0) {
-          active.push(world);
-          state.drawPointCount++;
-          state.events.push("draw");
-        } else {
-          state.drawPointCount = stroke.length;
-          break;
-        }
-      } else {
-        const prev = active[active.length - 1];
-        const segLen = Math.max(0.01, Math.hypot(world.x - prev.x, world.y - prev.y));
-        if (segLen < 0.001) { state.drawPointCount++; continue; }
-        if (state.meters.pencil >= segLen) {
-          active.push(world);
-          state.meters.pencil = Math.max(0, state.meters.pencil - segLen);
-          state.events.push("draw");
-          state.drawPointCount++;
-        } else {
-          if (!state.inkEmptyNotified) { state.inkEmptyNotified = true; state.events.push("empty_ink"); }
-          state.drawPointCount = stroke.length;
-          break;
-        }
-      }
-    }
-  }
-  // Finalize when drawing stops
-  if (!isDrawing) {
-    if (state.drawHeld) {
-      state.drawHeld = false;
-      state.activeStrokeIndex = -1;
-      state.drawPointCount = 0;
-      state.drawAnchorX = null;
-      state.drawAnchorY = null;
-    }
-    // Ink does not regenerate: the cost of a stroke is permanent and visible.
-    // (regen removed so the tv pill and phone agree on the post-stroke value)
-  }
-}
-
-function handleRubbing(state, input, dt) {
-  const p = state.players.eraser;
-  if (input && input.rub) {
-    if (!state.rubHeld) {
-      state.rubHeld = true;
-      state.rubAnchorX = null;
-      state.rubAnchorY = null;
-      state.rubPointCount = 0;
-      state.dustEmptyNotified = false;
-    }
-    const stroke = Array.isArray(input.rubStroke) ? input.rubStroke : [];
-    if (stroke.length > state.rubPointCount) {
-      if (state.rubPointCount === 0 && stroke.length > 0) {
-        const first = stroke[0];
-        const d = Math.hypot((first.x||0) - p.x, (first.y||0) - p.y);
-        if (d > 3.0) {
-          state.rubPointCount = stroke.length;
-        }
-      }
-      if (state.rubPointCount < stroke.length) {
-        for (let i = state.rubPointCount; i < stroke.length; i++) {
-          const world = { x: (stroke[i].x || 0), y: (stroke[i].y || 0) };
-          const reach = Math.hypot(world.x - p.x, world.y - p.y);
-          if (reach > 3.0) { state.rubPointCount = stroke.length; break; }
-          const prev = i > 0 ? { x: (stroke[i - 1].x || 0), y: (stroke[i - 1].y || 0) } : null;
-          const segLen = prev ? Math.max(0.01, Math.hypot(world.x - prev.x, world.y - prev.y)) : 0;
-          if (segLen > 0 && state.meters.eraser < segLen && state.meters.eraser < 1) {
-            if (!state.dustEmptyNotified) { state.dustEmptyNotified = true; state.events.push("empty_dust"); }
-            state.rubPointCount = stroke.length;
-            break;
-          }
-          eraseInkCircle(state, world.x, world.y, 1.5);
-          erasePaperTiles(state, world.x, world.y, 1.5);
-          if (segLen > 0) state.meters.eraser = Math.max(0, state.meters.eraser - Math.min(segLen, state.meters.eraser));
-          state.events.push("rub");
-          state.rubPointCount++;
-        }
-      }
-    }
-  } else {
-    if (state.rubHeld) {
-      state.rubHeld = false;
-      state.rubAnchorX = null;
-      state.rubAnchorY = null;
-      state.rubPointCount = 0;
-    }
-    // Dust does not regenerate: the cost of a rub is permanent and visible.
-    // (regen removed so the tv pill and phone agree on the post-rub value)
   }
 }
 
@@ -726,8 +603,6 @@ export function step(state, inputs, dt) {
   handlePortals(state);
   handleSwitches(state);
   handleFallingPlatforms(state, dt);
-  handleDrawing(state, pIn, dt);
-  handleRubbing(state, eIn, dt);
   const pencilIn = inDoor(state, state.players.pencil, state.level.pencilDoor);
   const eraserIn = inDoor(state, state.players.eraser, state.level.eraserDoor);
   if (pencilIn && eraserIn) {
