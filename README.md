@@ -40,6 +40,8 @@ CLOUDFLARE_API_TOKEN=<your token> CLOUDFLARE_ACCOUNT_ID=<your account id> npx wr
 - `level-validator.js` – checks level data: tile codes, sizes, starts, doors, switches, portals
 - `worlds.js` – the six worlds and which level IDs belong to each (worlds 4–6 are planned)
 - `save-manager.js` – progress by level ID (`pe_save_v2`), with migration from the v1 keys
+- `audio-manager.js` – procedural music (menu and six world tracks) and sound effects, with music, effects and interface volumes. Synthesised in the browser, so there are no audio files and no copyrighted material
+- `gamepad.js` – TV gamepad input (Gamepad API): the stick and D-pad move the Pencil (pad 0) and the Eraser (pad 1), and Start pauses. Drawing and rubbing stay on the phones
 - `protocol.js` – the message format between the TV, the phones and the room
 - `worker.js` – the Worker source: the `Room` Durable Object (TV and phone relay, join rules, heartbeat) and the asset handler
 - `tests/` – unit tests (protocol, level validation, worlds, save migration, level solvability, collision, one test group per mechanic), a physics regression digest in `tests/golden/`, and a WebSocket integration suite

@@ -13,6 +13,27 @@ kept below for reference.
 - Browser (fresh profile, and migrated v1 progress with levels 1 and 5 cleared): only level 1 is open on a fresh device, and levels 1, 2, 5 and 6 are open after migration. A click on a locked card starts nothing. A phone `select` for a locked level is ignored; for an open level it starts.
 - The pause/resume checks passed 7/7 in two of three runs. One run failed on "phone 1 resumes what phone 0 paused" and passed on the rerun. The check waits a fixed 600 ms, so it looks timing-sensitive. The pause code is unchanged here, but I have not profiled it.
 
+## Stage 5: audio and gamepad (brief item 13 and the gamepad part of the brief)
+
+### Done
+
+- `audio.js` is now `audio-manager.js`, as the brief names it. No other file referred to the old name.
+- Music: a menu track and six world tracks (`menu`, `world1`..`world6`). Each has its own key, tempo, timbre, percussion and melody, and all run through one loop engine and one mix, so they share a game feel. Worlds 4–6 are defined, but no level uses them yet. The TV plays the menu track on the room and level-select screens, and the track of the world the level belongs to during play. Track changes crossfade.
+- Volume: three buses (music, effects, interface), saved in `pe_vol`. The TV has a Sound panel, opened from the room screen and from the pause screen.
+- Effects: the existing effects, plus `paper`, `sharpen`, `graphite`, `crayon`, `stretch`, `tear`, `collect`, `react`, `button`, `victory`, `defeat`, `ui_move` and `ui_select`. The new effects are synthesised, not copied from any game. Only `death`, `clear`, `plate`, `gate` and similar are wired to gameplay events today. The rest wait for the elements that will trigger them (sharpener, crayon, paper and so on), which are not built.
+- Gamepad: `gamepad.js` reads standard-layout pads on the TV. Pad 0 drives the Pencil, pad 1 the Eraser, and Start pauses on press. Drawing and rubbing need a pointer path, so they stay on the phones.
+
+### Tested
+
+- `tests/audio.test.mjs`: track shapes, distinct world identities, effect names, volume clamping, and no-op calls without an AudioContext.
+- `tests/gamepad.test.mjs`: dead zone, D-pad, malformed pads, standard-layout filter, Start edge, merge with phone input.
+
+### Not done or not checked
+
+- No browser listening test has been done on the audio mix, and nothing has been measured for loudness or clipping.
+- Gamepad input has not been checked in a browser with a real controller.
+- Gamepad cannot draw or rub, and it cannot start a game on its own (the game still needs two phones).
+
 ## Stage 4: performance, listeners and reconnects (brief item 14)
 
 ### Audited (read in code, then checked)
@@ -131,7 +152,7 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 - Levels 16–30 and worlds 4–6 (their IDs are reserved in `worlds.js`).
 - `elements.js` (the 18-element environmental system). The existing tile codes are the only environment objects.
-- `audio-manager.js`, `animation-manager.js`, `gamepad.js`. Audio (brief item 13) is not started. Performance (item 14) has its first pass (see Stage 4).
+- `animation-manager.js`. Audio (`audio-manager.js`) and gamepad (`gamepad.js`) have a first pass (Stage 5). Performance has its first pass (Stage 4).
 - Frontend redesign: menus, world map, level select, HUD, victory and defeat screens, accessibility settings.
 - Phone controller redesign (Pencil and Eraser skins, haptics, calibration, orientation).
 - Stars and collectibles per level, secrets, cosmetics, world rewards.
@@ -140,5 +161,5 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 ## Tests
 
-- `npm test`: 132 unit tests (stage 4 adds 3 particle-cap tests and 1 reconnect-delay test) (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
+- `npm test`: 144 unit tests (stage 4 adds 3 particle-cap and 1 reconnect-delay test; stage 5 adds 6 audio and 6 gamepad tests) (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
 - `PE_BASE=<url> npm run test:live`: adds the WebSocket integration tests. Last run in stage 4: 145 of 145 against a local `wrangler dev`.
