@@ -1135,6 +1135,7 @@ function renderTvHud() {
   const elapsed = gameState ? (performance.now() - levelStart) / 1000 : 0;
   const st = gameState ? starsFor(L, elapsed) : 0;
   setText($('hudLevelCircle'), String(currentLevel + 1));
+  { const badge = $('hudLevelCircle'), w = 'hw' + Math.floor(currentLevel / 5); if (!badge.classList.contains(w)) { badge.classList.remove('hw0', 'hw1', 'hw2'); badge.classList.add(w); } }
   setText($('hudLevelName'), L.name.toUpperCase());
   setText($('hudTime'), elapsed.toFixed(1) + 's');
   setStarHtml($('hudStars'), st);
