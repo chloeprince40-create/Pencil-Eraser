@@ -133,3 +133,17 @@ test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitte
   assert.equal(reconnectDelayMs(0, max), RECONNECT.baseMs + RECONNECT.jitterMs - 1);
   assert.ok(reconnectDelayMs(9, max) <= RECONNECT.capMs + RECONNECT.jitterMs);
 });
+
+test("skin messages accept only listed bodies and accessories", () => {
+  assert.equal(validatePhoneMessage({ type: "skin", body: "pink", accessory: "bow" }).ok, true);
+  assert.equal(validatePhoneMessage({ type: "skin", body: "yellow", accessory: "none" }).ok, true);
+  assert.equal(validatePhoneMessage({ type: "skin", body: "neon", accessory: "none" }).reason, "bad_body");
+  assert.equal(validatePhoneMessage({ type: "skin", body: 7, accessory: "none" }).reason, "bad_body");
+  assert.equal(validatePhoneMessage({ type: "skin", body: "pink", accessory: "crown" }).reason, "bad_accessory");
+  const ok = validatePhoneMessage({ type: "skin", body: "blue", accessory: "glasses", extra: "x" });
+  assert.deepEqual(ok.value, { type: "skin", body: "blue", accessory: "glasses" });
+});
+
+test("skin messages share the control rate class", () => {
+  assert.equal(rateClassFor("skin", "phone"), "control");
+});

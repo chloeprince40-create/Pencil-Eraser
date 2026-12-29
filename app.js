@@ -6,7 +6,7 @@
 import { initState, step, starsFor, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
-import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, reconnectDelayMs } from './protocol.js';
+import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, reconnectDelayMs, LOOKS, ACCESSORIES, isLookFor } from './protocol.js';
 import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
@@ -36,6 +36,7 @@ const I18N = {
     startWhen: 'The game starts when both controllers are connected.',
     level: 'Level', time: 'Time', best: 'Best', stars: 'Stars',
     draw: 'Draw', erase: 'Erase', pause: 'Pause', resume: 'Resume',
+    look: 'Look', lookColour: 'Colour', lookAccessory: 'Accessory', done: 'Done',
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.',
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
@@ -59,6 +60,7 @@ const I18N = {
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
     charPencil: 'Crayon', charEraser: 'Gomme', ink: 'Encre', dust: 'Poussière',
     padHint: 'Glisse sur la feuille', locked: 'Verrouillé',
+    look: 'Apparence', lookColour: 'Couleur', lookAccessory: 'Accessoire', done: 'OK',
   },
 };
 function T(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
@@ -68,6 +70,7 @@ const SVG = (inner, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" 
 const ICON = {
   soundOn: SVG('<path d="M4 9.5h3.6L12 5.8v12.4L7.6 14.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
   soundOff: SVG('<path d="M4 9.5h3.6L12 5.8v12.4L7.6 14.5H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
+  look: SVG('<path d=\"M4 20l1.2-4.4L15.8 4.9a2 2 0 0 1 2.8 0l.5.5a2 2 0 0 1 0 2.8L8.4 18.8z\" fill=\"currentColor\"/><path d=\"M13.5 7.2l3.3 3.3\" stroke=\"#FFFBF0\" stroke-width=\"1.6\"/>'),
   retry: SVG('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M19.5 4.5v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
   pause: SVG('<rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/>'),
   play: SVG('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z" fill="currentColor"/>'),
@@ -458,6 +461,7 @@ function applyStrokeToState(state, slotNo, stroke) {
 function handlePhoneMsg(msg, fromSlot) {
   if (!msg) return;
   const s = (typeof msg.slot === 'number') ? msg.slot : fromSlot;
+  if (msg.type === 'skin') { applySkin(s, msg); return; }
   if (msg.type === 'input') {
     lastPhoneInput[s] = msg;
     lastPhoneInputTime[s] = Date.now();
@@ -979,17 +983,37 @@ function eye(c, ox, oy, rx, ry, look, blink) {
   c.beginPath(); c.moveTo(ox - rx * 1.05, oy - h * 0.35); c.quadraticCurveTo(ox, oy - h * 1.25, ox + rx * 1.05, oy - h * 0.35);
   c.lineWidth = 1.8; c.lineCap = 'round'; c.strokeStyle = 'rgba(42,31,48,.75)'; c.stroke();
 }
-function smile(c, mx, my, w, d, c1, c2) {
-  c.beginPath(); c.moveTo(mx - w, my); c.quadraticCurveTo(mx, my - w * 0.16, mx + w, my);
-  c.bezierCurveTo(mx + w * 0.92, my + d, mx - w * 0.92, my + d, mx - w, my); c.closePath();
-  c.fillStyle = c1; c.fill();
-  c.save(); c.clip(); c.beginPath(); c.ellipse(mx, my + d * 0.82, w * 0.56, d * 0.34, 0, 0, TAU); c.fillStyle = c2; c.fill(); c.restore();
+// A closed, gentle smile: one curve, no open mouth.
+function smile(c, mx, my, w, d) {
+  c.beginPath(); c.moveTo(mx - w, my); c.quadraticCurveTo(mx, my + d * 1.1, mx + w, my);
+  c.lineWidth = 2.4; c.lineCap = 'round'; c.strokeStyle = '#5A2A2E'; c.stroke();
 }
 function blush(c, x, y, r) {
   c.beginPath(); c.ellipse(x, y, r * 1.35, r * 0.78, 0, 0, TAU);
   c.fillStyle = 'rgba(255,120,150,.42)'; c.fill();
 }
-function pencilBody(c, blink, look) {
+// Colour palettes for each look. Keys match the LOOKS list in protocol.js.
+const PALETTE = {
+  pencil: {
+    yellow: { body: ['#FFE08A', '#FFC24B', '#F5A23A', '#E08520'] },
+    graphite: { body: ['#A29DB0', '#6B6578', '#4A4555', '#312C3B'] },
+  },
+  eraser: {
+    pink: { body: ['#FBE6EE', '#F3B2C6', '#E58AA8', '#D06A8E'], band: ['#BDEBFF', '#8ED2FF', '#3C92D9'], cap: ['#F2BCCD', '#E58AA8', '#C9557E'] },
+    white: { body: ['#FFFFFF', '#F6F6FA', '#E2E4EE', '#C7CAD9'], band: ['#FFD0E0', '#FF9CC0', '#E8609A'], cap: ['#FFFFFF', '#EDEFF6', '#C7CAD9'] },
+    blue: { body: ['#E4F5FF', '#A9DCFF', '#5AAEF0', '#3576C8'], band: ['#FFD9E8', '#FFA7C9', '#EE6F9E'], cap: ['#E4F5FF', '#A9DCFF', '#3576C8'] },
+  },
+};
+// The look each character currently wears on the TV. Phones set it with a `skin` message.
+const SKIN = { pencil: { body: 'yellow', accessory: 'none' }, eraser: { body: 'pink', accessory: 'none' } };
+function applySkin(slot, msg) {
+  const kind = slot === 0 ? 'pencil' : slot === 1 ? 'eraser' : null;
+  if (!kind || !isLookFor(kind, msg.body) || !ACCESSORIES.includes(msg.accessory)) return;
+  if (SKIN[kind].body === msg.body && SKIN[kind].accessory === msg.accessory) return;
+  SKIN[kind] = { body: msg.body, accessory: msg.accessory };
+}
+
+function pencilBody(c, blink, look, skin) {
   const top = -188;
   let g = c.createLinearGradient(0, top, 0, top + 17); g.addColorStop(0, '#5C5566'); g.addColorStop(1, '#241F2A');
   c.beginPath(); c.moveTo(0, top - 1); c.lineTo(8.5, top + 16); c.lineTo(-8.5, top + 16); c.closePath(); c.fillStyle = g; c.fill();
@@ -1003,7 +1027,8 @@ function pencilBody(c, blink, look) {
   // Body: glossy yellow with a red-orange band.
   const by = top + 46, bh = 113;
   g = c.createLinearGradient(-25, 0, 25, 0);
-  g.addColorStop(0, '#FFE08A'); g.addColorStop(0.2, '#FFC24B'); g.addColorStop(0.6, '#F5A23A'); g.addColorStop(1, '#E08520');
+  const PB = (PALETTE.pencil[skin.body] || PALETTE.pencil.yellow).body;
+  g.addColorStop(0, PB[0]); g.addColorStop(0.2, PB[1]); g.addColorStop(0.6, PB[2]); g.addColorStop(1, PB[3]);
   c.beginPath(); c.roundRect(-25, by, 50, bh, 10); c.fillStyle = g; c.fill();
   c.save(); c.beginPath(); c.roundRect(-25, by, 50, bh, 10); c.clip();
   c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(-20, by + 6, 6, bh - 14);
@@ -1017,32 +1042,62 @@ function pencilBody(c, blink, look) {
   eye(c, -10.5, top + 93, 5.8, 7.4, look, blink);
   eye(c, 10.5, top + 93, 5.8, 7.4, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 6, top + 78); c.quadraticCurveTo(s * 10.5, top + 74, s * 10.5 + 6, top + 78); c.lineWidth = 2.3; c.lineCap = 'round'; c.strokeStyle = 'rgba(123,55,13,.6)'; c.stroke(); }
-  smile(c, 0, top + 104.5, 6.4, 10, '#4A1D1F', '#E6A3A0');
+  smile(c, 0, top + 104.5, 6.4, 10);
   blush(c, -16.5, top + 103, 3.6); blush(c, 16.5, top + 103, 3.6);
+  drawAccessory(c, 'pencil', skin.accessory, top);
 }
-function eraserBody(c, blink, look) {
+function eraserBody(c, blink, look, skin) {
+  const PE = PALETTE.eraser[skin.body] || PALETTE.eraser.pink;
   const top = -94, bh = 82;
   for (const s of [-1, 1]) {
     const lx = s < 0 ? -18 : 8;
-    const g = c.createLinearGradient(lx, 0, lx + 10, 0); g.addColorStop(0, '#F2BCCD'); g.addColorStop(0.55, '#E58AA8'); g.addColorStop(1, '#C9557E');
+    const g = c.createLinearGradient(lx, 0, lx + 10, 0); g.addColorStop(0, PE.cap[0]); g.addColorStop(0.55, PE.cap[1]); g.addColorStop(1, PE.cap[2]);
     c.beginPath(); c.roundRect(lx, -17, 10, 19, 4.5); c.fillStyle = g; c.fill();
   }
-  let g = c.createLinearGradient(-28, top - 2, 28, top + bh); g.addColorStop(0, '#FBE6EE'); g.addColorStop(0.3, '#F3B2C6'); g.addColorStop(0.68, '#E58AA8'); g.addColorStop(1, '#D06A8E');
+  let g = c.createLinearGradient(-28, top - 2, 28, top + bh); g.addColorStop(0, PE.body[0]); g.addColorStop(0.3, PE.body[1]); g.addColorStop(0.68, PE.body[2]); g.addColorStop(1, PE.body[3]);
   c.beginPath(); c.roundRect(-28, top, 56, bh, 19); c.fillStyle = g; c.fill();
   c.save(); c.beginPath(); c.roundRect(-28, top, 56, bh, 19); c.clip();
   const hg = c.createRadialGradient(-12, top + 11, 1, -12, top + 11, 26); hg.addColorStop(0, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = hg; c.fillRect(-30, top, 40, 38);
   // Sky-blue band with a little highlight line.
-  g = c.createLinearGradient(-28, 0, 28, 0); g.addColorStop(0, '#BDEBFF'); g.addColorStop(0.45, '#8ED2FF'); g.addColorStop(1, '#3C92D9');
+  g = c.createLinearGradient(-28, 0, 28, 0); g.addColorStop(0, PE.band[0]); g.addColorStop(0.45, PE.band[1]); g.addColorStop(1, PE.band[2]);
   c.fillStyle = g; c.fillRect(-30, top + 57, 60, 16);
   c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-30, top + 59.3, 60, 2.2);
   c.restore();
   eye(c, -10.5, top + 31, 5.9, 7.3, look, blink);
   eye(c, 10.5, top + 31, 5.9, 7.3, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 5.6, top + 17.5); c.quadraticCurveTo(s * 10.5, top + 14, s * 10.5 + 5.6, top + 17.5); c.lineWidth = 2.1; c.lineCap = 'round'; c.strokeStyle = 'rgba(132,45,76,.6)'; c.stroke(); }
-  smile(c, 0, top + 41.5, 4.9, 8.5, '#4E2230', '#E39AAE');
+  smile(c, 0, top + 41.5, 4.9, 8.5);
   blush(c, -18, top + 40, 3.4); blush(c, 18, top + 40, 3.4);
+  drawAccessory(c, 'eraser', skin.accessory, top);
   c.beginPath(); c.moveTo(-23, top + 25); c.quadraticCurveTo(-25.5, top + 38, -22.5, top + 51); c.lineWidth = 2.6; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke();
+}
+
+// Optional accessories, drawn on the character's own body. `top` is the body's top edge in sprite units.
+function drawAccessory(c, kind, acc, top) {
+  if (!acc || acc === 'none') return;
+  const pen = kind === 'pencil';
+  const ey = pen ? top + 93 : top + 31;
+  if (acc === 'glasses') {
+    c.lineWidth = 1.8; c.strokeStyle = '#3A2A3F';
+    for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * 10.5, ey, 8.2, 0, TAU); c.stroke(); }
+    c.beginPath(); c.moveTo(-2.3, ey); c.lineTo(2.3, ey); c.stroke();
+  } else if (acc === 'bow') {
+    const bx = pen ? 15 : 17, by = pen ? top + 62 : top + 12;
+    c.fillStyle = '#FF6B9A'; c.strokeStyle = '#3A2A3F'; c.lineWidth = 1.6;
+    for (const sx of [-1, 1]) {
+      c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + sx * 9, by - 6); c.lineTo(bx + sx * 9, by + 6); c.closePath(); c.fill(); c.stroke();
+    }
+    c.beginPath(); c.arc(bx, by, 2.4, 0, TAU); c.fillStyle = '#FFD1E0'; c.fill(); c.stroke();
+  } else if (acc === 'sticker') {
+    const sx = pen ? -12 : -14, sy = pen ? top + 136 : top + 62;
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 2.8 : 6.5, a = -Math.PI / 2 + i * Math.PI / 5;
+      c.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
+    }
+    c.closePath(); c.fillStyle = '#FFD84A'; c.fill(); c.lineWidth = 1.4; c.strokeStyle = '#3A2A3F'; c.stroke();
+  }
 }
 
 /* Animation state per character: landing squash, walking, blinking, tilt. */
@@ -1080,31 +1135,53 @@ function sprite(kind) {
 }
 function renderSprite(kind, blink, look) {
   const s = sprite(kind), c = s.cx;
-  const key = blink + ',' + look;
+  const skin = SKIN[kind];
+  const key = blink + ',' + look + ',' + skin.body + ',' + skin.accessory;
   if (s.key === key) return; // only re-render when the blink or facing state changes
   s.key = key;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.c.width, s.c.height);
   // Local units: x from -40..40, y from -197..3 (feet at y=3).
   c.setTransform(SPR_S, 0, 0, SPR_S, 40 * SPR_S, 197 * SPR_S);
-  if (kind === 'pencil') pencilBody(c, blink, look); else eraserBody(c, blink, look);
+  if (kind === 'pencil') pencilBody(c, blink, look, skin); else eraserBody(c, blink, look, skin);
   const tx = s.tx;
   tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'source-over';
   tx.clearRect(0, 0, s.t.width, s.t.height); tx.drawImage(s.c, 0, 0);
   tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3A2A3F'; tx.fillRect(0, 0, s.t.width, s.t.height);
   tx.globalCompositeOperation = 'source-over';
 }
+// The grid the TV is drawing this frame, so shadows can look at the floor below a character.
+let currentGrid = null;
+// Vertical gap from the feet to the first floor tile below (0 when standing), or null if none is in reach.
+function groundGap(p) {
+  if (p.onGround) return 0;
+  if (!currentGrid) return null;
+  const ix = Math.floor(p.x);
+  if (ix < 0 || ix >= currentGrid[0].length) return null;
+  const r1 = Math.min(currentGrid.length, Math.floor(p.y) + 6);
+  for (let r = Math.max(0, Math.ceil(p.y - 0.05)); r < r1; r++) {
+    const code = currentGrid[r][ix];
+    if (code !== '.' && code !== '^' && code !== 'n' && code !== 'm') return Math.max(0, r - p.y);
+  }
+  return null;
+}
 function drawPlayer(kind, p, a, o, now, offX, active) {
   const { x: ox, y: oy, t } = o;
   const k = t / 126;
   const x = ox + (p.x + offX) * t, y = oy + p.y * t;
-  // Ground shadow.
-  ctx.save();
-  ctx.translate(x, y + t * 0.02); ctx.scale(1, 0.2);
-  const sr = t * 0.55 * (1 - a.squash * 0.15);
-  const sg = ctx.createRadialGradient(0, 0, sr * 0.1, 0, 0, sr);
-  sg.addColorStop(0, 'rgba(58,42,63,.42)'); sg.addColorStop(1, 'rgba(58,42,63,0)');
-  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sr, 0, TAU); ctx.fill();
-  ctx.restore();
+  // Ground shadow: drawn on the floor below, strongest when standing and fading as the gap grows.
+  const gap = groundGap(p);
+  if (gap !== null) {
+    const shade = Math.max(0, 1 - gap / 1.6);
+    if (shade > 0.02) {
+      ctx.save();
+      ctx.translate(x, oy + (p.y + gap) * t + t * 0.02); ctx.scale(1, 0.2);
+      const sr = t * 0.55 * (0.55 + 0.45 * shade) * (1 - a.squash * 0.15);
+      const sg = ctx.createRadialGradient(0, 0, sr * 0.1, 0, 0, sr);
+      sg.addColorStop(0, `rgba(58,42,63,${(0.42 * shade).toFixed(3)})`); sg.addColorStop(1, 'rgba(58,42,63,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sr, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+  }
   // Body with breathing, squash and tilt.
   const breathe = Math.sin(now * 0.0032 + (kind === 'pencil' ? 0 : 2)) * 0.012;
   const hop = a.moving ? Math.abs(Math.sin(a.walk)) * t * 0.05 : 0;
@@ -1156,6 +1233,7 @@ function drawParallax(now, ox, oy, t, W, H) {
 function drawTv(now) {
   if (boardDirty) rebuildBoard();
   const V = currentView();
+  currentGrid = V.grid || null;
   const o = origin();
   const { x: ox, y: oy, t } = o;
   const shake = FX.shakeNow();
@@ -1376,6 +1454,8 @@ function onPhoneWelcome(msg) {
   phoneSlot = msg.slot;
   phoneChar = msg.character;
   $('phone').dataset.role = phoneChar;
+  phoneLook = loadLook(phoneChar);
+  sendLook();
   $('joinPanel').hidden = true;
   $('padCard').hidden = false;
   $('phoneHud').hidden = false;
@@ -1387,6 +1467,55 @@ function onPhoneWelcome(msg) {
   applyPhoneHud({});
   drawPadPreview(performance.now());
   showPhoneMsg('');
+}
+/* Look: each phone picks its character's colour and accessory. The choice is kept per role on this device
+   and sent to the TV when the phone joins. */
+const LOOK_NAMES = { yellow: 'Yellow', graphite: 'Graphite', pink: 'Pink', white: 'White', blue: 'Blue',
+  none: 'None', bow: 'Bow', glasses: 'Glasses', sticker: 'Star' };
+let phoneLook = null;
+function loadLook(role) {
+  try {
+    const v = JSON.parse(localStorage.getItem('pe_look_' + role) || 'null');
+    if (v && isLookFor(role, v.body) && ACCESSORIES.includes(v.accessory)) return v;
+  } catch (e) { /* unreadable: use the default */ }
+  return { body: LOOKS[role][0], accessory: 'none' };
+}
+function saveLook() {
+  try { localStorage.setItem('pe_look_' + phoneChar, JSON.stringify(phoneLook)); } catch (e) { /* storage full or off */ }
+}
+function sendLook() {
+  if (ws && ws.readyState === 1 && phoneChar && phoneLook) {
+    ws.send(JSON.stringify({ type: 'skin', body: phoneLook.body, accessory: phoneLook.accessory }));
+  }
+}
+function renderLookPanel() {
+  const role = phoneChar;
+  setText($('lookTitle'), T('look'));
+  setText($('lookBodyLabel'), T('lookColour'));
+  setText($('lookAccLabel'), T('lookAccessory'));
+  setText($('lookDone'), T('done'));
+  const bodies = $('lookBodies'), accs = $('lookAccs');
+  bodies.innerHTML = ''; accs.innerHTML = '';
+  for (const body of LOOKS[role]) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'swatch'; b.setAttribute('aria-label', LOOK_NAMES[body]);
+    b.setAttribute('aria-pressed', String(phoneLook.body === body));
+    const stops = PALETTE[role][body].body;
+    b.style.background = `linear-gradient(160deg, ${stops[0]}, ${stops[2]})`;
+    b.addEventListener('click', () => { phoneLook = { ...phoneLook, body }; saveLook(); sendLook(); renderLookPanel(); });
+    bodies.appendChild(b);
+  }
+  for (const acc of ACCESSORIES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lookChip'; b.textContent = LOOK_NAMES[acc];
+    b.setAttribute('aria-pressed', String(phoneLook.accessory === acc));
+    b.addEventListener('click', () => { phoneLook = { ...phoneLook, accessory: acc }; saveLook(); sendLook(); renderLookPanel(); });
+    accs.appendChild(b);
+  }
+}
+function openLook(open) {
+  $('lookModal').hidden = !open;
+  if (open && phoneChar && phoneLook) renderLookPanel();
 }
 function refreshPhoneTexts() {
   const isP = phoneChar === 'pencil';
@@ -1400,6 +1529,7 @@ function refreshPhoneTexts() {
   setText($('nextBtn'), T('next'));
   $('btnPause').innerHTML = phoneInputState.pause ? ICON.play : ICON.pause;
   $('btnRetryPhone').innerHTML = ICON.retry;
+  $('btnLook').innerHTML = ICON.look;
   $('btnLeft').innerHTML = ICON.left;
   $('btnRight').innerHTML = ICON.right;
   document.querySelectorAll('.langChip').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
@@ -1690,6 +1820,8 @@ function initPhone() {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pauseToggle' }));
   });
   bindTap('btnRetryPhone', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' })); });
+  bindTap('btnLook', () => openLook(true));
+  bindTap('lookDone', () => openLook(false));
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
   setInterval(sendPhoneInput, 80);
   setInterval(sendHeartbeat, 10000);

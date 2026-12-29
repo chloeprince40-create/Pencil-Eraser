@@ -68,7 +68,13 @@ export const LIMITS = {
   maxLevel: 99,
 };
 
-const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", "pauseToggle", "pause", "ping"]);
+const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", "pauseToggle", "pause", "ping", "skin"]);
+
+// Character looks a phone can choose. Each role has its own bodies; accessories are shared.
+export const LOOKS = Object.freeze({ pencil: Object.freeze(["yellow", "graphite"]), eraser: Object.freeze(["pink", "white", "blue"]) });
+export const ACCESSORIES = Object.freeze(["none", "bow", "glasses", "sticker"]);
+// True when a body belongs to the role's list (the TV also checks the slot's role).
+export function isLookFor(role, body) { return !!LOOKS[role] && LOOKS[role].includes(body); }
 const TV_TYPES = new Set(["toPhone", "broadcast", "ping"]);
 const ROLES = new Set(["tv", "phone"]);
 
@@ -145,6 +151,12 @@ export function validatePhoneMessage(msg) {
         out.id = msg.id;
       }
       return { ok: true, value: out };
+    }
+    case "skin": {
+      // Looks are picked from fixed lists, so the TV never draws an unknown body or accessory.
+      if (typeof msg.body !== "string" || !Object.values(LOOKS).some((list) => list.includes(msg.body))) return { ok: false, reason: "bad_body" };
+      if (!ACCESSORIES.includes(msg.accessory)) return { ok: false, reason: "bad_accessory" };
+      return { ok: true, value: { type: "skin", body: msg.body, accessory: msg.accessory } };
     }
     case "select": {
       // Level IDs are 1-based, the same numbering the TV sends in its level messages.

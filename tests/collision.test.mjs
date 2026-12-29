@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { initState, step, applyStrokeToState, STROKE_POINT_LIMIT, ERASER_DAB_COST } from "../game.js";
 
 const NO_INPUT = { pencil: {}, eraser: {} };
+const pt = (x, y) => ({ x, y });
 
 function makeLevel(tiles, pencilStart, eraserStart, doorRow = tiles.length - 2) {
   return {
@@ -193,4 +194,24 @@ test("an empty stroke is rejected", () => {
   const s = initState(makeLevel(ROOM, [2, 4], [1, 4]));
   assert.equal(applyStrokeToState(s, 0, []).reason, "empty_stroke");
   assert.equal(applyStrokeToState(s, 0, "x").reason, "empty_stroke");
+});
+
+// Playtest regression: ink drawn through, around or at the body must not trap the Pencil.
+// Each case walks the Pencil right for two seconds and expects it to keep moving.
+test("ink through, around or beside the body never traps the Pencil", () => {
+  const ROOM12 = ["############", "#..........#", "#..........#", "#..........#", "#..........#", "#..........#", "############"];
+  const cases = {
+    "through body": [pt(3.5, 5.5), pt(5.5, 5.5)],
+    "at feet": [pt(3.2, 5.9), pt(5.8, 5.9)],
+    "above head": [pt(3.5, 4.8), pt(5.5, 4.8)],
+    "ring": [pt(3.6, 5.3), pt(5.4, 5.3), pt(5.4, 6), pt(3.6, 6)],
+  };
+  for (const [name, stroke] of Object.entries(cases)) {
+    const s = initState(makeLevel(ROOM12, [4, 6], [8, 6], 6));
+    s.players.pencil.x = 4.5; s.players.pencil.y = 6; s.players.pencil.onGround = true;
+    applyStrokeToState(s, 0, stroke);
+    const x0 = s.players.pencil.x;
+    run(s, 120, 1 / 60, { right: true });
+    assert.ok(s.players.pencil.x - x0 > 1, `${name}: pencil moved only ${(s.players.pencil.x - x0).toFixed(2)}`);
+  }
 });
