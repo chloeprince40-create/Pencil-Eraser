@@ -9,24 +9,24 @@ const audio = (() => {
   let noiseBuf = null;
   let mTimer = null, mNext = 0, mStep = 0;
 
-  // ---- music: slow, moody jazz loop (4 bars of 8 eighth-note steps) ----
-  // Dm7 -> Bbmaj7 -> Gm7 -> A7 at 84 BPM, played on a soft electric-piano voice.
-  const BPM = 84;
+  // ---- music: bright, bouncy original loop (4 bars of 8 eighth-note steps) ----
+  // C -> Am -> F -> G at 112 BPM, played on a soft electric-piano voice.
+  const BPM = 112;
   const STEP = 60 / BPM / 2;
   const LOOP = 32;
-  const CHORDS = [[62,65,69,72],[58,62,65,69],[55,58,62,65],[57,61,64,67]];
+  const CHORDS = [[60,64,67,72],[57,60,64,69],[53,57,60,65],[55,59,62,67]];
   const BASS = [
-    38,0,0,0, 38,0,41,0,   // Dm7: D2 with a passing F2
-    34,0,0,0, 34,0,37,0,   // Bbmaj7
-    31,0,0,0, 31,0,34,0,   // Gm7
-    33,0,0,0, 33,0,36,0,   // A7
+    36,0,0,0, 36,0,38,0,   // C: C2 with a passing D2
+    33,0,0,0, 33,0,36,0,   // Am
+    29,0,0,0, 29,0,31,0,   // F
+    31,0,0,0, 31,0,33,0,   // G
   ];
   // Sparse, unhurried melody that lands on chord tones.
   const MEL = [
-    74,0,0,77, 0,76,0,0,   // D5 F5 E5
-    70,0,0,69, 0,0,65,0,   // Bb4 A4 F4
-    67,0,70,0, 74,0,0,0,   // G4 Bb4 D5
-    73,0,0,69, 0,67,0,0,   // C#5 A4 G4
+    72,0,76,0, 79,0,76,0,  // C5 E5 G5 E5
+    72,0,74,0, 76,0,81,0,  // A4 C5 D5 A5
+    77,0,76,0, 72,0,69,0,  // F5 E5 C5 A4
+    71,0,74,0, 79,0,74,0,  // B4 D5 G5 D5
   ];
 
   function ensure() {
@@ -38,7 +38,7 @@ const audio = (() => {
       const comp = ctx.createDynamicsCompressor();
       master.connect(comp); comp.connect(ctx.destination);
       musicFilter = ctx.createBiquadFilter();
-      musicFilter.type = 'lowpass'; musicFilter.frequency.value = 1700; musicFilter.Q.value = 0.6;
+      musicFilter.type = 'lowpass'; musicFilter.frequency.value = 2600; musicFilter.Q.value = 0.6;
       musicGain = ctx.createGain(); musicGain.gain.value = 0.0;
       musicGain.connect(musicFilter); musicFilter.connect(master);
       sfxGain = ctx.createGain(); sfxGain.gain.value = 0.95;
