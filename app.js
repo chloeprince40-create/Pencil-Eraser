@@ -1023,6 +1023,9 @@ function sprite(kind) {
 }
 function renderSprite(kind, blink, look) {
   const s = sprite(kind), c = s.cx;
+  const key = blink + ',' + look;
+  if (s.key === key) return; // only re-render when the blink or facing state changes
+  s.key = key;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.c.width, s.c.height);
   // Local units: x from -40..40, y from -197..3 (feet at y=3).
   c.setTransform(SPR_S, 0, 0, SPR_S, 40 * SPR_S, 197 * SPR_S);
@@ -1067,6 +1070,31 @@ function drawPlayer(kind, p, a, o, now, offX, active) {
   }
 }
 
+/* Sketchbook parallax: faint doodles drift across the paper behind the tiles. */
+const DOODLES = [];
+for (let i = 0; i < 12; i++) DOODLES.push({ x: (i * 0.618) % 1, y: 0.08 + ((i * 0.377) % 0.84), s: 0.42 + ((i * 0.37) % 0.5), k: i % 3, v: 0.006 + (i % 4) * 0.003, a: 0.07 + (i % 3) * 0.03 });
+function doodlePath(c, k) {
+  c.beginPath();
+  if (k === 0) { for (let j = 0; j < 10; j++) { const r = j % 2 ? 0.45 : 1; const an = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } c.closePath(); }
+  else if (k === 1) { c.moveTo(0, 0.35); c.bezierCurveTo(-1.1, -0.2, -0.4, -1.0, 0, -0.45); c.bezierCurveTo(0.4, -1.0, 1.1, -0.2, 0, 0.35); }
+  else { for (let j = 0; j <= 36; j++) { const an = j * 0.3, r = 0.05 + j * 0.02; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } }
+}
+function drawParallax(now, ox, oy, t, W, H) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(ox, oy, W * t, H * t); ctx.clip();
+  ctx.strokeStyle = '#3A2A3F'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const d of DOODLES) {
+    const px = ((d.x + now / 1000 * d.v) % 1 + 1) % 1;
+    const x = ox + px * W * t, y = oy + d.y * H * t;
+    const sc = d.s * t * 0.9;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(now / 1800 + d.x * 6) * 0.15); ctx.scale(sc, sc);
+    ctx.globalAlpha = d.a; ctx.lineWidth = (t * 0.035) / sc;
+    doodlePath(ctx, d.k); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 /* ---------- TV frame ---------- */
 function drawTv(now) {
   if (boardDirty) rebuildBoard();
@@ -1079,6 +1107,7 @@ function drawTv(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bgCanvas, 0, 0);
+  drawParallax(now, ox, oy, t, LEVELS[currentLevel].width, LEVELS[currentLevel].height);
   ctx.save();
   ctx.translate(sx, sy);
   drawDynamicTiles(V, now, ox, oy, t);
@@ -1132,7 +1161,9 @@ function drawAvatar(c, kind, cx, cy, r) {
   if (kind === 'pencil') { g.addColorStop(0, '#FFF0B8'); g.addColorStop(0.5, '#FFC24B'); g.addColorStop(1, '#E8921F'); }
   else { g.addColorStop(0, '#FBE6EE'); g.addColorStop(0.5, '#E58AA8'); g.addColorStop(1, '#C9557E'); }
   c.fillStyle = g; c.fill();
-  c.lineWidth = Math.max(1.5, r * 0.08); c.strokeStyle = 'rgba(255,251,240,.95)'; c.stroke();
+  c.lineWidth = Math.max(2.2, r * 0.13); c.strokeStyle = '#3A2A3F'; c.stroke();
+  c.beginPath(); c.arc(cx, cy, r - r * 0.07, 0, TAU);
+  c.lineWidth = Math.max(1, r * 0.04); c.strokeStyle = 'rgba(255,251,240,.9)'; c.stroke();
   c.beginPath(); c.arc(cx, cy, r - c.lineWidth, 0, TAU); c.clip();
   c.translate(cx, cy);
   const s = r / 23; c.scale(s, s);
