@@ -118,3 +118,18 @@ test("rate classes: input and strokes have their own budgets, TV traffic is admi
   assert.equal(rateClassFor("broadcast", "tv"), "admin");
   assert.equal(rateClassFor("toPhone", "tv"), "admin");
 });
+
+import { reconnectDelayMs, RECONNECT } from "../protocol.js";
+
+test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitter", () => {
+  const none = () => 0, max = () => 0.999999;
+  assert.equal(reconnectDelayMs(0, none), RECONNECT.baseMs);
+  assert.equal(reconnectDelayMs(1, none), 2400);
+  assert.equal(reconnectDelayMs(2, none), 4800);
+  assert.equal(reconnectDelayMs(3, none), 9600);
+  assert.equal(reconnectDelayMs(4, none), RECONNECT.capMs);
+  assert.equal(reconnectDelayMs(50, none), RECONNECT.capMs, "huge attempt counts stay capped");
+  assert.equal(reconnectDelayMs(Number.NaN, none), RECONNECT.baseMs, "bad input falls back to the base");
+  assert.equal(reconnectDelayMs(0, max), RECONNECT.baseMs + RECONNECT.jitterMs - 1);
+  assert.ok(reconnectDelayMs(9, max) <= RECONNECT.capMs + RECONNECT.jitterMs);
+});

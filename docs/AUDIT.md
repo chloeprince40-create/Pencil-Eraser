@@ -13,6 +13,29 @@ kept below for reference.
 - Browser (fresh profile, and migrated v1 progress with levels 1 and 5 cleared): only level 1 is open on a fresh device, and levels 1, 2, 5 and 6 are open after migration. A click on a locked card starts nothing. A phone `select` for a locked level is ignored; for an open level it starts.
 - The pause/resume checks passed 7/7 in two of three runs. One run failed on "phone 1 resumes what phone 0 paused" and passed on the rerun. The check waits a fixed 600 ms, so it looks timing-sensitive. The pause code is unchanged here, but I have not profiled it.
 
+## Stage 4: performance, listeners and reconnects (brief item 14)
+
+### Audited (read in code, then checked)
+
+- Listeners: the pad, arrow, heartbeat and input listeners are attached once per page (`initPhone` and `initTv`), so no leak on repeated play. The window `mousemove` and `mouseup` listeners in `setupPad` are also added once.
+- Loops: one `tvLoop` and one `padLoop`, each started once with `requestAnimationFrame`. The phone input timer is one 80 ms `setInterval` and the heartbeat is one 10 s `setInterval` per page.
+- HUD traffic is already throttled to 10 per second on the TV (`broadcastHud`, 100 ms).
+
+### Fixed
+
+- Reconnect had no backoff: a dropped socket retried every 1.2 s forever. Now `reconnectDelayMs` in `protocol.js` gives 1.2 s, doubling per failed attempt, capped at 10 s, with up to 250 ms of jitter. The attempt counter resets on `welcome`, and a pending retry timer is cleared before a new one is set. A `replaced` close still does not reconnect.
+- Particle arrays had no upper bound. `fx.js` now caps world particles at 360 and confetti at 160, dropping the oldest first. `FX.counts()` is a read-only accessor for the tests.
+
+### Checked in a browser
+
+- Server drop: the page goes silent, the Durable Object closes it (1001 `timeout` after 30 s), and the phone reconnects on its own, keeping its slot. Run on a copy of this branch at 8801: passed.
+- Live WebSocket suite on the same copy: 145 of 145.
+
+### Not verified or not done in stage 4
+
+- Memory growth over a long session, and the TV frame time under frequent phone input, were not measured in a browser. The earlier measurement (under 0.1 ms per `step`, worst frame about 8.6 ms) is from node, not a browser.
+- The headless sandbox has 2 CPUs. Under that load a phone page's 80 ms input timer can drop to about 1 Hz. The TV then releases a held direction after its 500 ms stale-input rule, which is the intended safety behaviour. Level 4 failed several browser runs for this reason. One run with a smaller TV viewport (426 x 240) won; that is not yet enough runs to call it stable. The simulator wins level 4 at every start delay. This is a test-environment limit, not a level or physics bug, but it means two-phone browser results on this box are noisy.
+
 ## Stage 3: physics, collision, level validation and tests (brief items 11, 12, 15)
 
 Every bug below was first reproduced with a small probe, then fixed, then covered by a test that fails on the old code (`tests/collision.test.mjs`, `tests/mechanics.test.mjs`).
@@ -57,7 +80,7 @@ Every bug below was first reproduced with a small probe, then fixed, then covere
 
 ### Commands
 
-- `npm test`: 128 unit tests. Adds `collision.test.mjs` and `mechanics.test.mjs` to the list.
+- `npm test`: 132 unit tests (stage 4 adds 3 particle-cap tests and 1 reconnect-delay test). Adds `collision.test.mjs` and `mechanics.test.mjs` to the list.
 - `npm run validate:levels`: prints the validator report for all levels; exits 1 on an error.
 - `npm run build`: `wrangler deploy --dry-run`, which bundles the Worker and checks the config without uploading. It is the build check, not a deploy.
 - `npm run dev` and `npm run deploy`: unchanged. Deploy was not run.
@@ -108,7 +131,7 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 - Levels 16–30 and worlds 4–6 (their IDs are reserved in `worlds.js`).
 - `elements.js` (the 18-element environmental system). The existing tile codes are the only environment objects.
-- `audio-manager.js`, `animation-manager.js`, `gamepad.js`. Audio (brief item 13) and performance (item 14) are not started.
+- `audio-manager.js`, `animation-manager.js`, `gamepad.js`. Audio (brief item 13) is not started. Performance (item 14) has its first pass (see Stage 4).
 - Frontend redesign: menus, world map, level select, HUD, victory and defeat screens, accessibility settings.
 - Phone controller redesign (Pencil and Eraser skins, haptics, calibration, orientation).
 - Stars and collectibles per level, secrets, cosmetics, world rewards.
@@ -117,5 +140,5 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 ## Tests
 
-- `npm test`: 128 unit tests (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
-- `PE_BASE=<url> npm run test:live`: adds 13 WebSocket integration tests. Last run in stage 3: 137 of 137 against a local `wrangler dev`.
+- `npm test`: 132 unit tests (stage 4 adds 3 particle-cap tests and 1 reconnect-delay test) (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
+- `PE_BASE=<url> npm run test:live`: adds the WebSocket integration tests. Last run in stage 4: 145 of 145 against a local `wrangler dev`.

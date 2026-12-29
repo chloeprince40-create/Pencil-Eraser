@@ -6,7 +6,7 @@
 import { initState, step, starsFor, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
-import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel } from './protocol.js';
+import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, reconnectDelayMs } from './protocol.js';
 import { audio } from './audio.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
@@ -287,6 +287,8 @@ function showPaused() {
 }
 
 /* ================= network ================= */
+let reconnectAttempt = 0;
+let reconnectTimer = 0;
 function connect(code) {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ws/' + code);
@@ -297,13 +299,18 @@ function connect(code) {
     try { msg = JSON.parse(e.data); } catch (err) { return; }
     onMessage(msg, code);
   };
-  ws.onclose = (e) => { if (e.reason !== 'replaced') setTimeout(() => connect(code), 1200); };
+  ws.onclose = (e) => {
+    if (e.reason === 'replaced') return;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(() => connect(code), reconnectDelayMs(reconnectAttempt++));
+  };
 }
 function onMessage(msg, code) {
   if (mode === 'tv' && msg.type === 'error' && msg.code === 'code_taken') {
     ws.onclose = null; ws.close(); roomCode = genCode(); sessionStorage.setItem('pe_room', roomCode); connect(roomCode); return;
   }
   if (msg.type === 'welcome') {
+    reconnectAttempt = 0;
     if (msg.role === 'tv') { peerSlots.clear(); peerCount = 0; roomCode = code; window.roomCode = roomCode; showRoomCode(); }
     else {
       slot = msg.slot; window.slot = slot;

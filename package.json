@@ -9,8 +9,8 @@
     "build": "wrangler deploy --dry-run --outdir .wrangler/build",
     "deploy": "wrangler deploy",
     "validate:levels": "node scripts/validate-levels.mjs",
-    "test": "node --test tests/protocol.test.mjs tests/levels.test.mjs tests/level-validator.test.mjs tests/worlds.test.mjs tests/save-manager.test.mjs tests/collision.test.mjs tests/mechanics.test.mjs tests/golden/physics.test.mjs",
-    "test:live": "node --test tests/protocol.test.mjs tests/levels.test.mjs tests/level-validator.test.mjs tests/worlds.test.mjs tests/save-manager.test.mjs tests/collision.test.mjs tests/mechanics.test.mjs tests/golden/physics.test.mjs tests/ws.integration.test.mjs"
+    "test": "node --test tests/protocol.test.mjs tests/fx.test.mjs tests/levels.test.mjs tests/level-validator.test.mjs tests/worlds.test.mjs tests/save-manager.test.mjs tests/collision.test.mjs tests/mechanics.test.mjs tests/golden/physics.test.mjs",
+    "test:live": "node --test tests/protocol.test.mjs tests/fx.test.mjs tests/levels.test.mjs tests/level-validator.test.mjs tests/worlds.test.mjs tests/save-manager.test.mjs tests/collision.test.mjs tests/mechanics.test.mjs tests/golden/physics.test.mjs tests/ws.integration.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^3.90.0"

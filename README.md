@@ -48,7 +48,7 @@ CLOUDFLARE_API_TOKEN=<your token> CLOUDFLARE_ACCOUNT_ID=<your account id> npx wr
 ## Tests
 
 ```bash
-npm test                                   # unit tests, level validation, save migration, solvability, collision, mechanics, physics digest
+npm test                                   # unit tests, level validation, save migration, solvability, collision, mechanics, particle caps, physics digest
 npm run validate:levels                    # prints the level validation report (exit 1 on an error)
 npm run build                              # wrangler deploy --dry-run: bundles the Worker and checks the config, uploads nothing
 PE_BASE=http://127.0.0.1:8787 npm run test:live   # also runs the WebSocket tests against a running server (npx wrangler dev)

@@ -198,3 +198,12 @@ export class RateLimiter {
     return false;
   }
 }
+
+// Reconnect delay for the client's WebSocket retry loop: exponential backoff from
+// 1.2 s, capped at 10 s, with up to 250 ms of jitter so phones do not retry in lockstep.
+export const RECONNECT = { baseMs: 1200, capMs: 10000, jitterMs: 250 };
+export function reconnectDelayMs(attempt, rand = Math.random) {
+  const n = Math.max(0, Math.min(16, Math.floor(Number(attempt) || 0)));
+  const exp = Math.min(RECONNECT.capMs, RECONNECT.baseMs * 2 ** n);
+  return exp + Math.floor(rand() * RECONNECT.jitterMs);
+}

@@ -6,6 +6,11 @@ export const FX = (() => {
   let shake = 0;
   const world = [];
   const screen = [];
+  // Hard caps so bursts from frequent input cannot grow the particle arrays without limit.
+  // When full, the oldest particles are dropped first.
+  const MAX_WORLD = 360;
+  const MAX_SCREEN = 160;
+  function capArray(arr, max) { if (arr.length > max) arr.splice(0, arr.length - max); }
   const COLORS = ['#FF8FB1', '#FFD36A', '#8FE3F0', '#B6F0A8', '#C9A8FF', '#FFB27A', '#FFFFFF'];
 
   function drawStar(ctx, cx, cy, Ro, ri, n) {
@@ -31,7 +36,7 @@ export const FX = (() => {
   function reset() { world.length = 0; screen.length = 0; shake = 0; }
 
   function worldBurst(x, y, o = {}) {
-    const n = o.count ?? 12;
+    const n = Math.min(o.count ?? 12, MAX_WORLD);
     const spd = o.speed ?? 4;
     const colors = o.colors || [o.color || '#FFD36A'];
     for (let i = 0; i < n; i++) {
@@ -51,9 +56,11 @@ export const FX = (() => {
         rot: Math.random() * Math.PI,
       });
     }
+    capArray(world, MAX_WORLD);
   }
 
   function confettiBurst(n = 150) {
+    n = Math.min(n, MAX_SCREEN);
     const w = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 1280;
     for (let i = 0; i < n; i++) {
       screen.push({
@@ -70,6 +77,7 @@ export const FX = (() => {
         sway: Math.random() * Math.PI * 2,
       });
     }
+    capArray(screen, MAX_SCREEN);
   }
 
   function update(dt) {
@@ -136,5 +144,8 @@ export const FX = (() => {
     ctx.globalAlpha = 1;
   }
 
-  return { setShake, shakeNow, reset, worldBurst, confettiBurst, update, drawWorld, drawScreen };
+  // Read-only particle counts, used by tests to check the caps.
+  function counts() { return { world: world.length, screen: screen.length, maxWorld: MAX_WORLD, maxScreen: MAX_SCREEN }; }
+
+  return { setShake, shakeNow, reset, worldBurst, confettiBurst, update, drawWorld, drawScreen, counts };
 })();
