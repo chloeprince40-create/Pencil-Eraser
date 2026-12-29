@@ -152,6 +152,7 @@ function showRoomCode() {
     <div class="panel roomPanel">
       <span class="mascot pencilM" aria-hidden="true"></span>
       <span class="mascot eraserM" aria-hidden="true"></span>
+      <div class="logo">Pencil <span class="amp">&amp;</span> Eraser</div>
       <div class="langRow">
         <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
         <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
@@ -441,6 +442,8 @@ function handlePhoneMsg(msg, fromSlot) {
 function retryLevel() { if (started && gameState) startLevel(currentLevel); }
 
 function startLevel(i) {
+  const gc = $('gameCanvas');
+  if (gc) { gc.classList.remove('enter'); void gc.offsetWidth; gc.classList.add('enter'); }
   currentLevel = i;
   appliedStrokeIds.clear();
   gameState = initState(LEVELS[i]);
@@ -925,6 +928,10 @@ function smile(c, mx, my, w, d, c1, c2) {
   c.fillStyle = c1; c.fill();
   c.save(); c.clip(); c.beginPath(); c.ellipse(mx, my + d * 0.82, w * 0.56, d * 0.34, 0, 0, TAU); c.fillStyle = c2; c.fill(); c.restore();
 }
+function blush(c, x, y, r) {
+  c.beginPath(); c.ellipse(x, y, r * 1.35, r * 0.78, 0, 0, TAU);
+  c.fillStyle = 'rgba(255,120,150,.42)'; c.fill();
+}
 function pencilBody(c, blink, look) {
   const top = -188;
   let g = c.createLinearGradient(0, top, 0, top + 17); g.addColorStop(0, '#5C5566'); g.addColorStop(1, '#241F2A');
@@ -954,6 +961,7 @@ function pencilBody(c, blink, look) {
   eye(c, 10.5, top + 93, 5.8, 7.4, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 6, top + 78); c.quadraticCurveTo(s * 10.5, top + 74, s * 10.5 + 6, top + 78); c.lineWidth = 2.3; c.lineCap = 'round'; c.strokeStyle = 'rgba(123,55,13,.6)'; c.stroke(); }
   smile(c, 0, top + 104.5, 6.4, 10, '#4A1D1F', '#E6A3A0');
+  blush(c, -16.5, top + 103, 3.6); blush(c, 16.5, top + 103, 3.6);
 }
 function eraserBody(c, blink, look) {
   const top = -94, bh = 82;
@@ -976,6 +984,7 @@ function eraserBody(c, blink, look) {
   eye(c, 10.5, top + 31, 5.9, 7.3, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 5.6, top + 17.5); c.quadraticCurveTo(s * 10.5, top + 14, s * 10.5 + 5.6, top + 17.5); c.lineWidth = 2.1; c.lineCap = 'round'; c.strokeStyle = 'rgba(132,45,76,.6)'; c.stroke(); }
   smile(c, 0, top + 41.5, 4.9, 8.5, '#4E2230', '#E39AAE');
+  blush(c, -18, top + 40, 3.4); blush(c, 18, top + 40, 3.4);
   c.beginPath(); c.moveTo(-23, top + 25); c.quadraticCurveTo(-25.5, top + 38, -22.5, top + 51); c.lineWidth = 2.6; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke();
 }
 
@@ -999,6 +1008,31 @@ function updateCharAnim(kind, p, a, dt, now, activeTool) {
   else if (a.moving) target = Math.sin(a.walk) * 0.06;
   a.tilt += (target - a.tilt) * Math.min(1, dt * 12);
 }
+// Bold cartoon outline: each character is drawn into a small offscreen sprite,
+// a plum silhouette copy is stamped around it, then the colored sprite goes on top.
+const SPR_W = 80, SPR_H = 200, SPR_S = 2, OUT_W = 1.8;
+const OUT_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.71, 0.71], [-0.71, 0.71], [0.71, -0.71], [-0.71, -0.71]];
+const SPR = {};
+function sprite(kind) {
+  if (!SPR[kind]) {
+    const c = document.createElement('canvas'); c.width = SPR_W * SPR_S; c.height = SPR_H * SPR_S;
+    const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+    SPR[kind] = { c, cx: c.getContext('2d'), t, tx: t.getContext('2d') };
+  }
+  return SPR[kind];
+}
+function renderSprite(kind, blink, look) {
+  const s = sprite(kind), c = s.cx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.c.width, s.c.height);
+  // Local units: x from -40..40, y from -197..3 (feet at y=3).
+  c.setTransform(SPR_S, 0, 0, SPR_S, 40 * SPR_S, 197 * SPR_S);
+  if (kind === 'pencil') pencilBody(c, blink, look); else eraserBody(c, blink, look);
+  const tx = s.tx;
+  tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'source-over';
+  tx.clearRect(0, 0, s.t.width, s.t.height); tx.drawImage(s.c, 0, 0);
+  tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3A2A3F'; tx.fillRect(0, 0, s.t.width, s.t.height);
+  tx.globalCompositeOperation = 'source-over';
+}
 function drawPlayer(kind, p, a, o, now, offX, active) {
   const { x: ox, y: oy, t } = o;
   const k = t / 126;
@@ -1019,8 +1053,10 @@ function drawPlayer(kind, p, a, o, now, offX, active) {
   ctx.rotate(a.tilt);
   ctx.scale(a.face * k * (1 - a.squash * 0.12 + breathe), k * (1 + a.squash * 0.16 - breathe));
   const look = a.moving ? a.face * 1.0 : 0;
-  if (kind === 'pencil') pencilBody(ctx, a.blink, look);
-  else eraserBody(ctx, a.blink, look);
+  renderSprite(kind, a.blink, look);
+  const sp = sprite(kind);
+  for (const [dx, dy] of OUT_DIRS) ctx.drawImage(sp.t, -40 + dx * OUT_W, -197 + dy * OUT_W, SPR_W, SPR_H);
+  ctx.drawImage(sp.c, -40, -197, SPR_W, SPR_H);
   ctx.restore();
   if (active) {
     ctx.save();

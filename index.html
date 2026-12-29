@@ -212,6 +212,19 @@
   /* role themes for the phone */
   #phone[data-role="eraser"]{--role:var(--eraser);--role-d:var(--eraser-d);--role-l:var(--eraser-l)}
   #phone[data-role="pencil"]{--role:var(--pencil);--role-d:var(--pencil-d);--role-l:var(--pencil-l)}
+
+  /* ---------- Polish pass v2: backdrop doodles, logo, glossy buttons, entrances ---------- */
+  #tv::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.14;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'><g fill='none' stroke='%233A2A3F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M30 40 l12 -6 l-3 14 z'/><path d='M190 30 q10 -12 20 0 q10 12 -20 26 q-30 -14 -20 -26 z'/><path d='M70 170 c10 -20 40 -6 30 14 c-10 20 -40 6 -30 -14 z'/><path d='M200 190 l6 -18 l8 4 l-4 18 z'/><path d='M120 110 l10 -4'/><path d='M14 120 l8 -8 M18 128 l8 -8'/></g></svg>");background-size:260px 260px;animation:doodleDrift 46s linear infinite}
+  @keyframes doodleDrift{to{background-position:260px 260px}}
+  #gameCanvas.enter{animation:boardIn .6s cubic-bezier(.2,1.25,.4,1) both}
+  @keyframes boardIn{from{transform:scale(.93) translateY(16px);opacity:0}to{transform:none;opacity:1}}
+  .panel{animation:panelIn .42s cubic-bezier(.2,1.35,.4,1) both}
+  @keyframes panelIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+  .logo{font-family:var(--font);font-weight:700;font-size:58px;line-height:1;text-align:center;margin:6px 0 10px;color:#FFD86B;letter-spacing:.5px;text-shadow:0 4px 0 var(--plum),0 -3px 0 var(--plum),3px 0 0 var(--plum),-3px 0 0 var(--plum),3px 3px 0 var(--plum),-3px 3px 0 var(--plum),0 8px 0 var(--plum),0 14px 18px rgba(58,42,63,.28)}
+  .logo .amp{color:var(--eraser);font-size:.78em;vertical-align:4px}
+  .btn{position:relative;overflow:hidden}
+  .btn::before{content:"";position:absolute;left:12%;right:12%;top:5px;height:36%;border-radius:999px;background:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,0));pointer-events:none}
+  .btn:active::before{opacity:.5}
 </style>
 </head>
 <body>
