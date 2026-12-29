@@ -13,6 +13,55 @@ kept below for reference.
 - Browser (fresh profile, and migrated v1 progress with levels 1 and 5 cleared): only level 1 is open on a fresh device, and levels 1, 2, 5 and 6 are open after migration. A click on a locked card starts nothing. A phone `select` for a locked level is ignored; for an open level it starts.
 - The pause/resume checks passed 7/7 in two of three runs. One run failed on "phone 1 resumes what phone 0 paused" and passed on the rerun. The check waits a fixed 600 ms, so it looks timing-sensitive. The pause code is unchanged here, but I have not profiled it.
 
+## Stage 3: physics, collision, level validation and tests (brief items 11, 12, 15)
+
+Every bug below was first reproduced with a small probe, then fixed, then covered by a test that fails on the old code (`tests/collision.test.mjs`, `tests/mechanics.test.mjs`).
+
+### Fixed
+
+| # | Area | Problem | Evidence before the fix | Fix |
+|---|------|---------|-------------------------|-----|
+| S3-1 | Physics | A fast fall could pass through a floor. The whole frame moved in one step, so the test only saw the landing spot. | `dt = 0.1`: the pencil went from feet y 11.9 to 14.1 through a one-tile floor, and reset instead of landing. | `movePlayer` splits the frame into substeps of at most 0.2 tiles (`MAX_SUBSTEP`). |
+| S3-2 | Physics | Drawn ink did not block walking. The pencil walked through a vertical ink wall. | Pencil reached x 8.5 through a wall at x 4. | `inkBlocksSide` blocks any ink higher than `STEP_UP` (0.35 tiles) above the feet, which is the same window the surface snap uses. Ramps still walk. |
+| S3-3 | Ink and dust | Rubbing was free to start. The first point of each rub cost nothing, so 40 single-dot rubs cost 0 dust. | `applyStroke` run: dust 4 before, 4 after. | Every rub pays `ERASER_DAB_COST` (0.25) before its length. |
+| S3-4 | Input | Invalid coordinates were turned into 0 on the TV: `Number(x) \|\| 0`. A stroke with `x: "abc"` was drawn at x = 0. | `app.js` `applyStrokeToState`, before this change | The stroke rules now live in `game.js` (`applyStrokeToState`). Any non-finite or non-numeric point rejects the whole stroke (`bad_coord`). `app.js` and the tests call the same function. |
+| S3-5 | Input | A pencil stroke could be drawn outside the level if it was within reach. | Points at x = -0.7 were stored. | The stroke stops at the first point outside the level box. |
+| S3-6 | Ink | A single point was stored as a line and cost nothing. | `inkStrokes` gained one-point entries. | A line needs at least two points. |
+| S3-7 | Level 14 | The only winning route needed a start within about 0.2 s of the gate's opening, so it was luck. Before the fix it won only with start delays of 0, 0.25 and 3.5 s, out of ten delays from 0 to 4.5 s. | `robust` sweep (`tests/levels.test.mjs` now checks delays 0.3–3.9 s). | Gate moved from x 5 to x 3, so both players cross it while it is open. The plan waits for the second gate with `waitGate`. Level 14 wins at every tested delay. |
+| S3-8 | Validation | A start or door inside a wall, spike, one-way ledge or portal was only a warning. Both players could start in one cell. A door walled off by permanent walls was not detected. | Validator warnings before this change. | Now errors. Doors may sit behind paper or in a portal exit. Reachability is a flood fill through non-wall cells, with portal pairs linked. |
+| S3-9 | Validation | Checkpoints were not validated (the field did not exist). | n/a | Optional `checkpoints` are validated as feet lines when present. |
+| S3-10 | Validation | Levels were not validated before they loaded. | `app.js` `startLevel` | `startLevel` validates each level once, and refuses to start one that fails. |
+
+### Verified without a bug
+
+- Walls stop walking at both 60 fps and 10 fps frame steps.
+- Landing on floors, and erasing the paper under a player drops them to the next surface.
+- Spikes kill. Ink within 0.6 tiles of the player protects them, so ink drawn over spikes is a bridge that costs ink, which is the intended puzzle.
+- Portals: a blocked destination does not fire, and the arrival lock stops the player from bouncing back (`tests/mechanics.test.mjs`).
+- Falls reset the players to their start tiles and keep the ink. A death restarts the level and clears the board. Both are the current design and both are tested. Levels have no checkpoint objects yet, so respawn is at the start.
+- There are no moving platforms in the game. The moving-looking parts are falling floors (`f`) and one-way ledges (`u`), and both are tested.
+- Every shipped level is solvable by its written plan, and still wins after the player waits first.
+
+### Changed on purpose
+
+- The physics digest was regenerated. All 45 entries changed. The eraser dab cost changes the dust meter, which is part of the digest, in every seeded run that rubs, and substepping, ink walls and the level 14 gate change the rest.
+- `tests/apply.mjs` now re-exports the real `applyStrokeToState`. It used to be a mirror that could drift from `app.js`.
+
+### Not verified or not done in stage 3
+
+- Items 13 (audio) and 14 (performance and loop and listener audit) were not started in this stage.
+- The validator's reachability cannot prove a drawing puzzle solvable. Solvability is still shown only by the written plans, which are checked by simulation.
+- Checking every way to bypass each puzzle was not done. The verified part is that drawing cannot leave the level.
+- Browser: `review_checks` passed 7/7 in five runs in this session. Its pause check still uses fixed 600 ms waits, so it is not deterministic by design. The lock checks passed. A full two-phone clear of all 15 levels was not run; the scripted run still fails on level 1 in this sandbox.
+- Gamepad, boss and most new elements are not built, so their tests do not exist yet.
+
+### Commands
+
+- `npm test`: 128 unit tests. Adds `collision.test.mjs` and `mechanics.test.mjs` to the list.
+- `npm run validate:levels`: prints the validator report for all levels; exits 1 on an error.
+- `npm run build`: `wrangler deploy --dry-run`, which bundles the Worker and checks the config without uploading. It is the build check, not a deploy.
+- `npm run dev` and `npm run deploy`: unchanged. Deploy was not run.
+
 ## Stage 2: verified in this pass
 
 ### Fixed
@@ -59,7 +108,7 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 - Levels 16–30 and worlds 4–6 (their IDs are reserved in `worlds.js`).
 - `elements.js` (the 18-element environmental system). The existing tile codes are the only environment objects.
-- `audio-manager.js`, `animation-manager.js`, `gamepad.js`.
+- `audio-manager.js`, `animation-manager.js`, `gamepad.js`. Audio (brief item 13) and performance (item 14) are not started.
 - Frontend redesign: menus, world map, level select, HUD, victory and defeat screens, accessibility settings.
 - Phone controller redesign (Pencil and Eraser skins, haptics, calibration, orientation).
 - Stars and collectibles per level, secrets, cosmetics, world rewards.
@@ -68,5 +117,5 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 ## Tests
 
-- `npm test`: 59 unit tests (protocol, level validation, worlds, save migration and locks, level solvability) and the physics digest.
-- `PE_BASE=<url> npm run test:live`: adds 13 WebSocket integration tests. All pass against a local `wrangler dev`.
+- `npm test`: 128 unit tests (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
+- `PE_BASE=<url> npm run test:live`: adds 13 WebSocket integration tests. Last run in stage 3: 137 of 137 against a local `wrangler dev`.

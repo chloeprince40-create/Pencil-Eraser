@@ -3,12 +3,80 @@
 // the death/win flow, doors, and scoring.
 
 import { kill, crushedInGate, movePlayer, handlePortals, handleSwitches, handleFallingPlatforms,
-         tileSolidAt, computeSafeCells } from './physics.js';
+         tileSolidAt, computeSafeCells, eraseInkCircle, erasePaperTiles } from './physics.js';
 
 export { distToStrokes, collidesBox, eraseInkCircle, erasePaperTiles } from './physics.js';
 
 // Timed gates ('t') are open for TG_HALF seconds, then shut for TG_HALF seconds, and so on.
 export const TG_HALF = 2.0;
+
+// Drawing limits. The TV is the only place strokes take effect, so the rules live here.
+export const STROKE_POINT_LIMIT = 400;   // matches protocol LIMITS.strokePoints
+export const DRAW_REACH = 3;             // a stroke only counts within this distance of its character
+export const ERASE_RADIUS = 1.5;
+export const ERASER_DAB_COST = 0.25;     // dust charged for each rub, however short
+
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+
+// Applies one stroke from a phone to the TV state. Returns { ok, reason?, points, ink, dust }.
+// Invalid input is rejected whole (never coerced to 0). A valid stroke keeps the longest prefix
+// that stays inside the level and within reach of the character; the rest is dropped.
+export function applyStrokeToState(state, slot, stroke) {
+  const none = { ok: true, points: 0, ink: 0, dust: 0 };
+  if (!Array.isArray(stroke) || stroke.length === 0) return { ok: false, reason: 'empty_stroke' };
+  if (stroke.length > STROKE_POINT_LIMIT) return { ok: false, reason: 'stroke_too_long' };
+  const pts = [];
+  for (const raw of stroke) {
+    if (!raw || typeof raw !== 'object' || !isNum(raw.x) || !isNum(raw.y)) return { ok: false, reason: 'bad_coord' };
+    pts.push({ x: raw.x, y: raw.y });
+  }
+  const who = state.players[slot === 0 ? 'pencil' : 'eraser'];
+  const usable = [];
+  for (const p of pts) {
+    const inside = p.x >= 0 && p.x <= state.width && p.y >= 0 && p.y <= state.height;
+    if (!inside) break;
+    if (Math.hypot(p.x - who.x, p.y - who.y) > DRAW_REACH) break;
+    usable.push(p);
+  }
+  if (usable.length === 0) return none;
+
+  if (slot === 0) {
+    // Pencil: a line of at least two points, paying ink for its length.
+    let ink = state.meters.pencil;
+    const line = [usable[0]];
+    for (let i = 1; i < usable.length; i++) {
+      const prev = line[line.length - 1], p = usable[i];
+      const seg = Math.hypot(p.x - prev.x, p.y - prev.y);
+      if (seg < 1e-9) continue;
+      if (seg > ink + 1e-9) break;
+      ink -= seg; line.push(p);
+    }
+    if (line.length < 2) return none;
+    state.inkStrokes.push(line);
+    const spent = state.meters.pencil - ink;
+    state.meters.pencil = Math.max(0, ink);
+    return { ok: true, points: line.length, ink: spent, dust: 0 };
+  }
+
+  // Eraser: every rub pays a fixed dab cost, then the length of the stroke.
+  let dust = state.meters.eraser;
+  if (dust < ERASER_DAB_COST) return none;
+  dust -= ERASER_DAB_COST;
+  const rubbed = [usable[0]];
+  for (let i = 1; i < usable.length; i++) {
+    const prev = rubbed[rubbed.length - 1], p = usable[i];
+    const seg = Math.hypot(p.x - prev.x, p.y - prev.y);
+    if (seg > dust) break;
+    dust -= seg; rubbed.push(p);
+  }
+  for (const p of rubbed) {
+    eraseInkCircle(state, p.x, p.y, ERASE_RADIUS);
+    erasePaperTiles(state, p.x, p.y, ERASE_RADIUS);
+  }
+  const spent = state.meters.eraser - dust;
+  state.meters.eraser = dust;
+  return { ok: true, points: rubbed.length, ink: 0, dust: spent };
+}
 
 export function initState(level) {
   const grid = level.tiles.map((row) => (typeof row === "string" ? row.split("") : row.slice()));

@@ -42,12 +42,15 @@ CLOUDFLARE_API_TOKEN=<your token> CLOUDFLARE_ACCOUNT_ID=<your account id> npx wr
 - `save-manager.js` – progress by level ID (`pe_save_v2`), with migration from the v1 keys
 - `protocol.js` – the message format between the TV, the phones and the room
 - `worker.js` – the Worker source: the `Room` Durable Object (TV and phone relay, join rules, heartbeat) and the asset handler
-- `tests/` – unit tests (protocol, level validation, worlds, save migration, level solvability), a physics regression digest in `tests/golden/`, and a WebSocket integration suite
+- `tests/` – unit tests (protocol, level validation, worlds, save migration, level solvability, collision, one test group per mechanic), a physics regression digest in `tests/golden/`, and a WebSocket integration suite
+- `scripts/validate-levels.mjs` – `npm run validate:levels`, the level report
 
 ## Tests
 
 ```bash
-npm test                                   # unit tests, level validation, save migration, solvability, physics digest
+npm test                                   # unit tests, level validation, save migration, solvability, collision, mechanics, physics digest
+npm run validate:levels                    # prints the level validation report (exit 1 on an error)
+npm run build                              # wrangler deploy --dry-run: bundles the Worker and checks the config, uploads nothing
 PE_BASE=http://127.0.0.1:8787 npm run test:live   # also runs the WebSocket tests against a running server (npx wrangler dev)
 ```
 

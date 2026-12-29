@@ -1,7 +1,7 @@
 // Solvability: every level must be won by its plan, using the same physics as the game (game.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initState, step } from "../game.js";
+import { initState, step, TG_HALF } from "../game.js";
 import { LEVELS } from "../levels.js";
 import { applyStroke } from "./apply.mjs";
 import { PLANS } from "./plans.mjs";
@@ -39,6 +39,13 @@ function runLevel(level, plan) {
       for (let k = 0; k < 5; k++) frame({}, {});
     } else if (st.wait) {
       for (let k = 0; k < Math.round(st.wait*60); k++) frame({}, {});
+    } else if (st.waitGate) {
+      // Hold still until the timed gates are open and have at least st.waitGate seconds left.
+      for (let k = 0; k < 60 * 12; k++) {
+        const left = TG_HALF - (s.time % (2 * TG_HALF));
+        if (s.tgOpen && left >= st.waitGate) break;
+        frame({}, {});
+      }
     } else if (st.stroke) {
       // Pencil stands still and lays a flat line along its feet level, as a player would.
       const [x0, x1] = st.stroke;
@@ -57,8 +64,26 @@ function runLevel(level, plan) {
 }
 
 for (const L of LEVELS) {
+  test(`level ${L.id} (${L.name}) has a written intended solution`, () => {
+    const plan = PLANS[L.id];
+    assert.ok(Array.isArray(plan) && plan.length > 0, 'every level needs a plan in tests/plans.mjs');
+  });
+}
+
+for (const L of LEVELS) {
   test(`level ${L.id} (${L.name}) is solvable with the planned ink and dust`, () => {
     const r = runLevel(L, PLANS[L.id] || []);
     assert.equal(r.won, true, JSON.stringify(r));
+  });
+}
+
+// A player can wait before moving, and timed gates are the only thing that depends on the clock.
+// Every level must still be won however long the player waits first.
+for (const L of LEVELS) {
+  test(`level ${L.id} (${L.name}) is still won after the player waits first`, () => {
+    for (const delay of [0.3, 1.1, 2.7, 3.9]) {
+      const r = runLevel(L, [{ wait: delay }, ...(PLANS[L.id] || [])]);
+      assert.equal(r.won, true, `delay ${delay}: ${JSON.stringify(r)}`);
+    }
   });
 }

@@ -3,8 +3,9 @@
 // animated characters, particles, screen shake, confetti and procedural music.
 // Phone: a draw pad (pencil) or rub pad (eraser) plus hold-to-move controls.
 // Networking, message formats, rules and level data are unchanged.
-import { initState, step, starsFor, eraseInkCircle, erasePaperTiles } from './game.js';
+import { initState, step, starsFor, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
+import { validateLevel } from './level-validator.js';
 import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel } from './protocol.js';
 import { audio } from './audio.js';
 import { createSaveManager } from './save-manager.js';
@@ -388,43 +389,18 @@ function onPhoneSideMessage(msg) {
 const appliedStrokeCount = { n: 0 };
 const appliedStrokeIds = new Set();
 function applyStrokeToState(state, slotNo, stroke) {
-  if (!Array.isArray(stroke) || stroke.length === 0) return;
-  // A stroke only counts within reach of the character that drew it.
-  const who = state.players[slotNo === 0 ? 'pencil' : 'eraser'];
-  const far = (pt) => Math.hypot(pt.x - who.x, pt.y - who.y) > 3;
+  // The rules (reach, bounds, ink and dust cost) live in game.js so the TV and the tests agree.
+  const r = applyStrokeToSim(state, slotNo, stroke);
+  if (!r.ok) return;
   if (slotNo === 0) {
-    // Pencil: commit an ink line, paying ink for its real length.
-    const active = [];
-    state.inkStrokes.push(active);
-    let ink = Number(state.meters.pencil) || 0;
-    let prev = null;
-    for (let i = 0; i < stroke.length; i++) {
-      const pt = { x: Number(stroke[i].x) || 0, y: Number(stroke[i].y) || 0 };
-      if (far(pt)) break;
-      if (!prev) { active.push(pt); prev = pt; continue; }
-      const seg = Math.max(0.01, Math.hypot(pt.x - prev.x, pt.y - prev.y));
-      if (ink >= seg - 1e-9) { active.push(pt); ink = Math.max(0, ink - seg); prev = pt; }
-      else break;
-    }
-    state.meters.pencil = ink;
-    if (active.length > 1) {
+    if (r.points > 1) {
       audio.sfx('draw');
-      const last = active[active.length - 1];
-      FX.worldBurst(last.x, last.y, { count: 5, speed: 1.8, life: 0.5, colors: ['#FFE08A', '#FFFFFF'], size: 2.2, grav: 3, lift: 0.8 });
+      const last = state.inkStrokes[state.inkStrokes.length - 1];
+      const end = last[last.length - 1];
+      FX.worldBurst(end.x, end.y, { count: 5, speed: 1.8, life: 0.5, colors: ['#FFE08A', '#FFFFFF'], size: 2.2, grav: 3, lift: 0.8 });
     }
-  } else {
-    // Eraser: rub out ink and paper along the stroke, paying dust for its length.
-    let dust = state.meters.eraser, prev = null;
-    for (let i = 0; i < stroke.length; i++) {
-      const pt = { x: Number(stroke[i].x) || 0, y: Number(stroke[i].y) || 0 };
-      const cost = prev ? Math.hypot(pt.x - prev.x, pt.y - prev.y) : 0;
-      if (far(pt) || dust <= 0 || cost > dust) break;
-      eraseInkCircle(state, pt.x, pt.y, 1.5);
-      erasePaperTiles(state, pt.x, pt.y, 1.5);
-      dust -= cost; prev = pt;
-      if (i % 3 === 0) FX.worldBurst(pt.x, pt.y, { count: 1, speed: 1.4, life: 0.45, colors: ['#FFFFFF', '#CFE9FF', '#FFD9E6'], size: 2, grav: 6, lift: 0.4 });
-    }
-    state.meters.eraser = dust;
+  } else if (r.points > 0) {
+    FX.worldBurst(state.players.eraser.x, state.players.eraser.y, { count: 2, speed: 1.4, life: 0.45, colors: ['#FFFFFF', '#CFE9FF', '#FFD9E6'], size: 2, grav: 6, lift: 0.4 });
     audio.sfx('rub');
     boardDirty = true;
   }
@@ -455,9 +431,21 @@ function handlePhoneMsg(msg, fromSlot) {
 }
 function retryLevel() { if (started && gameState) startLevel(currentLevel); }
 
+// Each level is validated once, before it is first loaded. A broken level is never started.
+const levelChecks = new Map();
+function levelIsValid(L) {
+  if (!levelChecks.has(L.id)) {
+    const r = validateLevel(L);
+    if (!r.ok) console.error('Level ' + L.id + ' failed validation:', r.errors);
+    levelChecks.set(L.id, r.ok);
+  }
+  return levelChecks.get(L.id);
+}
+
 function startLevel(i) {
   // Locked levels never start, whether the TV asks (level select) or a phone sends `select`.
   if (!LEVELS[i] || !progress.isUnlocked(LEVELS[i].id)) return;
+  if (!levelIsValid(LEVELS[i])) return;
   const gc = $('gameCanvas');
   if (gc) { gc.classList.remove('enter'); void gc.offsetWidth; gc.classList.add('enter'); }
   currentLevel = i;
