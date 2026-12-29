@@ -7,8 +7,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test tests/protocol.test.mjs tests/levels.test.mjs",
-    "test:live": "node --test tests/protocol.test.mjs tests/levels.test.mjs tests/ws.integration.test.mjs"
+    "test": "node --test tests/protocol.test.mjs tests/levels.test.mjs tests/level-validator.test.mjs tests/worlds.test.mjs tests/save-manager.test.mjs tests/golden/physics.test.mjs",
+    "test:live": "node --test tests/protocol.test.mjs tests/levels.test.mjs tests/level-validator.test.mjs tests/worlds.test.mjs tests/save-manager.test.mjs tests/golden/physics.test.mjs tests/ws.integration.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^3.90.0"

@@ -9,7 +9,7 @@ A couch co-op game for one TV and two phones. One phone is the pencil, the other
 3. Type the room code shown on the TV into both phones and press Join.
 4. Phone 1 is the pencil: hold the pad to draw ink. Phone 2 is the eraser: hold the pad to rub ink away. Both pads take freehand lines.
 5. The arrows walk your character. Ink and eraser dust are limited and do not refill, so spend them carefully.
-6. Pick any of the 15 levels from "Choose a level" on the TV, or press "Next level" after a clear. Cleared levels keep their stars and best time.
+6. Pick any of the 15 levels from "Choose a level" on the TV, or press "Next level" after a clear. Levels are not locked. Cleared levels keep their stars and best time.
 
 The TV can also be opened with `?mode=none` for a plain screen with no phone controls.
 
@@ -34,16 +34,20 @@ CLOUDFLARE_API_TOKEN=<your token> CLOUDFLARE_ACCOUNT_ID=<your account id> npx wr
 
 - `index.html` – the page for both the TV and the phones (the `mode` parameter picks the view)
 - `app.js` – the whole client: TV view, phone pads, level select, win screen, sound, translations
-- `game.js` – the shared simulation: collision, walking, ink, meters, win check
+- `game.js` – the level state and turn loop: start, step, win and death, stars
+- `physics.js` – collision, walking, ink, portals, switches, falling tiles (no dependency on `game.js`)
 - `levels.js` – the 15 level layouts
+- `level-validator.js` – checks level data: tile codes, sizes, starts, doors, switches, portals
+- `worlds.js` – the six worlds and which level IDs belong to each (worlds 4–6 are planned)
+- `save-manager.js` – progress by level ID (`pe_save_v2`), with migration from the v1 keys
 - `protocol.js` – the message format between the TV, the phones and the room
 - `worker.js` – the Worker source: the `Room` Durable Object (TV and phone relay, join rules, heartbeat) and the asset handler
-- `tests/` – unit tests (`protocol`, level solvability) and a WebSocket integration suite
+- `tests/` – unit tests (protocol, level validation, worlds, save migration, level solvability), a physics regression digest in `tests/golden/`, and a WebSocket integration suite
 
 ## Tests
 
 ```bash
-npm test                                   # unit tests and level solvability
+npm test                                   # unit tests, level validation, save migration, solvability, physics digest
 PE_BASE=http://127.0.0.1:8787 npm run test:live   # also runs the WebSocket tests against a running server (npx wrangler dev)
 ```
 
