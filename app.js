@@ -375,6 +375,7 @@ function onPhoneSideMessage(msg) {
 
 /* ================= game flow (TV) ================= */
 const appliedStrokeCount = { n: 0 };
+const appliedStrokeIds = new Set();
 function applyStrokeToState(state, slotNo, stroke) {
   if (!Array.isArray(stroke) || stroke.length === 0) return;
   if (slotNo === 0) {
@@ -421,7 +422,14 @@ function handlePhoneMsg(msg, fromSlot) {
     lastPhoneInputTime[s] = Date.now();
     applyPhoneInput(phoneInputs, s, msg);
   }
-  if (msg.type === 'draw' || msg.type === 'rub') { if (gameState) applyStrokeToState(gameState, s, msg.stroke); }
+  if (msg.type === 'draw' || msg.type === 'rub') {
+    if (!gameState) return;
+    // Each stroke is applied once per level, even if the phone resends it after a reconnect.
+    const key = s + ':' + msg.id;
+    if (msg.id != null && appliedStrokeIds.has(key)) return;
+    if (msg.id != null) appliedStrokeIds.add(key);
+    applyStrokeToState(gameState, s, msg.stroke);
+  }
   if (msg.type === 'next') { if (clearScreen) nextLevel(); }
   if (msg.type === 'retry') { if (!clearScreen && !levelSelect && started) startLevel(currentLevel); }
   if (msg.type === 'select') { if (typeof msg.level === 'number' && msg.level >= 0 && msg.level < LEVELS.length) startLevel(msg.level); }
@@ -430,6 +438,7 @@ function retryLevel() { if (started && gameState) startLevel(currentLevel); }
 
 function startLevel(i) {
   currentLevel = i;
+  appliedStrokeIds.clear();
   gameState = initState(LEVELS[i]);
   levelStart = performance.now();
   clearScreen = false;
