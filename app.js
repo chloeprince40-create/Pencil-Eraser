@@ -6,10 +6,12 @@
 import { initState, step, starsFor, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
-import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel } from './protocol.js';
-import { audio } from './audio.js';
+import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, reconnectDelayMs } from './protocol.js';
+import { audio } from './audio-manager.js';
+import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
+import { readGamepads, gamepadIntent, mergeIntent, PressEdge } from './gamepad.js';
 
 const TAU = Math.PI * 2;
 const $ = (id) => document.getElementById(id);
@@ -35,6 +37,7 @@ const I18N = {
     draw: 'Draw', erase: 'Erase', pause: 'Pause', resume: 'Resume',
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.',
+    soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
     connect: 'Connected', join: 'Join', waitingTv: 'Waiting for TV...', enterCode: 'Enter the code shown on the TV.',
     tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
     emptyInk: 'Out of ink', emptyDust: 'Out of dust',
@@ -49,6 +52,7 @@ const I18N = {
     draw: 'Dessiner', erase: 'Gommer', pause: 'Pause', resume: 'Reprendre',
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
     paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.',
+    soundTitle: 'Son', soundMusic: 'Musique', soundSfx: 'Effets', soundUi: 'Interface', back: 'Retour',
     connect: 'Connecté', join: 'Rejoindre', waitingTv: 'En attente de la TV...', enterCode: 'Entre le code affiché sur la TV.',
     tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
@@ -89,16 +93,30 @@ function refreshSoundButtons() {
     b.setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off');
   }
 }
+const VOL_KEY = 'pe_vol';
+function loadVolumes() {
+  try { const v = JSON.parse(localStorage.getItem(VOL_KEY) || 'null'); return v && typeof v === 'object' ? v : undefined; } catch (e) { return undefined; }
+}
+function saveVolumes() {
+  try { localStorage.setItem(VOL_KEY, JSON.stringify(audio.getVolumes())); } catch (e) { /* storage full or blocked */ }
+}
+// Music track for a level: each world has its own track. Menus and level select use 'menu'.
+function trackForLevel(i) {
+  const L = LEVELS[i]; if (!L) return 'menu';
+  const w = worldOfLevel(L.id, WORLDS);
+  return w ? 'world' + w.id : 'menu';
+}
+function currentTrack() { return (!gameState || levelSelect) ? 'menu' : trackForLevel(currentLevel); }
 function setSound(on) {
   soundOn = !!on;
   localStorage.setItem('pe_sound', soundOn ? 'on' : 'off');
   audio.setEnabled(soundOn);
-  if (soundOn && mode === 'tv' && started) audio.startMusic();
+  if (soundOn && mode === 'tv' && started) audio.startMusic(currentTrack());
   refreshSoundButtons();
 }
 // Browsers only allow audio after a gesture: unlock on any first press.
 function armAudio() {
-  const unlock = () => { audio.unlock(); if (mode === 'tv' && started && soundOn) audio.startMusic(); };
+  const unlock = () => { audio.unlock(); if (mode === 'tv' && started && soundOn) audio.startMusic(currentTrack()); };
   window.addEventListener('pointerdown', unlock, true);
   window.addEventListener('keydown', unlock, true);
 }
@@ -167,9 +185,11 @@ function showRoomCode() {
         <span class="pill ${peerCount >= 2 ? 'ok' : 'wait'}">${T('manette2')} ${peerCount >= 2 ? '✓' : '…'}</span>
       </div>
       <p class="small">${T('startWhen')}</p>
-      <div class="pillRow"><button class="btn ghost" id="roomSelectBtn" type="button">${T('select')}</button></div>
+      <div class="pillRow"><button class="btn ghost" id="roomSelectBtn" type="button">${T('select')}</button><button class="btn ghost" id="roomSoundBtn" type="button">${T('soundTitle')}</button></div>
     </div>`, 'room');
   const rsb = $('roomSelectBtn'); if (rsb) rsb.onclick = () => showLevelSelect();
+  const rsn = $('roomSoundBtn'); if (rsn) rsn.onclick = () => showSound('room');
+  audio.setTrack('menu');
   bindLangButtons();
 }
 function showCountdown(n) {
@@ -241,6 +261,7 @@ function drawThumb(cv, L) {
 }
 
 function showLevelSelect() {
+  audio.setTrack('menu');
   levelSelect = true;
   clearScreen = false;
   setOverlay(`
@@ -272,6 +293,23 @@ function showLevelSelect() {
   });
   const cb = $('closeSelect'); if (cb) cb.onclick = () => { levelSelect = false; hideOverlay(); };
 }
+// Volume panel (TV). Changes apply live and are saved per device. `back` is 'room' or 'pause'.
+function showSound(back) {
+  const v = audio.getVolumes();
+  const row = (id, label, val) => `<label class="volRow"><span>${T(label)}</span><input id="${id}" type="range" min="0" max="100" step="5" value="${Math.round(val * 100)}"></label>`;
+  setOverlay(`
+    <div class="panel">
+      <h2>${T('soundTitle')}</h2>
+      ${row('volMusic', 'soundMusic', v.music)}
+      ${row('volSfx', 'soundSfx', v.sfx)}
+      ${row('volUi', 'soundUi', v.ui)}
+      <div class="pillRow"><button class="btn mint" id="soundBackBtn" type="button">${T('back')}</button></div>
+    </div>`, 'sound');
+  const bind = (id, bus) => { const el = $(id); if (el) el.oninput = () => { audio.setVolume(bus, Number(el.value) / 100); saveVolumes(); }; };
+  bind('volMusic', 'music'); bind('volSfx', 'sfx'); bind('volUi', 'ui');
+  const bb = $('soundBackBtn');
+  if (bb) bb.onclick = () => { if (back === 'pause') showPaused(); else showRoomCode(); };
+}
 function showPaused() {
   setOverlay(`
     <div class="panel">
@@ -280,13 +318,17 @@ function showPaused() {
       <div class="pillRow">
         <button class="btn mint" id="retryPausedBtn" type="button">${ICON.retry} ${T('retry')}</button>
         <button class="btn ghost" id="selectPausedBtn" type="button">${T('select')}</button>
+        <button class="btn ghost" id="soundPausedBtn" type="button">${T('soundTitle')}</button>
       </div>
     </div>`, 'pause');
   const rb = $('retryPausedBtn'); if (rb) rb.onclick = () => retryLevel();
   const sbp = $('selectPausedBtn'); if (sbp) sbp.onclick = () => showLevelSelect();
+  const spb = $('soundPausedBtn'); if (spb) spb.onclick = () => showSound('pause');
 }
 
 /* ================= network ================= */
+let reconnectAttempt = 0;
+let reconnectTimer = 0;
 function connect(code) {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ws/' + code);
@@ -297,13 +339,18 @@ function connect(code) {
     try { msg = JSON.parse(e.data); } catch (err) { return; }
     onMessage(msg, code);
   };
-  ws.onclose = (e) => { if (e.reason !== 'replaced') setTimeout(() => connect(code), 1200); };
+  ws.onclose = (e) => {
+    if (e.reason === 'replaced') return;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(() => connect(code), reconnectDelayMs(reconnectAttempt++));
+  };
 }
 function onMessage(msg, code) {
   if (mode === 'tv' && msg.type === 'error' && msg.code === 'code_taken') {
     ws.onclose = null; ws.close(); roomCode = genCode(); sessionStorage.setItem('pe_room', roomCode); connect(roomCode); return;
   }
   if (msg.type === 'welcome') {
+    reconnectAttempt = 0;
     if (msg.role === 'tv') { peerSlots.clear(); peerCount = 0; roomCode = code; window.roomCode = roomCode; showRoomCode(); }
     else {
       slot = msg.slot; window.slot = slot;
@@ -318,7 +365,7 @@ function onMessage(msg, code) {
   if (msg.type === 'peer_drop') {
     peerSlots.delete(msg.slot); peerCount = peerSlots.size;
     pausedByDrop = true;
-    if (overlayKind !== 'clear' && overlayKind !== 'select') showPaused();
+    if (overlayKind !== 'clear' && overlayKind !== 'select' && overlayKind !== 'sound') showPaused();
   }
   const pm = extractPhoneMessage(msg);
   if (pm) handlePhoneMsg(pm.msg, pm.slot);
@@ -334,7 +381,7 @@ function maybeStartGame() {
   if (mode !== 'tv' || started || peerCount < 2) return;
   started = true;
   syncHooks();
-  audio.startMusic();
+  audio.startMusic(currentTrack());
   setTimeout(() => {
     let n = 3;
     showCountdown(n);
@@ -449,6 +496,7 @@ function startLevel(i) {
   const gc = $('gameCanvas');
   if (gc) { gc.classList.remove('enter'); void gc.offsetWidth; gc.classList.add('enter'); }
   currentLevel = i;
+  audio.setTrack(trackForLevel(i));
   appliedStrokeIds.clear();
   gameState = initState(LEVELS[i]);
   levelStart = performance.now();
@@ -1198,6 +1246,7 @@ function drawAvatar(c, kind, cx, cy, r) {
   c.restore();
 }
 
+const startEdge = new PressEdge();
 function runSimulation(now, dt) {
   // Expire stale phone input after 500 ms without a frame; otherwise re-apply the latest.
   for (const s of [0, 1]) {
@@ -1205,10 +1254,15 @@ function runSimulation(now, dt) {
       phoneInputs[s] = blankInput(); lastPhoneInput[s] = null;
     } else if (lastPhoneInput[s]) applyPhoneInput(phoneInputs, s, lastPhoneInput[s]);
   }
+  // Gamepads on the TV: pad 0 drives the Pencil, pad 1 the Eraser; Start toggles pause (on press only).
+  const pads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? readGamepads(navigator.getGamepads()) : [];
+  const gi = [gamepadIntent(pads[0]), gamepadIntent(pads[1])];
+  if (startEdge.update((gi[0] && gi[0].start) || (gi[1] && gi[1].start))) userPause = !userPause;
   if (!gameState || pausedByUser || pausedByDrop || clearScreen || levelSelect) return;
+  const mp = mergeIntent(phoneInputs[0], gi[0]), me = mergeIntent(phoneInputs[1], gi[1]);
   const inputs = {
-    pencil: { left: phoneInputs[0].left, right: phoneInputs[0].right, draw: phoneInputs[0].draw, rub: false, pause: false, drawStroke: phoneInputs[0].drawStroke || [] },
-    eraser: { left: phoneInputs[1].left, right: phoneInputs[1].right, draw: false, rub: phoneInputs[1].rub, pause: false, rubStroke: phoneInputs[1].rubStroke || [] },
+    pencil: { left: mp.left, right: mp.right, draw: phoneInputs[0].draw, rub: false, pause: false, drawStroke: phoneInputs[0].drawStroke || [] },
+    eraser: { left: me.left, right: me.right, draw: false, rub: phoneInputs[1].rub, pause: false, rubStroke: phoneInputs[1].rubStroke || [] },
     pause: false,
   };
   step(gameState, inputs, dt);
@@ -1297,8 +1351,8 @@ function tvLoop(now) {
 
   // Overlay state machine.
   const paused = pausedByUser || pausedByDrop;
-  if (!started && peerCount < 2 && !levelSelect) { if (overlayKind !== 'room') showRoomCode(); }
-  else if (paused && !clearScreen && !levelSelect) { if (overlayKind !== 'pause') showPaused(); }
+  if (!started && peerCount < 2 && !levelSelect) { if (overlayKind !== 'room' && overlayKind !== 'sound') showRoomCode(); }
+  else if (paused && !clearScreen && !levelSelect) { if (overlayKind !== 'pause' && overlayKind !== 'sound') showPaused(); }
   else if (overlayKind === 'pause') hideOverlay();
   syncHooks();
 }
@@ -1662,7 +1716,7 @@ function initTv() {
   requestAnimationFrame(tvLoop);
 }
 
-audio.init(soundOn);
+audio.init(soundOn, loadVolumes());
 armAudio();
 refreshSoundButtons();
 if (mode === 'tv') initTv(); else initPhone();

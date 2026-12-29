@@ -13,6 +13,67 @@ kept below for reference.
 - Browser (fresh profile, and migrated v1 progress with levels 1 and 5 cleared): only level 1 is open on a fresh device, and levels 1, 2, 5 and 6 are open after migration. A click on a locked card starts nothing. A phone `select` for a locked level is ignored; for an open level it starts.
 - The pause/resume checks passed 7/7 in two of three runs. One run failed on "phone 1 resumes what phone 0 paused" and passed on the rerun. The check waits a fixed 600 ms, so it looks timing-sensitive. The pause code is unchanged here, but I have not profiled it.
 
+## Stage 5: audio and gamepad (brief item 13 and the gamepad part of the brief)
+
+### Done
+
+- `audio.js` is now `audio-manager.js`, as the brief names it. No other file referred to the old name.
+- Music: a menu track and six world tracks (`menu`, `world1`..`world6`). Each has its own key, tempo, timbre, percussion and melody, and all run through one loop engine and one mix, so they share a game feel. Worlds 4–6 are defined, but no level uses them yet. The TV plays the menu track on the room and level-select screens, and the track of the world the level belongs to during play. Track changes crossfade.
+- Volume: three buses (music, effects, interface), saved in `pe_vol`. The TV has a Sound panel, opened from the room screen and from the pause screen.
+- Effects: the existing effects, plus `paper`, `sharpen`, `graphite`, `crayon`, `stretch`, `tear`, `collect`, `react`, `button`, `victory`, `defeat`, `ui_move` and `ui_select`. The new effects are synthesised, not copied from any game. Only `death`, `clear`, `plate`, `gate` and similar are wired to gameplay events today. The rest wait for the elements that will trigger them (sharpener, crayon, paper and so on), which are not built.
+- Gamepad: `gamepad.js` reads standard-layout pads on the TV. Pad 0 drives the Pencil, pad 1 the Eraser, and Start pauses on press. Drawing and rubbing need a pointer path, so they stay on the phones.
+
+### Tested
+
+- `tests/audio.test.mjs`: track shapes, distinct world identities, effect names, volume clamping, and no-op calls without an AudioContext.
+- `tests/gamepad.test.mjs`: dead zone, D-pad, malformed pads, standard-layout filter, Start edge, merge with phone input.
+
+### Not done or not checked
+
+- No listening test has been done on the audio mix. Loudness and clipping have not been measured. The Sound panel has a browser check (open, change, save, reload, back).
+- Gamepad input has not been checked in a browser with a real controller.
+- Gamepad cannot draw or rub, and it cannot start a game on its own (the game still needs two phones).
+
+## Browser playthrough on the final tree (two phones, levels 1–15)
+
+Run on `/tmp/pe-v9` (a copy of the working tree at `7490fa2`, on `wrangler dev` port 8802), with the TV at 426 x 240 and a 70 s limit per walk. All 15 levels won in one run (level 14 on its second attempt). Pause (phone 0 pauses, phone 1 resumes), rub (wall gone on both pads) and reload (phone 1 rejoins mid-level) all passed. No page errors.
+
+| Levels | Result |
+|---|---|
+| 1–13, 15 | won on the first attempt |
+| 14 | failed the first attempt, won the second |
+
+Before this run, several levels failed in the browser and were traced to this sandbox, not to the levels:
+
+- Level 4 and level 8 lost held directions when the phone page's 80 ms input timer slowed to about 1 Hz under CPU load (2 CPUs). The TV then drops a held input after 500 ms, which is intended. Level 8 failed four times in one full sequence on an earlier build, then passed three solo runs and the full sequence on the final tree. That earlier cause is not fully explained.
+- Level 9 and the later levels failed because the TV ran far slower than real time, so a walk outlasted the harness's 25 s limit. With the 70 s limit they win.
+- Levels 9–15 were checked separately (seeded with levels 1–8 cleared): all won on the first attempt on the final tree.
+
+**Open for the TV:** the simulation advances by the real frame time, capped at 0.05 s per frame. On a slow TV, the game runs in slow motion. A fixed-step accumulator would keep it at real speed. This is not done.
+
+## Stage 4: performance, listeners and reconnects (brief item 14)
+
+### Audited (read in code, then checked)
+
+- Listeners: the pad, arrow, heartbeat and input listeners are attached once per page (`initPhone` and `initTv`), so no leak on repeated play. The window `mousemove` and `mouseup` listeners in `setupPad` are also added once.
+- Loops: one `tvLoop` and one `padLoop`, each started once with `requestAnimationFrame`. The phone input timer is one 80 ms `setInterval` and the heartbeat is one 10 s `setInterval` per page.
+- HUD traffic is already throttled to 10 per second on the TV (`broadcastHud`, 100 ms).
+
+### Fixed
+
+- Reconnect had no backoff: a dropped socket retried every 1.2 s forever. Now `reconnectDelayMs` in `protocol.js` gives 1.2 s, doubling per failed attempt, capped at 10 s, with up to 250 ms of jitter. The attempt counter resets on `welcome`, and a pending retry timer is cleared before a new one is set. A `replaced` close still does not reconnect.
+- Particle arrays had no upper bound. `fx.js` now caps world particles at 360 and confetti at 160, dropping the oldest first. `FX.counts()` is a read-only accessor for the tests.
+
+### Checked in a browser
+
+- Server drop: the page goes silent, the Durable Object closes it (1001 `timeout` after 30 s), and the phone reconnects on its own, keeping its slot. Run on a copy of this branch at 8801: passed.
+- Live WebSocket suite on the same copy: 145 of 145.
+
+### Not verified or not done in stage 4
+
+- Memory growth over a long session, and the TV frame time under frequent phone input, were not measured in a browser. The earlier measurement (under 0.1 ms per `step`, worst frame about 8.6 ms) is from node, not a browser.
+- The headless sandbox has 2 CPUs. Under that load a phone page's 80 ms input timer can drop to about 1 Hz. The TV then releases a held direction after its 500 ms stale-input rule, which is the intended safety behaviour. Level 4 failed several browser runs for this reason. One run with a smaller TV viewport (426 x 240) won; that is not yet enough runs to call it stable. The simulator wins level 4 at every start delay. This is a test-environment limit, not a level or physics bug, but it means two-phone browser results on this box are noisy.
+
 ## Stage 3: physics, collision, level validation and tests (brief items 11, 12, 15)
 
 Every bug below was first reproduced with a small probe, then fixed, then covered by a test that fails on the old code (`tests/collision.test.mjs`, `tests/mechanics.test.mjs`).
@@ -57,7 +118,7 @@ Every bug below was first reproduced with a small probe, then fixed, then covere
 
 ### Commands
 
-- `npm test`: 128 unit tests. Adds `collision.test.mjs` and `mechanics.test.mjs` to the list.
+- `npm test`: 132 unit tests (stage 4 adds 3 particle-cap tests and 1 reconnect-delay test). Adds `collision.test.mjs` and `mechanics.test.mjs` to the list.
 - `npm run validate:levels`: prints the validator report for all levels; exits 1 on an error.
 - `npm run build`: `wrangler deploy --dry-run`, which bundles the Worker and checks the config without uploading. It is the build check, not a deploy.
 - `npm run dev` and `npm run deploy`: unchanged. Deploy was not run.
@@ -108,7 +169,7 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 - Levels 16–30 and worlds 4–6 (their IDs are reserved in `worlds.js`).
 - `elements.js` (the 18-element environmental system). The existing tile codes are the only environment objects.
-- `audio-manager.js`, `animation-manager.js`, `gamepad.js`. Audio (brief item 13) and performance (item 14) are not started.
+- `animation-manager.js`. Audio (`audio-manager.js`) and gamepad (`gamepad.js`) have a first pass (Stage 5). Performance has its first pass (Stage 4).
 - Frontend redesign: menus, world map, level select, HUD, victory and defeat screens, accessibility settings.
 - Phone controller redesign (Pencil and Eraser skins, haptics, calibration, orientation).
 - Stars and collectibles per level, secrets, cosmetics, world rewards.
@@ -117,5 +178,5 @@ Stage 1 open items still apply: a shared pause that any phone can toggle (decide
 
 ## Tests
 
-- `npm test`: 128 unit tests (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
-- `PE_BASE=<url> npm run test:live`: adds 13 WebSocket integration tests. Last run in stage 3: 137 of 137 against a local `wrangler dev`.
+- `npm test`: 144 unit tests (stage 4 adds 3 particle-cap and 1 reconnect-delay test; stage 5 adds 6 audio and 6 gamepad tests) (protocol, level validation, worlds, save migration and locks, level solvability and delay robustness, collision, mechanics) and the physics digest.
+- `PE_BASE=<url> npm run test:live`: adds the WebSocket integration tests. Last run in stage 4: 145 of 145 against a local `wrangler dev`.
