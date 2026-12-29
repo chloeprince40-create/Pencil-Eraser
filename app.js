@@ -615,7 +615,7 @@ function rebuildBoard() {
     }
   }
   // Doors stand in their cells.
-  if (L.pencilDoor) drawDoor(c, ox + (L.pencilDoor[0] + 0.5) * t, oy + (L.pencilDoor[1] - 1) * t, t, DOOR.pencil);
+  if (L.pencilDoor && G[L.pencilDoor[1] - 1][L.pencilDoor[0]] !== 'p') drawDoor(c, ox + (L.pencilDoor[0] + 0.5) * t, oy + (L.pencilDoor[1] - 1) * t, t, DOOR.pencil);
   if (L.eraserDoor) drawDoor(c, ox + (L.eraserDoor[0] + 0.5) * t, oy + (L.eraserDoor[1] - 1) * t, t, DOOR.eraser);
 
   // Gentle vignette over everything.
