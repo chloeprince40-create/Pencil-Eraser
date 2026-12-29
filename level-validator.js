@@ -7,6 +7,10 @@
 export const TILE_CODES = new Set(['#', '.', 'p', 'f', 'i', 'o', '=', 'g', '^', 'b', 'u', 'n', 'm', 't']);
 // Codes that block movement when a player stands or walks into them.
 export const SOLID_CODES = new Set(['#', 'p', 'f', 'i', 'o', '=', 'b']);
+// A body may only start in open air: spikes, one-way ledges and portals would hurt or move it at once.
+const START_BODY_OK = new Set(['.']);
+// A door can sit behind paper the eraser clears, or in a portal exit the player comes out of.
+const DOOR_BODY_OK = new Set(['.', 'p', 'n', 'm']);
 
 const isInt = (v) => Number.isInteger(v);
 const inBounds = (level, x, y) => isInt(x) && isInt(y) && x >= 0 && y >= 0 && x < level.width && y < level.height;
@@ -46,28 +50,87 @@ export function validateLevel(level) {
     if (row[row.length - 1] !== '#') warn(`row ${y} has no wall on the right edge`);
   });
 
-  // Starts: a player's feet sit on the top edge of the cell they stand on. The body occupies the
-  // cell above, so that cell must be air, and the cell below must give support.
+  // A feet line [x, y] is the top edge of cell (x, y). The body occupies cell (x, y-1), which must
+  // be open air, and cell (x, y) must give support. Starts and doors use this same rule.
+  const supportAt = (x, y) => SOLID_CODES.has(tileAt(x, y)) || tileAt(x, y) === 'u';
+  const feetLineProblem = (x, y, bodyOk = START_BODY_OK) => {
+    if (!bodyOk.has(tileAt(x, y - 1))) return `its body would be in '${tileAt(x, y - 1)}'`;
+    if (!supportAt(x, y)) return `there is no floor under it ('${tileAt(x, y)}')`;
+    return null;
+  };
+  const starts = {};
   for (const [who, key] of [['pencil', 'pencilStart'], ['eraser', 'eraserStart']]) {
     const s = level[key];
     if (!Array.isArray(s) || s.length !== 2) { err(`${key} must be [x, y]`); continue; }
     const [x, y] = s;
     if (!inBounds(level, x, y)) { err(`${key} ${JSON.stringify(s)} is outside the grid`); continue; }
-    if (tileAt(x, y - 1) !== '.') warn(`${who} start has a non-air cell above its feet`);
-    if (!SOLID_CODES.has(tileAt(x, y)) && tileAt(x, y) !== 'u') warn(`${who} start has no floor below it`);
+    const problem = feetLineProblem(x, y);
+    if (problem) err(`${key} ${JSON.stringify(s)}: ${problem}`);
+    starts[who] = s;
+  }
+  if (starts.pencil && starts.eraser && starts.pencil[0] === starts.eraser[0] && starts.pencil[1] === starts.eraser[1]) {
+    err('pencil and eraser start in the same cell');
   }
 
-  // Doors: a door is a feet line at [x, y]; it should sit on a floor.
+  const doors = {};
   for (const [who, key] of [['pencil', 'pencilDoor'], ['eraser', 'eraserDoor']]) {
     const d = level[key];
     if (!Array.isArray(d) || d.length !== 2) { err(`${key} must be [x, y]`); continue; }
     const [x, y] = d;
     if (!inBounds(level, x, y)) { err(`${key} ${JSON.stringify(d)} is outside the grid`); continue; }
-    if (!SOLID_CODES.has(tileAt(x, y)) && tileAt(x, y) !== 'u') warn(`${who} door has no floor below it`);
+    const problem = feetLineProblem(x, y, DOOR_BODY_OK);
+    if (problem) err(`${key} ${JSON.stringify(d)}: ${problem}`);
+    doors[who] = d;
   }
   if (Array.isArray(level.pencilDoor) && Array.isArray(level.eraserDoor)
       && level.pencilDoor[0] === level.eraserDoor[0] && level.pencilDoor[1] === level.eraserDoor[1]) {
     warn('both doors share one cell');
+  }
+
+  // Checkpoints (optional): each is a feet line like a start.
+  if (level.checkpoints !== undefined) {
+    if (!Array.isArray(level.checkpoints)) err('checkpoints must be an array of [x, y]');
+    else level.checkpoints.forEach((c, i) => {
+      if (!Array.isArray(c) || c.length !== 2 || !inBounds(level, c[0], c[1])) { err(`checkpoint ${i} ${JSON.stringify(c)} is not a point on the grid`); return; }
+      const problem = feetLineProblem(c[0], c[1]);
+      if (problem) err(`checkpoint ${i} ${JSON.stringify(c)}: ${problem}`);
+    });
+  }
+
+  // Reachability. Walls are the only thing treated as permanent. Paper, ink, gates, plates, portals
+  // and one-way ledges can all be opened or crossed in play, so a door is reachable when a player
+  // can get there through non-wall cells. This cannot prove a drawing puzzle solvable (see
+  // tests/levels.test.mjs for that), but it does catch a door that is walled off for good.
+  const portals = [];
+  for (let y = 0; y < level.height; y++) for (let x = 0; x < level.width; x++) {
+    if (tileAt(x, y) === 'n' || tileAt(x, y) === 'm') portals.push([x, y]);
+  }
+  const reach = (from) => {
+    if (!from || !inBounds(level, from[0], from[1]) || tileAt(from[0], from[1] - 1) === '#') return null;
+    const seen = new Set([from[0] + ',' + (from[1] - 1)]);
+    const queue = [[from[0], from[1] - 1]];
+    while (queue.length) {
+      const [x, y] = queue.shift();
+      const next = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]];
+      const c = tileAt(x, y);
+      if (c === 'n' || c === 'm') {
+        for (const [px, py] of portals) if (tileAt(px, py) !== c) next.push([px, py]);
+      }
+      for (const [nx, ny] of next) {
+        if (!inBounds(level, nx, ny) || tileAt(nx, ny) === '#') continue;
+        const k = nx + ',' + ny;
+        if (seen.has(k)) continue;
+        seen.add(k); queue.push([nx, ny]);
+      }
+    }
+    return seen;
+  };
+  for (const who of ['pencil', 'eraser']) {
+    if (!starts[who] || !doors[who]) continue;
+    const area = reach(starts[who]);
+    if (!area) continue;
+    const dx = doors[who][0], dy = doors[who][1] - 1;
+    if (!area.has(dx + ',' + dy)) err(`${who} door ${JSON.stringify(doors[who])} cannot be reached from the ${who} start, even with the paper and gates open`);
   }
 
   // Portals come in pairs: one 'n' and one 'm' (more than one of each is allowed by the simulation,

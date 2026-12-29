@@ -1,5 +1,5 @@
 // Level definitions for Pencil & Eraser
-// 12 levels, 12x7 grids.
+// 15 levels, mostly 12x7 grids. Every level is checked by level-validator.js before it loads.
 // Tiles: '#' solid wall, '.' air, 'p' paper (erasable by the eraser), 'f' crumbling floor,
 // 'i' ink (solid), 'o' / '=' pressure plate, 'g' gate, '^' spikes, 'b' bounce pad, 'u' one-way ledge.
 // Doors must sit on the lowest floor the players use; falling more than half a tile below a door
@@ -19,6 +19,6 @@ export const LEVELS = [
   { id:11, name:"Ledge Spikes", par:80, width:12, height:7, tiles:["############","#..........#","####.......#","####uuu....#","####...^^###","####^^^#####","############"], pencilStart:[2,2], eraserStart:[1,2], pencilDoor:[9,4], eraserDoor:[10,4], switches:[], notes:"Drop onto the ledge, not into the spikes." },
   { id:12, name:"Grand Finale", par:80, width:12, height:7, tiles:["############","#..........#","#......uuu.#","####.....p.#","####b#######","############","############"], pencilStart:[2,3], eraserStart:[1,3], pencilDoor:[9,4], eraserDoor:[10,4], switches:[], notes:"Everything at once." },
   { id:13, name:"Wormhole", par:80, width:12, height:7, tiles:["############","#.......p..#","#.....m.p..#","#..n##..p..#","############","############","############"], pencilStart:[2,4], eraserStart:[1,4], pencilDoor:[9,4], eraserDoor:[10,4], switches:[], notes:"Step into the portal, come out the other side." },
-  { id:14, name:"Tick Tock", par:80, width:12, height:7, tiles:["############","#.......p..#","#.......p..#","#....t..pt.#","############","############","############"], pencilStart:[2,4], eraserStart:[1,4], pencilDoor:[7,4], eraserDoor:[10,4], switches:[], notes:"Timed gates open and shut." },
+  { id:14, name:"Tick Tock", par:80, width:12, height:7, tiles:["############","#.......p..#","#.......p..#","#..t....pt.#","############","############","############"], pencilStart:[2,4], eraserStart:[1,4], pencilDoor:[7,4], eraserDoor:[10,4], switches:[], notes:"Timed gates open and shut together. Cross the first gate while it is open, rub the paper from between the gates, and wait for the second gate to open before crossing it." },
   { id:15, name:"Relay", par:80, width:12, height:7, tiles:["############","#.....p....#","#.....p....#","#...g.pn..m#","##=#########","############","############"], pencilStart:[3,4], eraserStart:[1,4], pencilDoor:[2,4], eraserDoor:[10,4], switches:[{"id": 1, "plate": [2, 4], "owner": "pencil", "gates": [[4, 3]]}], notes:"Hold the plate and send the eraser through the portal." },
 ];

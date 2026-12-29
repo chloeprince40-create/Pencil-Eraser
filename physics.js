@@ -7,6 +7,14 @@
 
 export const GRAVITY = 22;
 export const WALK_SPEED = 3;
+// Drawn ink up to this far above the feet is a ramp the body walks up (see inkSurfaceY in movePlayer).
+// Ink higher than this blocks sideways movement. Keep in sync with the snap window in moveSubstep.
+export const STEP_UP = 0.35;
+// Radius around a stroke's centre line that counts as solid ink.
+const INK_RADIUS = 0.2;
+// Largest move, in tiles, made in one collision substep. Longer moves are split so a body can
+// never pass through a floor or wall in a single step.
+export const MAX_SUBSTEP = 0.2;
 
 function isSolidTile(state, code, x, y) {
   if (code === "#" || code === "p" || code === "f" || code === "i" || code === "o" || code === "=" || code === "b") return true;
@@ -108,6 +116,22 @@ export function collidesBox(state, x, y) {
   return false;
 }
 
+// Drawn ink as a sideways obstacle. Ink within STEP_UP of the feet is a ramp, and the surface
+// snapping in moveSubstep walks the body up it. Only ink higher than that blocks the way.
+// The band's lower edge sits INK_RADIUS below the step limit, so ink whose solid radius reaches
+// into the body is caught exactly when it is above the step.
+export function inkBlocksSide(state, x, y) {
+  if (state.inkStrokes.length === 0) return false;
+  const left = x - 0.29, right = x + 0.29, top = y - 0.85, bottom = y - STEP_UP - INK_RADIUS;
+  const step = 0.18;
+  for (let yy = top; yy <= bottom + 1e-9; yy += step) {
+    for (let xx = left; xx <= right + 1e-9; xx += step) {
+      if (inkSolidAt(state, xx, yy)) return true;
+    }
+  }
+  return false;
+}
+
 export function kill(state) {
   if (state.dead || state.won) return;
   state.dead = true; state.deathTimer = 0.5; state.events.push("death");
@@ -171,7 +195,19 @@ function oneWayRowFor(state, x, y, ny) {
   return null;
 }
 
+// Moves a player for one frame of length dt, split into substeps so no move exceeds MAX_SUBSTEP.
 export function movePlayer(state, p, input, dt) {
+  if (!(dt > 0)) return;
+  const fastest = Math.max(Math.abs(p.vy) + GRAVITY * dt, WALK_SPEED) * dt;
+  const n = Math.min(8, Math.max(1, Math.ceil(fastest / MAX_SUBSTEP)));
+  const sub = dt / n;
+  for (let i = 0; i < n; i++) {
+    if (p.dead) return;
+    moveSubstep(state, p, input, sub);
+  }
+}
+
+function moveSubstep(state, p, input, dt) {
   const speed = WALK_SPEED;
   let want = 0;
   if (input.left) want -= 1;
@@ -179,7 +215,9 @@ export function movePlayer(state, p, input, dt) {
   if (want !== 0) p.facing = want > 0 ? 1 : -1;
   p.vx = want * speed;
   const nx = p.x + p.vx * dt;
-  if (!collidesBoxTiles(state, nx, p.y)) {
+  if (collidesBoxTiles(state, nx, p.y)) {
+    p.vx = 0;
+  } else if (!inkBlocksSide(state, nx, p.y)) {
     p.x = nx;
   } else {
     p.vx = 0;
