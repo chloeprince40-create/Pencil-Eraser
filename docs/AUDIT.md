@@ -11,7 +11,7 @@ are kept below for reference, newest first.
 - **Ground shadow follows position (point 7).** The shadow under each character is drawn on the floor below it and fades as the gap grows; it is hidden while airborne. The dark band `drawShadowBand` is terrain shading under ledges and does not follow characters.
 - **Eraser has a dust budget (point 1, groundwork).** `dustBudget(level)` (default 4) meters the eraser. Levels 1–15 now need the rub to win (checked with `tests/harness.mjs` without rub steps).
 - **Ink budget (point 2, part).** The default ink dropped from 5 to 4. Levels 1–15 set their own ink.
-- **Levels 1–15 redone (points 5 and 6), 16×9 grids.** Each level has a written plan in `tests/plans.mjs`. Every plan is checked by the solvability and start-delay tests (0.3, 1.1, 2.7 and 3.9 s), and the eraser's rub is required on each level. Level 3 is a new plate-and-gate design (the eraser holds the plate), so the stage 7 note on level 3 no longer applies.
+- **Levels 1–15 redone (points 5 and 6), 16×9 grids.** Level 12 needed a plan change after the browser run (both characters stop short of the second gate; a timed gate crushes a body that overlaps it). Each level has a written plan in `tests/plans.mjs`. Every plan is checked by the solvability and start-delay tests (0.3, 1.1, 2.7 and 3.9 s), and the eraser's rub is required on each level. Level 3 is a new plate-and-gate design (the eraser holds the plate), so the stage 7 note on level 3 no longer applies.
 - **Customisation (point 8).** The phone's Look dialog sets body colour and accessory. The TV's HUD portraits and the phone's role icon and pad use the chosen body colours. The phone sends its look again when the TV reconnects (`tv_ready`), so a reloaded TV gets the looks back.
 
 ### Not done
@@ -21,7 +21,9 @@ are kept below for reference, newest first.
 - **Looks in storage.** Looks are kept in localStorage (`pe_look_pencil`, `pe_look_eraser`), not in `save-manager.js`. Accessories are not drawn on the HUD portraits.
 
 ### Browser
-- A two-phone playthrough of levels 1–14 was run on a copy of the tree (`/tmp/pe-v13`, not committed) with plans taken from `tests/plans.mjs`. Results are in the table below once the run finished.
+- Two-phone playthrough of levels 1–15 on a copy of the tree (`/tmp/pe-v13`, not committed), with plans from `tests/plans.mjs` and the browser script `playthrough_v13.mjs` (kept outside the repo). Final run: levels 1–15 all won on attempt 1 (L1 63 s, L2 78 s, L3 89 s, L4 64 s, L5 101 s, L6–10 31–38 s, L11 33 s, L12 42 s, L13 78 s, L14 33 s, L15 33 s). Pause from one phone and resume from the other passed.
+- Look: a graphite look set on phone 0 reaches the TV on join; after a TV reload (same room code) the TV has the look again, from the phone's resend on `tv_ready`. Found and fixed while checking: the TV HUD portraits were drawn once at start and did not update when the look changed.
+- Test-rig fixes (not game changes): the browser script had no `draw` step, so level 3 failed in the browser until it was added. Pad tolerance is now `TOL` (0.45 in the final run, 0.1 by default) because a 0.1 tolerance made the pad oscillate near a target. Level 12 needed a new harness step, `waitNextGate`, so that a pocket between two timed gates waits for the next open window.
 
 ## Stage 7: levels 16–30, worlds 4–6 and the final-tree browser run (brief items 12, 15)
 

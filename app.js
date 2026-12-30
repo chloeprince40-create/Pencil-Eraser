@@ -153,7 +153,7 @@ function newAnim(kind) {
   return { kind, ground: true, squash: 0, face: 1, walk: 0, tilt: 0, blink: 0, blinkAt: 0, blinkEnd: 0, moving: false };
 }
 function syncHooks() {
-  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState };
+  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, skin: { pencil: SKIN.pencil.body, eraser: SKIN.eraser.body } };
   window.gameState = gameState;
 }
 
@@ -1012,6 +1012,7 @@ function applySkin(slot, msg) {
   if (!kind || !isLookFor(kind, msg.body) || !ACCESSORIES.includes(msg.accessory)) return;
   if (SKIN[kind].body === msg.body && SKIN[kind].accessory === msg.accessory) return;
   SKIN[kind] = { body: msg.body, accessory: msg.accessory };
+  drawAllAvatars(); // the HUD portraits show the new look
 }
 
 function pencilBody(c, blink, look, skin) {
