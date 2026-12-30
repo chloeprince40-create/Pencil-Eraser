@@ -119,7 +119,7 @@ test("rate classes: input and strokes have their own budgets, TV traffic is admi
   assert.equal(rateClassFor("toPhone", "tv"), "admin");
 });
 
-import { reconnectDelayMs, RECONNECT } from "../protocol.js";
+import { reconnectDelayMs, RECONNECT, RATE_CLASSES } from "../protocol.js";
 
 test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitter", () => {
   const none = () => 0, max = () => 0.999999;
@@ -144,6 +144,7 @@ test("skin messages accept only listed bodies and accessories", () => {
   assert.deepEqual(ok.value, { type: "skin", body: "blue", accessory: "glasses" });
 });
 
-test("skin messages share the control rate class", () => {
-  assert.equal(rateClassFor("skin", "phone"), "control");
+test("skin messages have their own rate class with a slow refill", () => {
+  assert.equal(rateClassFor("skin", "phone"), "skin");
+  assert.ok(RATE_CLASSES.skin && RATE_CLASSES.skin.rate <= 1 && RATE_CLASSES.skin.burst >= 5);
 });

@@ -14,13 +14,24 @@ are kept below for reference, newest first.
 - **Levels 1–15 redone (points 5 and 6), 16×9 grids.** Level 12 needed a plan change after the browser run (both characters stop short of the second gate; a timed gate crushes a body that overlaps it). Each level has a written plan in `tests/plans.mjs`. Every plan is checked by the solvability and start-delay tests (0.3, 1.1, 2.7 and 3.9 s), and the eraser's rub is required on each level. Level 3 is a new plate-and-gate design (the eraser holds the plate), so the stage 7 note on level 3 no longer applies.
 - **Customisation (point 8).** The phone's Look dialog sets body colour and accessory. The TV's HUD portraits and the phone's role icon and pad use the chosen body colours. The phone sends its look again when the TV reconnects (`tv_ready`), so a reloaded TV gets the looks back.
 
-### Not done
-- **Level ink budgets (point 2).** Levels 16–30 still use their stage 7 budgets. Straight lines are still easy to draw on those levels.
-- **Levels 16–30 (points 5, 6 and 9).** Not redone. They are the stage 7 levels, which are larger than the old ones but still single-step puzzles.
-- **Effects and decoration (point 9).** Not started.
-- **Looks in storage.** Looks are kept in localStorage (`pe_look_pencil`, `pe_look_eraser`), not in `save-manager.js`. Accessories are not drawn on the HUD portraits.
+- **Skin messages have their own rate class.** `rateClassFor('skin')` returns `skin` (1 per second, burst 5), so look changes no longer share the control budget.
+- **One stroke is at most 2.5 tiles of line (point 2).** `MAX_STROKE_INK` in `game.js` cuts a stroke at 2.5 tiles of line, so a straight line of normal length (for example a four-tile bridge) needs two strokes with the Pencil moved between them. Levels 3–5 plans were split to match. Test: `tests/mechanics.test.mjs`.
+- **Levels 16–30 redone (points 5, 6).** 16×9 grids, par 60, and each level needs the Eraser to win. Level 30 (the boss) is built from two columns, a portal, an ink bridge over a spike pit, and a last paper wall at the door. Each redone level is in `tests/plans.mjs` and checked by the solvability tests.
 
-### Browser
+### Not done
+- **Effects and decoration (point 9).** Not started. The levels use the existing tiles only, with no new decoration.
+- **Ink budgets on levels 16–30.** Each level sets its own budget (3–5 tiles). They have not been tuned in a browser.
+- **Looks in storage.** Looks are kept in localStorage (`pe_look_pencil`, `pe_look_eraser`), not in `save-manager.js`. Accessories are not drawn on the HUD portraits.
+- **Looks stay in localStorage (decision).** Looks are a device preference (`pe_look_pencil`, `pe_look_eraser`), not level progress, so they are not in `save-manager.js` and need no save migration.
+- **Ground shadow under overhangs (`drawShadowBand`).** Left as terrain shading. The character shadow already follows position (`groundGap`).
+
+### Browser (stage 8 final, `tests/plans.mjs` at `f1082d4`, two phones, copy on port 8806)
+- Levels 1–11 (seeded from nothing): all won. Attempts: L4 needed 2 (first attempt failed at 18.8 s). Pause on phone 0, resume on phone 1: passed. No page errors.
+- Levels 12–30 (levels 1–11 seeded as cleared): all won within 4 attempts, no page errors. First-attempt failures: L14 (117.5 s), L16 (51.5 s and 10.2 s), L18 (7.5 s), L29 (98.9 s), L30 (106.2 s), and L20 (34.3 s, old timed-gate layout, then the new layout). Causes not found. Later attempts won.
+- Level 20 had a timed-gate layout that failed all four attempts in the browser (sim passed). It was replaced by a four-tile spike pit crossed in two ink strokes. The browser then won on attempt 2 with the default tolerance, and levels 21–30 ran with `TOL=0.45`, the setting of the final stage 8 run.
+- Not re-run after the `skin` rate class (the browser copy predates it). Protocol tests pass.
+
+### Browser (earlier, levels 1–15 on `cffbe55`)
 - Two-phone playthrough of levels 1–15 on a copy of the tree (`/tmp/pe-v13`, not committed), with plans from `tests/plans.mjs` and the browser script `playthrough_v13.mjs` (kept outside the repo). Final run: levels 1–15 all won on attempt 1 (L1 63 s, L2 78 s, L3 89 s, L4 64 s, L5 101 s, L6–10 31–38 s, L11 33 s, L12 42 s, L13 78 s, L14 33 s, L15 33 s). Pause from one phone and resume from the other passed.
 - Look: a graphite look set on phone 0 reaches the TV on join; after a TV reload (same room code) the TV has the look again, from the phone's resend on `tv_ready`. Found and fixed while checking: the TV HUD portraits were drawn once at start and did not update when the look changed.
 - Test-rig fixes (not game changes): the browser script had no `draw` step, so level 3 failed in the browser until it was added. Pad tolerance is now `TOL` (0.45 in the final run, 0.1 by default) because a 0.1 tolerance made the pad oscillate near a target. Level 12 needed a new harness step, `waitNextGate`, so that a pocket between two timed gates waits for the next open window.
@@ -30,7 +41,7 @@ are kept below for reference, newest first.
 ### Done
 
 - `levels.js` has 30 levels. Levels 16–30 are new. Par: 16–25 at 30, 26–29 at 40, 30 at 45.
-- Level 30, "The Final Erasure", is the puzzle boss. It uses only existing mechanics (plates, gates, timed gates, portals, crumbling floors, ink, paper, bounce pads). There is no separate boss mechanic yet.
+- Level 30, "The Final Erasure", is the puzzle boss. (Superseded in stage 8: the level was redone at 16×9 with columns, a portal, an ink bridge and a last wall. It still uses only existing mechanics.)
 - `worlds.js`: worlds 4–6 (Coloring Studio, Magical Desk, Master Sketchbook) are `available`. **They use existing mechanics only.** The brief's new elements for those worlds are not built (see "Still not started").
 - Validator rule (`level-validator.js`): a door above its own start row is an error. Level 18 had its door one row up. The player was reset at once (`fellTooFar`), so the level could not be solved. The door moved to the start row, and the validator now rejects this layout.
 - Changes made after the first browser runs, each traced to a cause:
