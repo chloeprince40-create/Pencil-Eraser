@@ -4,7 +4,7 @@
 //   • everything is drawn as if pressed with a rubber stamp and hand-coloured: one heavy ink outline,
 //     flat colour blocks, a paper-cream highlight and a hatched shadow, never soft airbrushes;
 //   • the cast is made only of stationery: a hexagonal pencil with a washi sash and paper-clip arms,
-//     and a block eraser with a paper sleeve and animal ears. No skin, no eyes with wet gloss;
+//     and a block eraser with a paper sleeve. No costumes, no animal ears, no wet gloss;
 //   • faces are built from solid ink ovals, a heavy upper lid and small line brows, so they read as
 //     friendly print characters from across a room instead of wide-eyed dolls.
 //
@@ -158,36 +158,39 @@ function patternOn(c, name, x, y, w, h, colour = 'rgba(29,22,25,.34)') {
 
 // One printed eye: a solid ink oval with a heavy upper lid and one square cream catch-light.
 // `mode` moves between the expressions the animator asks for.
-function eye(c, x, y, w, h, mode, blink, look) {
-  if (blink) {
+function eye(c, x, y, w, h, mode, blink, look, dy = 0) {
+  const ey = y + dy;
+  if (blink || mode === 'hurt') {
     c.beginPath();
-    c.moveTo(x - w, y + 1);
-    c.quadraticCurveTo(x, y + h * 0.5, x + w, y + 1);
+    c.moveTo(x - w, ey + 1);
+    c.quadraticCurveTo(x, ey + h * (mode === 'hurt' ? -0.35 : 0.5), x + w, ey + 1);
     inkPen(c, 2.6);
     c.stroke();
     return;
   }
-  if (mode === 'cheer') {
+  if (mode === 'cheer' || mode === 'happy') {
     c.beginPath();
-    c.moveTo(x - w, y + h * 0.24);
-    c.quadraticCurveTo(x, y - h * 0.8, x + w, y + h * 0.24);
+    c.moveTo(x - w, ey + h * 0.24);
+    c.quadraticCurveTo(x, ey - h * 0.8, x + w, ey + h * 0.24);
     inkPen(c, 3);
     c.stroke();
     return;
   }
-  const wide = mode === 'startled' ? 1.16 : 1;
+  const wide = mode === 'startled' ? 1.16 : mode === 'frustrated' ? 0.92 : 1;
+  const tall = mode === 'frustrated' ? 0.72 : mode === 'startled' ? 1.2 : 1;
   const ex = x + look * w * 0.32;
   c.beginPath();
-  c.ellipse(ex, y, w * wide, h * wide, 0, 0, TAU);
+  c.ellipse(ex, ey, w * wide, h * tall, 0, 0, TAU);
   c.fillStyle = INK;
   c.fill();
   // Cream catch-light, deliberately square: a printed highlight, not a glossy anime glint.
   c.fillStyle = PAPER_HI;
-  c.fillRect(ex - w * 0.34, y - h * 0.5, Math.max(1.6, w * 0.36), Math.max(1.6, h * 0.34));
+  c.fillRect(ex - w * 0.34, ey - h * tall * 0.5, Math.max(1.6, w * 0.36), Math.max(1.6, h * 0.34));
   // Heavy upper lid: the single line that gives the whole cast its sleepy, friendly look.
+  const lidLift = mode === 'startled' ? 1.24 : mode === 'frustrated' ? 0.95 : 1.14;
   c.beginPath();
-  c.moveTo(x - w * 1.08, y - h * 0.62);
-  c.quadraticCurveTo(x, y - h * 1.14, x + w * 1.08, y - h * 0.62);
+  c.moveTo(x - w * 1.08, ey - h * 0.72);
+  c.quadraticCurveTo(x, ey - h * lidLift, x + w * 1.08, ey - h * 0.72);
   inkPen(c, 2.4);
   c.stroke();
 }
@@ -198,6 +201,22 @@ function brow(c, x, y, w, tilt, weight = 2.6) {
   c.quadraticCurveTo(x, y - 2.2 + tilt * 0.4, x + w, y - tilt);
   inkPen(c, weight);
   c.stroke();
+}
+
+// Every expression is a tilt, a lid and a mouth — no new geometry, so the cast stays on-model.
+function browTiltFor(mode) {
+  switch (mode) {
+    case 'focus': return 2.2;
+    case 'cheer': return -2.6;
+    case 'happy': return -2.2;
+    case 'startled': return -3.4;
+    case 'frustrated': return 3.6;
+    case 'confused': return 1.4;
+    case 'hurt': return 2.8;
+    case 'curious': return 0.5;
+    case 'eager': return -1.4;
+    default: return -0.6;
+  }
 }
 
 // A small mouth. `mode` is the animator expression; the neutral shape is a single short curve.
@@ -224,6 +243,19 @@ function mouth(c, x, y, s, mode) {
   if (mode === 'focus') {
     c.moveTo(x - s * 0.7, y);
     c.lineTo(x + s * 0.7, y);
+  } else if (mode === 'frustrated') {
+    c.moveTo(x - s * 0.8, y + s * 0.18);
+    c.quadraticCurveTo(x, y - s * 0.3, x + s * 0.8, y + s * 0.18);
+  } else if (mode === 'hurt') {
+    c.moveTo(x - s * 0.7, y + s * 0.25);
+    c.quadraticCurveTo(x, y - s * 0.55, x + s * 0.7, y + s * 0.25);
+  } else if (mode === 'confused') {
+    c.moveTo(x - s * 0.8, y);
+    c.quadraticCurveTo(x - s * 0.3, y - s * 0.55, x, y);
+    c.quadraticCurveTo(x + s * 0.3, y + s * 0.55, x + s * 0.8, y);
+  } else if (mode === 'curious' || mode === 'happy') {
+    c.moveTo(x - s * 0.75, y - s * 0.05);
+    c.quadraticCurveTo(x, y + s * 1.15, x + s * 0.75, y - s * 0.05);
   } else if (mode === 'eager') {
     c.moveTo(x - s, y - s * 0.15);
     c.quadraticCurveTo(x, y + s, x + s, y - s * 0.15);
@@ -310,13 +342,18 @@ const MODEL_FX = {
   pencil: {
     mech: { clicker: true },
     carpenter: { flat: true, width: 1.16 },
+    colour: { pigment: true },
     charcoal: { dust: true, matte: true },
-    gold: { sheen: true },
+    redEditor: { editor: true },
+    artist: { slim: 0.92, sheen: true },
+    gold: { sheen: true, engraved: true },
   },
   eraser: {
+    vinyl: { bevel: true, squeak: true },
     kneaded: { blob: true, matte: true },
-    chalk: { dust: true },
-    inkEraser: { matte: true },
+    charcoal: { matte: true, cloth: true },
+    chalk: { dust: true, felt: true, flat: 1.1, height: 0.84 },
+    ink: { matte: true, notch: true, collar: true },
   },
 };
 
@@ -333,12 +370,21 @@ export function drawPencil(c, look, a = {}, opts = {}) {
   const bottom = PENCIL_BOTTOM;
   const top = bottom - (PENCIL_BOTTOM - PENCIL_TOP) * h;
   const mfx = (MODEL_FX.pencil[look.model] || {});
-  const narrow = (0.72 + 0.28 * h) * (mfx.width || 1);   // shorter pencils are a little slimmer
+  const narrow = (0.72 + 0.28 * h) * (mfx.width || 1) * (mfx.slim || 1);   // shorter pencils are a little slimmer
   const faceY = top + 46;
-  const step = Math.sin(walk) * 4;
 
+  // Pose channels from the animator (animation-manager.js): squash and stretch, breath, tilt,
+  // landing recoil and the sideways slide of a scrub. The pencil is rigid, so its squash is small
+  // and its tilt does the acting.
+  const sq = a.squash || 0, st = a.stretch || 0, breath = a.breath || 0;
+  const press = a.press || 0;
+  const sx = 1 + st * 0.42 - sq * 0.22 + breath * 0.006 + press * 0.05;
+  const sy = 1 - sq * 0.30 + st * 0.5 - breath * 0.006 - press * 0.04;
   c.save();
-  c.scale(narrow, 1);
+  if (a.opacity !== undefined && a.opacity < 1) c.globalAlpha *= Math.max(0, a.opacity);
+  c.rotate(a.tilt || 0);
+  c.translate((a.slide || 0) * 6, 0);
+  c.scale(narrow * sx, sy);
   c.rotate(lean * 0.6);
 
   // Sash tail behind the body: it trails opposite to travel and flutters all the time.
@@ -357,12 +403,15 @@ export function drawPencil(c, look, a = {}, opts = {}) {
   // Back arm.
   paperArm(c, -PENCIL_HALF + 4, faceY + 52, -1, 30, walk + Math.PI, 0.1 + cheer * 0.5, PAPER);
 
-  // Legs and rubber shoes.
+  // Legs and rubber shoes. The gait has four beats (plant, roll, lift, swing), not two.
+  const stepPhase = a.stepPhase !== undefined ? a.stepPhase : walk;
+  const step = Math.sin(stepPhase) * 4;
   const liftL = Math.max(0, step) * 0.85, liftR = Math.max(0, -step) * 0.85;
-  wireLeg(c, -10, bottom + 22, -14 - step * 0.4, -5, liftL);
-  wireLeg(c, 10, bottom + 22, 14 - step * 0.4, 5, liftR);
-  shoe(c, -14 - step * 0.4, 0, -1, liftL, f.lo);
-  shoe(c, 14 - step * 0.4, 0, 1, liftR, f.lo);
+  const swing = Math.cos(stepPhase) * 1.6;
+  wireLeg(c, -10, bottom + 22, -14 - step * 0.4 - swing * 0.3, -5, liftL);
+  wireLeg(c, 10, bottom + 22, 14 - step * 0.4 + swing * 0.3, 5, liftR);
+  shoe(c, -14 - step * 0.4 - swing * 0.3, 0, -1, liftL, f.lo);
+  shoe(c, 14 - step * 0.4 + swing * 0.3, 0, 1, liftR, f.lo);
 
   // Barrel.
   const bw = PENCIL_HALF * 2;
@@ -458,7 +507,9 @@ export function drawPencil(c, look, a = {}, opts = {}) {
   // Ferrule and the little rubber end that the pencil stands on.
   const ferY = bottom + 2;
   const fg = c.createLinearGradient(-PENCIL_HALF, 0, PENCIL_HALF, 0);
-  const metal = look.cap === 'gunmetal' ? CAP_COLOUR.gunmetal : { hi: '#FFE9AE', mid: '#D9A94C', lo: '#8E6720' };
+  // `cap` is the metal the eraser end is crimped with — brass, gunmetal, a printed white ferrule.
+  // It is not a hat: the brief forbids costuming, so nothing sits on the pencil's head.
+  const metal = CAP_COLOUR[look.cap] || { hi: '#FFE9AE', mid: '#D9A94C', lo: '#8E6720' };
   fg.addColorStop(0, metal.lo); fg.addColorStop(0.4, metal.hi); fg.addColorStop(1, metal.mid);
   inked(c, (p) => roundedBox(p, -PENCIL_HALF - 1.5, ferY, bw + 3, 9.5, 2), fg, 2.8);
   c.beginPath();
@@ -533,43 +584,15 @@ export function drawPencil(c, look, a = {}, opts = {}) {
   c.fillStyle = PAPER_HI;
   c.fillRect(-1.4, tipBase - tipLen * 0.9, 1.6, 5);
 
-  // Pen cap, worn as a hat when one is chosen: a printed cap with its clip and band.
-  const cap = CAP_COLOUR[look.cap];
-  if (cap) {
-    c.save();
-    // A real pen cap pushed down over the sharpened end, clip out: it reads as a capped pen
-    // wearing a hat, and it never floats free of the head.
-    c.translate(2, tipBase - 20);
-    c.rotate(-0.22 + Math.sin((opts.time || 0) * 1.6) * 0.02);
-    const cg = c.createLinearGradient(-22, 0, 22, 0);
-    cg.addColorStop(0, cap.lo); cg.addColorStop(0.36, cap.hi); cg.addColorStop(1, cap.mid);
-    inked(c, (p) => {
-      p.moveTo(-16, 6);
-      p.lineTo(-16, -24);
-      p.quadraticCurveTo(-16, -32, -8, -32);
-      p.lineTo(8, -32);
-      p.quadraticCurveTo(16, -32, 16, -24);
-      p.lineTo(16, 6);
-      p.closePath();
-    }, cg, 3.4);
-    // Clip, standing proud of the cap so the silhouette stays interesting.
-    inked(c, (p) => roundedBox(p, 11, -28, 8, 28, 3), cap.hi, 2.4);
-    c.fillStyle = 'rgba(29,22,25,.18)';
-    c.fillRect(11, -14, 8, 2.6);
-    // Printed band at the mouth of the cap.
-    c.fillStyle = 'rgba(29,22,25,.25)';
-    c.fillRect(-16, -3, 32, 3.4);
-    hatch(c, 6, -32, 10, 38, 'rgba(29,22,25,.16)', 5.5, 1.3);
-    c.restore();
-  }
-
-  // Face.
-  const fx = 0, fy = faceY;
-  const browTilt = mode === 'focus' ? 2.2 : mode === 'cheer' ? -2.6 : mode === 'startled' ? -3.4 : -0.6;
-  brow(c, -11, fy - 12, 8, browTilt, 2.8);
-  brow(c, 11, fy - 12, 8, browTilt, 2.8);
-  eye(c, -11.5, fy, 8, 10.5, mode, blink, look2);
-  eye(c, 11.5, fy, 8, 10.5, mode, blink, look2);
+  // Face. The eyes drift with attention (§13): down at the paper when drawing, up when startled.
+  const fy = faceY;
+  const eyeDY = (a.eyeY || 0) * 2.4;
+  const browTilt = browTiltFor(mode);
+  const browLift = mode === 'startled' ? -3 : mode === 'confused' ? -1.5 : 0;
+  brow(c, -11, fy - 12 + browLift, 8, mode === 'confused' ? browTilt - 1.6 : browTilt, 2.8);
+  brow(c, 11, fy - 12 + browLift, 8, mode === 'confused' ? browTilt + 1.6 : browTilt, 2.8);
+  eye(c, -11.5, fy, 8, 10.5, mode, blink, look2, eyeDY);
+  eye(c, 11.5, fy, 8, 10.5, mode, blink, look2, eyeDY);
   // The graphite smudge on the cheek is this pencil's signature mark.
   c.save();
   c.globalAlpha = 0.35;
@@ -580,9 +603,10 @@ export function drawPencil(c, look, a = {}, opts = {}) {
   c.restore();
   mouth(c, 0, fy + 14, 6.2, mode);
 
-  // Front arm: scribbles while drawing.
+  // Front arm: swings with the walk, lifts when startled, scribbles while drawing.
   const scribble = tool * (Math.sin((opts.time || 0) * 22) * 0.5 + 0.5);
-  paperArm(c, PENCIL_HALF - 3, faceY + 52, 1, 29, walk + 1.4 + scribble * 6, tool * 0.55 + cheer * 0.6);
+  const armPhase = walk + 1.4 + scribble * 6 + (a.armSwing || 0) * 3.2;
+  paperArm(c, PENCIL_HALF - 3, faceY + 52, 1, 29, armPhase, tool * 0.55 + cheer * 0.6 + (a.armLift || 0) * 0.8);
 
   // Ink drops flick off the hand while the pencil is used.
   if (tool > 0.15) {
@@ -608,6 +632,33 @@ export function drawPencil(c, look, a = {}, opts = {}) {
     c.strokeStyle = 'rgba(255,244,214,.75)'; c.lineWidth = 3; c.lineCap = 'round';
     c.beginPath(); c.moveTo(-PENCIL_HALF + 5, faceY + 26); c.lineTo(-PENCIL_HALF + 5, faceY + 96); c.stroke();
   }
+  if (mfx.engraved) {
+    // Two gold bands pressed into the lacquer, the mark of the manuscript's own pencil.
+    c.strokeStyle = 'rgba(214,161,63,.85)'; c.lineWidth = 2;
+    for (const y of [faceY + 40, faceY + 46]) { c.beginPath(); c.moveTo(-PENCIL_HALF + 2, y); c.lineTo(PENCIL_HALF - 2, y); c.stroke(); }
+  }
+  if (mfx.pigment && tool > 0.05) {
+    // Wax pigment flakes off a coloured pencil instead of graphite dust.
+    c.fillStyle = INK_COLOUR[look.ink] || INK;
+    for (let k = 0; k < 3; k++) {
+      const u = ((opts.time || 0) * 1.1 + k * 0.33) % 1;
+      c.globalAlpha = (1 - u) * 0.7 * tool;
+      c.beginPath(); c.arc(18 + u * 14, faceY + 40 + u * 26, 1.4 + u, 0, TAU); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  // The graphite tip leans into the page while drawing and trails behind on a jump (§76).
+  if (Math.abs(a.tipBend || 0) > 0.002) {
+    c.save();
+    c.globalAlpha = 0.9;
+    c.strokeStyle = INK;
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(0, top + 2);
+    c.quadraticCurveTo((a.tipBend || 0) * 26, top - 12, (a.tipBend || 0) * 46, top - 20);
+    c.stroke();
+    c.restore();
+  }
   if (mfx.dust) {
     c.fillStyle = 'rgba(52,52,60,.42)';
     for (let k = 0; k < 7; k++) {
@@ -622,30 +673,7 @@ export function drawPencil(c, look, a = {}, opts = {}) {
 
 const ER_HALF = 33;
 
-// Ear shapes that turn the block into an animal eraser. Each returns a path and the inner pink.
-function earsPath(c, shape) {
-  c.beginPath();
-  if (shape === 'bear') {
-    c.moveTo(-20, -96); c.arc(-21, -104, 11, 0.2, Math.PI * 1.2);
-    c.moveTo(20, -96); c.arc(21, -104, 11, Math.PI * 1.8, Math.PI * 0.8);
-  } else if (shape === 'cat') {
-    c.moveTo(-22, -92); c.lineTo(-26, -122); c.lineTo(-6, -102); c.closePath();
-    c.moveTo(22, -92); c.lineTo(26, -122); c.lineTo(6, -102); c.closePath();
-  } else if (shape === 'bunny') {
-    c.moveTo(-16, -94);
-    c.bezierCurveTo(-24, -112, -20, -142, -9, -142);
-    c.bezierCurveTo(-2, -142, -4, -114, -6, -94);
-    c.closePath();
-    c.moveTo(16, -94);
-    c.bezierCurveTo(24, -112, 20, -142, 9, -142);
-    c.bezierCurveTo(2, -142, 4, -114, 6, -94);
-    c.closePath();
-  } else if (shape === 'fox') {
-    c.moveTo(-24, -92); c.lineTo(-27, -124); c.lineTo(-4, -101); c.closePath();
-    c.moveTo(24, -92); c.lineTo(27, -124); c.lineTo(4, -101); c.closePath();
-  }
-}
-
+// The three real silhouettes a block eraser has: slab, bevel, and a kneaded ball.
 function eraserOutline(c, shape, top, bh) {
   c.beginPath();
   if (shape === 'round') { c.roundRect(-ER_HALF, top, ER_HALF * 2, bh, ER_HALF); return; }
@@ -661,16 +689,7 @@ function eraserOutline(c, shape, top, bh) {
     c.closePath();
     return;
   }
-  if (shape === 'heart') {
-    c.moveTo(0, top + bh * 0.16);
-    c.bezierCurveTo(-6, top - 14, -ER_HALF - 2, top + 2, -ER_HALF + 2, top + bh * 0.36);
-    c.bezierCurveTo(-ER_HALF + 5, top + bh * 0.66, -12, top + bh * 0.82, 0, top + bh);
-    c.bezierCurveTo(12, top + bh * 0.82, ER_HALF - 5, top + bh * 0.66, ER_HALF - 2, top + bh * 0.36);
-    c.bezierCurveTo(ER_HALF + 2, top + 2, 6, top - 14, 0, top + bh * 0.16);
-    c.closePath();
-    return;
-  }
-  // block, bear, cat, bunny, fox all use the same chunky rubber block.
+  // block: the school eraser's chunky slab.
   c.roundRect(-ER_HALF, top, ER_HALF * 2, bh, 16);
 }
 
@@ -684,14 +703,24 @@ export function drawEraser(c, look, a = {}, opts = {}) {
   const look2 = a.look || 0;
   const blink = !!a.blinking;
   const shape = look.shape || 'block';
-  const animal = shape === 'bear' || shape === 'cat' || shape === 'bunny' || shape === 'fox';
+  const emfx = MODEL_FX.eraser[look.model] || {};
   const hScale = look.worn === 'chipped' ? 0.96 : look.worn === 'crumbly' ? 0.9 : 1;
-  const bh = 76 * hScale;
+  const bh = 76 * hScale * (emfx.height || 1);
   const bottom = -26;
   const top = bottom - bh;
-  const step = Math.sin(walk) * 4;
+  // The eraser is soft: much more squash than the pencil, a squash-and-settle on every landing.
+  const sq = a.squash || 0, st = a.stretch || 0, breath = a.breath || 0;
+  const press = a.press || 0;
+  const sx = 1 + sq * 0.22 + st * 0.16 + press * 0.16 + breath * 0.008;
+  const sy = 1 - sq * 0.34 - press * 0.22 + st * 0.3 - breath * 0.008;
+  const stepPhase = a.stepPhase !== undefined ? a.stepPhase : walk;
+  const step = Math.sin(stepPhase) * 4;
 
   c.save();
+  if (a.opacity !== undefined && a.opacity < 1) c.globalAlpha *= Math.max(0, a.opacity);
+  c.rotate(a.tilt || 0);
+  c.translate((a.slide || 0) * 6, 0);
+  c.scale(sx * (emfx.flat || 1), sy);
   c.rotate(lean * 0.5);
 
   // Legs, rubber shoes, then the back arm.
@@ -700,30 +729,7 @@ export function drawEraser(c, look, a = {}, opts = {}) {
   wireLeg(c, 14, bottom + 4, 17 - step * 0.45, 6, liftR);
   shoe(c, -17 - step * 0.45, 0, -1, liftL, s.lo);
   shoe(c, 17 - step * 0.45, 0, 1, liftR, s.lo);
-  paperArm(c, -ER_HALF + 5, top + bh * 0.52, -1, 26, walk + Math.PI, 0.12 + cheer * 0.5, PAPER);
-
-  // Ears behind the block so they sit on its silhouette.
-  if (animal) {
-    earsPath(c, shape);
-    c.fillStyle = s.mid;
-    c.fill();
-    inkPen(c, 3);
-    c.stroke();
-    // Inner ear in the print-shop pink.
-    c.save();
-    c.globalAlpha = 0.85;
-    if (shape === 'bear') {
-      c.beginPath(); c.arc(-21, -104, 5, 0, TAU); c.arc(21, -104, 5, 0, TAU);
-    } else if (shape === 'bunny') {
-      c.beginPath(); c.ellipse(-13, -120, 4, 14, 0.12, 0, TAU); c.ellipse(13, -120, 4, 14, -0.12, 0, TAU);
-    } else {
-      c.beginPath(); c.moveTo(-19, -100); c.lineTo(-22, -116); c.lineTo(-10, -102); c.closePath();
-      c.moveTo(19, -100); c.lineTo(22, -116); c.lineTo(10, -102); c.closePath();
-    }
-    c.fillStyle = '#D86F81';
-    c.fill();
-    c.restore();
-  }
+  paperArm(c, -ER_HALF + 5, top + bh * 0.52, -1, 26, walk + Math.PI - (a.armSwing || 0) * 2.4, 0.12 + cheer * 0.5 + (a.armLift || 0) * 0.5, PAPER);
 
   // Rubber block.
   const grad = c.createLinearGradient(-ER_HALF, 0, ER_HALF, 0);
@@ -757,6 +763,9 @@ export function drawEraser(c, look, a = {}, opts = {}) {
     c.lineTo(ER_HALF, yy);
   };
   if (look.collar === 'none' || look.collar === 'paper') {
+    const flex = (a.sleeveFlex || 0) * 3;
+    c.save();
+    c.translate(0, flex);
     c.fillStyle = PAPER_HI;
     c.fillRect(-ER_HALF, bandTop, ER_HALF * 2, bandH);
     // One red print rule: the same correction red used for every other mark on the page.
@@ -773,6 +782,7 @@ export function drawEraser(c, look, a = {}, opts = {}) {
     c.textAlign = 'center';
     c.letterSpacing = '1px';
     c.fillText(look.collar === 'paper' ? 'INK & RUBBER' : 'RUBBER', 0, bandTop + bandH * 0.3);
+    c.restore();
     c.restore();
   } else if (look.collar === 'washi') {
     c.fillStyle = PAPER_HI;
@@ -842,28 +852,17 @@ export function drawEraser(c, look, a = {}, opts = {}) {
 
   // Face.
   const fy = top + 32;
-  const browTilt = mode === 'focus' ? 2.2 : mode === 'cheer' ? -2.4 : mode === 'startled' ? -3.2 : -0.6;
-  brow(c, -12, fy - 13, 8, browTilt, 2.8);
-  brow(c, 12, fy - 13, 8, browTilt, 2.8);
-  eye(c, -12.5, fy, 8, 10.5, mode, blink, look2);
-  eye(c, 12.5, fy, 8, 10.5, mode, blink, look2);
-  if (animal) {
-    // A printed animal nose: small ink triangle with a bridge line.
-    c.beginPath();
-    c.moveTo(-3.4, fy + 10);
-    c.lineTo(3.4, fy + 10);
-    c.lineTo(0, fy + 14);
-    c.closePath();
-    c.fillStyle = INK;
-    c.fill();
-    mouth(c, 0, fy + 17, 5.2, mode);
-  } else {
-    mouth(c, 0, fy + 15, 6, mode);
-  }
+  const browTilt = browTiltFor(mode);
+  const eyeDY = (a.eyeY || 0) * 2.4;
+  brow(c, -12, fy - 13 + (mode === 'startled' ? -3 : 0), 8, mode === 'confused' ? browTilt - 1.6 : browTilt, 2.8);
+  brow(c, 12, fy - 13 + (mode === 'startled' ? -3 : 0), 8, mode === 'confused' ? browTilt + 1.6 : browTilt, 2.8);
+  eye(c, -12.5, fy, 8, 10.5, mode, blink, look2, eyeDY);
+  eye(c, 12.5, fy, 8, 10.5, mode, blink, look2, eyeDY);
+  mouth(c, 0, fy + 15, 6, mode);
 
   // Front arm scrubs: the whole arm sweeps with the eraser's motion.
   const scrub = tool * Math.sin((opts.time || 0) * 16) * 0.7;
-  paperArm(c, ER_HALF - 5, top + bh * 0.52, 1, 25, walk + 1.2 + scrub * 4, tool * 0.5 + cheer * 0.6);
+  paperArm(c, ER_HALF - 5, top + bh * 0.52, 1, 25, walk + 1.2 + scrub * 4 + (a.armSwing || 0) * 2.4, tool * 0.5 + cheer * 0.6 + (a.armLift || 0) * 0.6);
 
   // Rubber crumbs flick off while rubbing.
   if (tool > 0.15) {
@@ -894,6 +893,37 @@ export function drawEraser(c, look, a = {}, opts = {}) {
       // No gloss anywhere: one flat cream light across the crown instead.
       c.fillStyle = 'rgba(255,248,230,.22)';
       c.beginPath(); c.ellipse(0, top + bh * 0.2, ER_HALF * 0.72, bh * 0.16, 0, 0, TAU); c.fill();
+    }
+    if (mfx.felt) {
+      // A board eraser is a wooden block with a felt pad: the pad is what touches the page.
+      c.fillStyle = '#5B4A3C';
+      c.beginPath(); c.roundRect(-ER_HALF + 1, bottom - 7, ER_HALF * 2 - 2, 9, 3); c.fill();
+      c.fillStyle = 'rgba(246,240,226,.28)';
+      for (let k = 0; k < 9; k++) c.fillRect(-ER_HALF + 5 + k * 7, bottom - 5, 2, 4);
+      inkPen(c, 1.6); c.strokeStyle = 'rgba(29,22,25,.45)';
+      c.beginPath(); c.roundRect(-ER_HALF + 1, bottom - 7, ER_HALF * 2 - 2, 9, 3); c.stroke();
+    }
+    if (mfx.cloth) {
+      // Charcoal erasers come wrapped in cloth, stitched along the sides.
+      c.strokeStyle = 'rgba(246,240,226,.22)'; c.lineWidth = 1.4;
+      for (let k = 1; k <= 4; k++) {
+        const yy = top + (bh / 5) * k;
+        c.beginPath(); c.moveTo(-ER_HALF + 3, yy); c.lineTo(ER_HALF - 3, yy); c.stroke();
+      }
+      c.strokeStyle = 'rgba(246,240,226,.35)';
+      c.beginPath(); c.moveTo(-ER_HALF + 4, top + 2); c.lineTo(-ER_HALF + 4, bottom - 4); c.stroke();
+    }
+    if (mfx.notch) {
+      // The ink eraser has a chisel notch cut into one edge.
+      c.save();
+      c.fillStyle = PAPER;
+      c.beginPath(); c.moveTo(-ER_HALF - 1, top + bh * 0.32); c.lineTo(-ER_HALF + 9, top + bh * 0.4); c.lineTo(-ER_HALF - 1, top + bh * 0.52); c.closePath(); c.fill();
+      c.restore();
+    }
+    if (mfx.squeak) {
+      // Vinyl keeps a hard, dry edge: one bright scratch of highlight, no softness.
+      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(ER_HALF - 9, top + 4); c.lineTo(ER_HALF - 4, bottom - 8); c.stroke();
     }
     if (mfx.dust) {
       c.fillStyle = 'rgba(246,240,226,.8)';

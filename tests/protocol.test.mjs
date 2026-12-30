@@ -148,7 +148,9 @@ test("skin messages accept only listed layer options for the role", () => {
   // Barrel shape and ink colour are pencil layers; a heart is an eraser shape.
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, barrel: "octagon" } }).reason, "bad_part");
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, ink: "pearl" } }).reason, "bad_part");
-  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, shape: "heart" } }).ok, true);
+  // §16: no animal ears, no heart-shaped rubber, no costume parts. A heart is not an eraser.
+  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, shape: "heart" } }).reason, "bad_part");
+  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, shape: "ears" } }).reason, "bad_part");
   assert.equal(validatePhoneMessage({ type: "skin", role: "tv", look: pencil }).reason, "bad_role");
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil" }).reason, "bad_look");
   // Old-style messages (body / accessory) no longer pass.

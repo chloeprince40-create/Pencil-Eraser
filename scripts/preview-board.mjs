@@ -9,6 +9,7 @@ import { installDom, pumpFrames } from './dom-shim.mjs';
 
 const levelArg = Number(process.argv[2] || 1);
 const out = process.argv[3] || 'preview-board.png';
+const frames = Number(process.argv[4] || 40); // frames after start; more = a settled scene
 
 const { win, document } = installDom({ mode: 'tv', width: 1280, height: 720 });
 // Levels unlock in order, so give the shim a save where every level is already cleared: any level
@@ -26,7 +27,7 @@ if (!win.__pe || !win.__pe.start) {
   process.exit(1);
 }
 win.__pe.start(Math.max(0, levelArg - 1));
-pumpFrames(win, 40, (e, i) => errors.push([i, e]));
+pumpFrames(win, frames, (e, i) => errors.push([i, e]));
 
 const cv = document.getElementById('gameCanvas').__ctx.canvas;
 writeFileSync(out, cv.toBuffer('image/png'));

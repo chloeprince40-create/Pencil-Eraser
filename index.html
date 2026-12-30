@@ -207,7 +207,13 @@
   #lookTitle{font-size:22px;margin:0}
   #lookPreview{display:block;margin:0 auto;height:min(27vh,225px);width:auto;aspect-ratio:240/260;border:2px solid var(--ink);background:var(--paper);box-shadow:3px 3px 0 var(--ink)}
   #lookTabs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0;justify-content:center}
-  #lookOpts{margin:2px 0 6px;justify-content:center}
+  #lookOpts{margin:2px 0 6px}
+  /* Model cards: each variant is shown as the character it actually is (§19). */
+  .modelGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+  .modelCard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 3px 3px;border:2px solid var(--ink);border-radius:2px;background:var(--paper);color:var(--ink);box-shadow:2px 2px 0 var(--ink);cursor:pointer;font-family:var(--mono);font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;line-height:1.1;text-align:center;transition:transform .12s ease,box-shadow .12s ease}
+  .modelCard canvas{width:100%;height:auto;display:block;image-rendering:auto}
+  .modelCard.on{background:var(--paper-hi);box-shadow:inset 0 0 0 2px var(--vermilion),3px 3px 0 var(--ink);transform:translateY(-1px)}
+  .modelCard:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
   .lookChip{padding:5px 9px;border:2px solid var(--ink);border-radius:2px;background:var(--paper);color:var(--ink);cursor:pointer;font-family:var(--mono);font-size:11px;font-weight:700;text-transform:uppercase;box-shadow:2px 2px 0 var(--ink)}
   .lookChip[aria-pressed="true"]{background:var(--ink);color:var(--paper-hi)}
   .swatches,.chips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 8px}
@@ -215,6 +221,54 @@
   .swatch[aria-pressed="true"]{outline:3px solid var(--vermilion);outline-offset:2px}
 
   /* ---------- motion ---------- */
+  /* §24/§89: the client is a page being ruled. Nothing is a spinner. */
+  .loadPage{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:var(--paper);transition:opacity .45s ease}
+  .loadPage[hidden]{display:none !important}
+  .loadPage.gone{opacity:0;pointer-events:none}
+  .loadRule{position:relative;width:min(62vw,640px);height:4px;background:rgba(29,22,25,.12);border-radius:2px;overflow:hidden}
+  .loadRule i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ink),#5A5462);animation:loadDraw 1.5s cubic-bezier(.4,0,.3,1) infinite}
+  @keyframes loadDraw{0%{width:0;margin-left:0}55%{width:100%;margin-left:0}100%{width:0;margin-left:100%}}
+  .loadPencil{position:absolute;top:calc(50% - 10px);left:0;width:0;height:0;animation:loadNib 1.5s cubic-bezier(.4,0,.3,1) infinite}
+  .loadPencil::before{content:"";display:block;width:54px;height:14px;margin-left:-2px;background:linear-gradient(90deg,#C89A6B,#E3A83B 55%,#3A3540);border:2px solid var(--ink);border-radius:2px;box-shadow:2px 2px 0 rgba(29,22,25,.25);transform:rotate(-16deg)}
+  @keyframes loadNib{0%{transform:translate(6vw,0)}55%{transform:translate(calc(min(62vw,640px) - 26px),0)}100%{transform:translate(calc(min(62vw,640px) - 26px),0);opacity:0}}
+  .loadText{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;opacity:.7}
+  /* §91: a dropped room is a red correction struck across a torn slip, not a spinner. */
+  .offlineSlip{position:absolute;left:50%;top:12px;transform:translateX(-50%) rotate(-.6deg);display:flex;flex-direction:column;gap:2px;padding:8px 16px;border:2px solid var(--ink);background:var(--paper-hi);box-shadow:4px 4px 0 rgba(29,22,25,.35);font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;font-size:12px;z-index:40;animation:slipIn .3s cubic-bezier(.2,1.5,.4,1) both}
+  .offlineSlip[hidden]{display:none !important}
+  .offlineSlip b{font-size:13px}
+  .offlineSlip b::after{content:"";position:absolute;left:10px;right:10px;top:calc(50% - 2px);height:3px;background:var(--vermilion);transform:rotate(-1.4deg);opacity:.85}
+  @keyframes slipIn{from{opacity:0;transform:translate(-50%,-14px) rotate(-4deg)}to{opacity:1;transform:translate(-50%,0) rotate(-.6deg)}}
+  /* §54/§55: panels are sheets of paper placed on the desk, and buttons are stationery that gives. */
+  @keyframes paperIn{0%{opacity:0;transform:translateY(26px) rotate(-2.2deg) scale(.97)}62%{opacity:1;transform:translateY(-3px) rotate(.5deg) scale(1.006)}100%{opacity:1;transform:translateY(0) rotate(-.18deg) scale(1)}}
+  .panel{animation:paperIn .42s cubic-bezier(.22,1.2,.36,1) both}
+  .panel .btn,.panel .iconBtn{animation:tileIn .3s ease-out both}
+  .btn::after{content:"";position:absolute;left:14%;right:14%;bottom:6px;height:2px;background:currentColor;opacity:0;transform:scaleX(.2);transition:opacity .16s,transform .2s cubic-bezier(.2,1.3,.4,1)}
+  .btn:hover::after,.btn:focus-visible::after{opacity:.45;transform:scaleX(1)}
+  .btn{position:relative}
+  .uiPress{animation:uiPress .18s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes uiPress{0%{transform:translate(0,0)}45%{transform:translate(3px,3px)}100%{transform:translate(0,0)}}
+  /* §88: the manuscript shuts. The cover is the last thing the player sees. */
+  .coverPanel{max-width:min(760px,92vw);background:
+    repeating-linear-gradient(94deg,rgba(255,255,255,.03) 0 2px,rgba(0,0,0,.05) 2px 4px),
+    linear-gradient(160deg,#2C3A44,#1B262E 55%,#24313A);color:var(--paper-hi);border-color:#0F171C;box-shadow:10px 12px 0 rgba(0,0,0,.35),inset 0 0 0 3px rgba(227,168,59,.5),inset 0 0 60px rgba(0,0,0,.5);overflow:hidden;text-align:center}
+  .coverPanel::before,.coverPanel::after{display:none}
+  .coverInner{position:relative;padding:30px 26px 24px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .coverFold{position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,.12),transparent 30%,rgba(0,0,0,.35) 82%);animation:coverOpen .9s cubic-bezier(.3,.9,.3,1) both}
+  @keyframes coverOpen{from{opacity:0;transform:translateX(-14%) skewX(-6deg)}to{opacity:1;transform:none}}
+  .coverKicker{font-family:var(--mono);font-size:11px;letter-spacing:.4em;text-transform:uppercase;color:rgba(245,231,201,.7);animation:paperIn .5s .1s both}
+  .coverTitle{margin:2px 0 0;font-family:var(--display);font-size:clamp(32px,5.6vw,60px);letter-spacing:.06em;color:#F6E7C9;text-shadow:0 2px 0 #0C1116,0 0 18px rgba(227,168,59,.25);animation:stampIn .6s .16s cubic-bezier(.2,1.5,.35,1) both}
+  .coverTitle .amp{color:var(--pencil)}
+  @keyframes stampIn{0%{opacity:0;transform:scale(1.5) rotate(-2deg);filter:blur(2px)}70%{opacity:1;transform:scale(.98) rotate(.4deg);filter:none}100%{transform:none}}
+  .coverRule{width:56%;height:2px;background:linear-gradient(90deg,transparent,rgba(227,168,59,.85),transparent);animation:ruleDraw .7s .3s both}
+  @keyframes ruleDraw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .coverSub{font-family:var(--mono);font-size:13px;letter-spacing:.08em;color:rgba(245,231,201,.82);margin:0;animation:paperIn .5s .38s both}
+  .coverCast{display:flex;gap:18px;align-items:flex-end;justify-content:center;margin:4px 0}
+  .coverCast canvas{width:96px;height:auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}
+  .coverPanel .btn{animation:paperIn .45s .5s both;margin-top:2px}
+  .coverPanel .pillRow{margin-top:6px}
+  /* §56: settings toggles read as a switch on paper. */
+  .musicHint{animation:slipIn .3s ease-out both}
+
   @keyframes panelIn{from{transform:translateY(14px) scale(.96);opacity:0}to{transform:none;opacity:1}}
   @keyframes countPop{0%{transform:scale(.5);opacity:0}55%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
   @keyframes tileIn{from{transform:translateY(12px) scale(.86);opacity:0}to{opacity:1}}
@@ -279,9 +333,16 @@
     <main id="tvMain">
       <canvas id="gameCanvas" width="1280" height="720"></canvas>
       <div id="tvMusicHint" class="musicHint" hidden></div>
+      <div id="tvOffline" class="offlineSlip" hidden><b>THE PAGE WENT BLANK</b><span>Reconnecting to the studio…</span></div>
       <div id="tvOverlay"></div>
     </main>
     <canvas id="confetti"></canvas>
+  </div>
+
+  <div id="tvLoad" class="loadPage">
+    <div class="loadRule"><i></i></div>
+    <div class="loadPencil" aria-hidden="true"></div>
+    <p class="loadText">SHARPENING THE PENCIL</p>
   </div>
 
   <div id="phone" hidden>
@@ -309,7 +370,7 @@
         <h2 id="lookTitle" class="joinTitle">Customize</h2>
         <canvas id="lookPreview" width="240" height="260" aria-label="Your character"></canvas>
         <div id="lookTabs" class="chips"></div>
-        <div id="lookOpts" class="swatches"></div>
+        <div id="lookOpts" class="modelGrid"></div>
         <button id="lookDone" class="btn mint wide" type="button">Ready</button>
       </section>
 
