@@ -11,7 +11,7 @@ import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
-import { deskProps } from './decor.js';
+import { deskProps, levelTipKeys } from './decor.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
 
@@ -38,9 +38,16 @@ const I18N = {
     level: 'Level', time: 'Time', best: 'Best', stars: 'Stars',
     draw: 'Draw', erase: 'Erase', pause: 'Pause', resume: 'Resume',
     look: 'Look', lookColour: 'Colour', lookAccessory: 'Accessory', done: 'Done',
+    lookPageTitle: 'Customize', readyBtn: 'Ready', readyTag: 'Ready', choosing: 'Choosing…', waitingPlayer: 'Waiting…',
+    readyHint: 'Pick your look, then press Ready on your phone.', lookHintWait: 'Ready! Waiting for the other player…',
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.',
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
+    tipScissors: 'Scissors: touch them and the level starts again.', tipBand: 'Rubber band: stand on it to spring up.',
+    tipRuler: 'Ruler: a one-way ledge. Stand on it, or jump up through it from below.', tipClipGate: 'Paper clip: a gate that lifts when its button is pressed.',
+    tipBinderClip: 'Binder clip: it opens and shuts on a timer.', tipNote: 'Sticky note: it drops a moment after you stand on it.',
+    tipTape: 'Masking tape: a ledge you can stand on.', tipHole: 'Envelope: step into one to come out of its twin.',
+    tipButton: 'Ink pad: stand on it to open the gate it is linked to.', tipPaper: 'Paper card: the Eraser can rub it away.', tipGot: 'New',
     connect: 'Connected', join: 'Join', waitingTv: 'Waiting for TV...', enterCode: 'Enter the code shown on the TV.',
     tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
     emptyInk: 'Out of ink', emptyDust: 'Out of dust',
@@ -56,12 +63,19 @@ const I18N = {
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
     paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.',
     soundTitle: 'Son', soundMusic: 'Musique', soundSfx: 'Effets', soundUi: 'Interface', back: 'Retour',
+    tipScissors: 'Ciseaux : si vous les touchez, le niveau recommence.', tipBand: 'Élastique : posez-vous dessus pour rebondir.',
+    tipRuler: 'Règle : une marche à sens unique. Posez-vous dessus, ou sautez à travers par en dessous.', tipClipGate: 'Trombone : une porte qui se lève quand son bouton est pressé.',
+    tipBinderClip: 'Pince à dossier : elle s\'ouvre et se ferme à intervalles.', tipNote: 'Post-it : il tombe peu après que vous vous êtes posé dessus.',
+    tipTape: 'Scotch de masquage : une marche sur laquelle vous pouvez vous tenir.', tipHole: 'Enveloppe : entrez dans l\'une pour sortir de sa jumelle.',
+    tipButton: 'Tampon encreur : posez-vous dessus pour ouvrir la porte qui lui est liée.', tipPaper: 'Carte de papier : la Gomme peut l\'effacer.', tipGot: 'Nouveau',
     connect: 'Connecté', join: 'Rejoindre', waitingTv: 'En attente de la TV...', enterCode: 'Entre le code affiché sur la TV.',
     tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
     charPencil: 'Crayon', charEraser: 'Gomme', ink: 'Encre', dust: 'Poussière',
     padHint: 'Glisse sur la feuille', locked: 'Verrouillé',
     look: 'Apparence', lookColour: 'Couleur', lookAccessory: 'Accessoire', done: 'OK',
+    lookPageTitle: 'Personnaliser', readyBtn: 'Prêt', readyTag: 'Prêt', choosing: 'Choisit…', waitingPlayer: 'En attente…',
+    readyHint: 'Choisis ton look, puis appuie sur Prêt sur ton téléphone.', lookHintWait: 'Prêt ! En attente de l’autre joueur…',
   },
 };
 function T(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
@@ -130,6 +144,8 @@ function armAudio() {
 let ws = null, roomCode = '', slot = null;
 let peerCount = 0, started = false;
 const peerSlots = new Set();
+// Phones that have pressed Ready on their customize page. The level starts when both have.
+const readySlots = new Set();
 // The TV keeps its room code and token for the life of the tab, so a reload rejoins the same room.
 const tvToken = sessionStorage.getItem('pe_tvtoken') || (() => { const t = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); sessionStorage.setItem('pe_tvtoken', t); return t; })();
 const PROTOCOL_VERSION = 2;
@@ -171,12 +187,19 @@ function bindLangButtons() {
   if (enb) enb.onclick = () => { lang = 'en'; saveLang(); broadcastLang(); showRoomCode(); };
   if (frb) frb.onclick = () => { lang = 'fr'; saveLang(); broadcastLang(); showRoomCode(); };
 }
+// One character on the room screen: its look as the TV shows it, and whether its phone is ready.
+function castCard(kind, slot) {
+  const joined = peerSlots.has(slot), ready = readySlots.has(slot);
+  const label = !joined ? T('waitingPlayer') : ready ? `${T('readyTag')} ✓` : T('choosing');
+  return `<div class="castCard"><canvas class="castCv" data-kind="${kind}" width="180" height="210"></canvas><div class="castName">${kind === 'pencil' ? T('charPencil') : T('charEraser')}</div><span class="pill ${ready ? 'ok' : 'wait'}">${label}</span></div>`;
+}
+function drawRoomCast() {
+  document.querySelectorAll('.castCv').forEach((cv) => drawCharacterPreview(cv, cv.dataset.kind, SKIN[cv.dataset.kind]));
+}
 function showRoomCode() {
   const tiles = roomCode.split('').map((ch, i) => `<span class="codeTile" style="--i:${i}">${ch}</span>`).join('');
   setOverlay(`
     <div class="panel roomPanel">
-      <span class="mascot pencilM" aria-hidden="true"></span>
-      <span class="mascot eraserM" aria-hidden="true"></span>
       <div class="logo">Pencil <span class="amp">&amp;</span> Eraser</div>
       <div class="langRow">
         <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
@@ -185,13 +208,11 @@ function showRoomCode() {
       <div class="kicker">${T('roomCode')}</div>
       <div class="codeTiles">${tiles}</div>
       <p class="sub">${T('joinHint')}</p>
-      <div class="pillRow">
-        <span class="pill ${peerCount >= 1 ? 'ok' : 'wait'}">${T('manette1')} ${peerCount >= 1 ? '✓' : '…'}</span>
-        <span class="pill ${peerCount >= 2 ? 'ok' : 'wait'}">${T('manette2')} ${peerCount >= 2 ? '✓' : '…'}</span>
-      </div>
-      <p class="small">${T('startWhen')}</p>
+      <div class="castRow">${castCard('pencil', 0)}${castCard('eraser', 1)}</div>
+      <p class="small">${T('readyHint')}</p>
       <div class="pillRow"><button class="btn ghost" id="roomSelectBtn" type="button">${T('select')}</button><button class="btn ghost" id="roomSoundBtn" type="button">${T('soundTitle')}</button></div>
     </div>`, 'room');
+  drawRoomCast();
   const rsb = $('roomSelectBtn'); if (rsb) rsb.onclick = () => showLevelSelect();
   const rsn = $('roomSoundBtn'); if (rsn) rsn.onclick = () => showSound('room');
   audio.setTrack('menu');
@@ -207,6 +228,7 @@ function showCountdown(n) {
     </div>`, 'countdown');
 }
 function showClear() {
+  hideTips();
   const L = LEVELS[currentLevel];
   const t = gameState.time;
   const st = starsFor(L, t);
@@ -266,6 +288,7 @@ function drawThumb(cv, L) {
 }
 
 function showLevelSelect() {
+  hideTips();
   audio.setTrack('menu');
   levelSelect = true;
   clearScreen = false;
@@ -368,7 +391,7 @@ function onMessage(msg, code) {
   // ----- TV side -----
   if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(); }
   if (msg.type === 'peer_drop') {
-    peerSlots.delete(msg.slot); peerCount = peerSlots.size;
+    peerSlots.delete(msg.slot); readySlots.delete(msg.slot); peerCount = peerSlots.size;
     pausedByDrop = true;
     if (overlayKind !== 'clear' && overlayKind !== 'select' && overlayKind !== 'sound') showPaused();
   }
@@ -384,7 +407,7 @@ function onPeerJoin() {
   maybeStartGame();
 }
 function maybeStartGame() {
-  if (mode !== 'tv' || started || peerCount < 2) return;
+  if (mode !== 'tv' || started || peerCount < 2 || readySlots.size < 2) return;
   started = true;
   syncHooks();
   audio.startMusic(currentTrack());
@@ -433,7 +456,7 @@ function onPhoneSideMessage(msg) {
     case 'level': applyLevelInfo(msg); break;
     case 'paused': phoneInputState.pause = !!msg.user; syncPauseButton(); showPhoneMsg(msg.paused ? T('paused') : ''); break;
     // The TV may have reloaded and lost the looks: send this phone's look again.
-    case 'tv_ready': showPhoneMsg(''); sendLook(); break;
+    case 'tv_ready': showPhoneMsg(''); sendLook(); if (phoneReady) sendReady(); break;
     case 'waiting_tv': showPhoneMsg(T('noTv')); break;
     case 'tv_gone': showPhoneMsg(T('tvGone')); break;
     case 'error': ws.onclose = null; showPhoneMsg(msg.code === 'room_full' ? T('roomFull') : T('invalidCode') + ' : ' + msg.code); break;
@@ -467,6 +490,7 @@ function handlePhoneMsg(msg, fromSlot) {
   if (!msg) return;
   const s = (typeof msg.slot === 'number') ? msg.slot : fromSlot;
   if (msg.type === 'skin') { applySkin(s, msg); return; }
+  if (msg.type === 'ready') { readySlots.add(s); if (!started) showRoomCode(); maybeStartGame(); return; }
   if (msg.type === 'input') {
     lastPhoneInput[s] = msg;
     lastPhoneInputTime[s] = Date.now();
@@ -499,6 +523,39 @@ function levelIsValid(L) {
   return levelChecks.get(L.id);
 }
 
+/* Tutorial cards: the first time a level brings in an element, a short card says what it does.
+   Seen kinds are kept on this device. The card does not pause the level. */
+const TIP_SEEN_KEY = 'pe_tips_seen';
+let tipQueue = [], tipTimer = 0;
+function showNextTip() {
+  const card = $('tipCard');
+  if (!card) return;
+  const key = tipQueue.shift();
+  if (!key) { card.hidden = true; return; }
+  setText($('tipText'), T(key));
+  setText($('tipTag'), T('tipGot'));
+  card.hidden = false;
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(showNextTip, 4200);
+}
+function showNewTips(L) {
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(TIP_SEEN_KEY) || '[]'); } catch (e) { seen = []; }
+  const fresh = levelTipKeys(L).filter((k) => !seen.includes(k));
+  if (!fresh.length) return;
+  try { localStorage.setItem(TIP_SEEN_KEY, JSON.stringify([...seen, ...fresh])); } catch (e) { /* storage off: the card may show again */ }
+  tipQueue.push(...fresh);
+  if ($('tipCard').hidden) showNextTip();
+}
+// While a tip card is up the level holds still: the simulation and the clock stop. The pause card is not shown and phones get no pause message.
+function tipHoldsLevel() {
+  const card = $('tipCard');
+  return !!card && !card.hidden && !!gameState && !clearScreen && !levelSelect;
+}
+function hideTips() {
+  tipQueue = []; clearTimeout(tipTimer);
+  const card = $('tipCard'); if (card) card.hidden = true;
+}
 function startLevel(i) {
   // Locked levels never start, whether the TV asks (level select) or a phone sends `select`.
   if (!LEVELS[i] || !progress.isUnlocked(LEVELS[i].id)) return;
@@ -510,6 +567,8 @@ function startLevel(i) {
   audio.setTrack(trackForLevel(i));
   appliedStrokeIds.clear();
   gameState = initState(LEVELS[i]);
+  hideTips();
+  showNewTips(LEVELS[i]);
   levelStart = performance.now();
   clearScreen = false;
   levelSelect = false;
@@ -730,94 +789,104 @@ function archPath(c, cx, top, base, w) {
   c.lineTo(cx + r, base); c.closePath();
 }
 // Bounce pad: a coral cushion with a coiled spring on top.
+// Rubber band stretched between two pins: it springs you up.
 function paintBounce(c, px, py, t) {
-  const r = Math.max(4, t * 0.12);
-  c.fillStyle = '#D9644C'; c.beginPath(); c.roundRect(px + t * 0.05, py + t * 0.5, t * 0.9, t * 0.46, r); c.fill();
-  c.fillStyle = '#FF9B82'; c.beginPath(); c.roundRect(px + t * 0.1, py + t * 0.5, t * 0.8, t * 0.12, [r, r, 0, 0]); c.fill();
-  c.strokeStyle = '#7A2F22'; c.lineWidth = Math.max(1.5, t * 0.04); c.lineCap = 'round';
-  for (let k = 0; k < 3; k++) {
-    const yy = py + t * (0.14 + k * 0.12);
-    c.beginPath(); c.moveTo(px + t * 0.22, yy); c.quadraticCurveTo(px + t * 0.5, yy - t * 0.05, px + t * 0.78, yy); c.stroke();
-  }
+  c.save();
+  const y0 = py + t * 0.72;
+  c.fillStyle = '#6B7280';
+  for (const x of [0.12, 0.88]) { c.beginPath(); c.arc(px + t * x, y0, t * 0.06, 0, TAU); c.fill(); }
+  c.lineCap = 'round';
+  c.strokeStyle = '#D9644C'; c.lineWidth = Math.max(3, t * 0.12);
+  c.beginPath(); c.moveTo(px + t * 0.12, y0); c.quadraticCurveTo(px + t * 0.5, py + t * 0.25, px + t * 0.88, y0); c.stroke();
+  c.strokeStyle = '#FF9B82'; c.lineWidth = Math.max(1.5, t * 0.035);
+  c.beginPath(); c.moveTo(px + t * 0.2, y0 - t * 0.02); c.quadraticCurveTo(px + t * 0.5, py + t * 0.3, px + t * 0.8, y0 - t * 0.02); c.stroke();
+  c.restore();
 }
 // One-way ledge: a thin wooden plank that you can stand on or rise through.
+// One-way ledge: a wooden ruler laid flat. You can stand on it or rise through it from below.
 function paintLedge1(c, px, py, t) {
   const r = Math.max(2, t * 0.05);
-  c.fillStyle = '#C9A36B'; c.beginPath(); c.roundRect(px + t * 0.02, py + t * 0.02, t * 0.96, t * 0.16, r); c.fill();
-  c.fillStyle = '#E9CD9C'; c.fillRect(px + t * 0.08, py + t * 0.05, t * 0.84, t * 0.04);
-  c.strokeStyle = 'rgba(122,88,44,.55)'; c.lineWidth = 1.2; c.setLineDash([t * 0.08, t * 0.06]);
-  c.beginPath(); c.moveTo(px + t * 0.04, py + t * 0.22); c.lineTo(px + t * 0.96, py + t * 0.22); c.stroke(); c.setLineDash([]);
-}
-// Portal: a swirling ring. 'n' is violet, 'm' is mint, both spin slowly.
-function drawPortal(c, px, py, t, code, now) {
-  const cx = px + t * 0.5, cy = py + t * 0.5, rx = t * 0.36, ry = t * 0.44;
-  const col = code === 'n' ? '#9B7BFF' : '#5EE2D0';
-  const glow = c.createRadialGradient(cx, cy, rx * 0.2, cx, cy, t * 0.7);
-  glow.addColorStop(0, col + 'AA'); glow.addColorStop(1, col + '00');
-  c.fillStyle = glow; c.beginPath(); c.arc(cx, cy, t * 0.7, 0, TAU); c.fill();
-  c.fillStyle = '#2A2140'; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, TAU); c.fill();
-  c.strokeStyle = col; c.lineWidth = Math.max(2, t * 0.07);
-  const spin = (now || 0) * (code === 'n' ? 2.4 : -2.4);
-  for (let k = 0; k < 2; k++) {
-    c.beginPath(); c.ellipse(cx, cy, rx * (0.6 + k * 0.25), ry * (0.6 + k * 0.25), spin + k * 1.6, 0.2, Math.PI * 1.6); c.stroke();
+  c.fillStyle = '#E9CD9C'; c.beginPath(); c.roundRect(px + t * 0.02, py + t * 0.04, t * 0.96, t * 0.2, r); c.fill();
+  c.strokeStyle = 'rgba(122,88,44,.6)'; c.lineWidth = Math.max(1, t * 0.012);
+  for (let k = 1; k < 10; k++) {
+    const x = px + t * (0.02 + k * 0.096);
+    c.beginPath(); c.moveTo(x, py + t * 0.04); c.lineTo(x, py + t * (k % 5 ? 0.11 : 0.15)); c.stroke();
   }
 }
+// Portal: an envelope that sends you to its twin. 'n' is violet, 'm' is mint. A dashed ring turns around it.
+function drawPortal(c, px, py, t, code, now) {
+  const cx = px + t * 0.5, cy = py + t * 0.5, w = t * 0.76, h = t * 0.56;
+  const x0 = cx - w / 2, y0 = cy - h / 2;
+  const col = code === 'n' ? '#9B7BFF' : '#5EE2D0';
+  const paper = code === 'n' ? '#EEE8FF' : '#E6FBF7';
+  const spin = (now || 0) * (code === 'n' ? 2.4 : -2.4);
+  const glow = c.createRadialGradient(cx, cy, t * 0.2, cx, cy, t * 0.7);
+  glow.addColorStop(0, col + 'AA'); glow.addColorStop(1, col + '00');
+  c.fillStyle = glow; c.beginPath(); c.arc(cx, cy, t * 0.7, 0, TAU); c.fill();
+  c.save();
+  c.translate(cx, cy); c.rotate(spin);
+  c.strokeStyle = col; c.lineWidth = Math.max(2, t * 0.05); c.setLineDash([t * 0.1, t * 0.08]);
+  c.beginPath(); c.arc(0, 0, t * 0.47, 0, TAU); c.stroke();
+  c.restore();
+  c.save();
+  c.shadowColor = 'rgba(46,22,8,.3)'; c.shadowBlur = t * 0.08; c.shadowOffsetY = t * 0.04;
+  c.fillStyle = paper; c.beginPath(); c.roundRect(x0, y0, w, h, t * 0.05); c.fill();
+  c.restore();
+  c.strokeStyle = '#3A2A3F'; c.lineWidth = Math.max(1.2, t * 0.02);
+  c.beginPath(); c.roundRect(x0, y0, w, h, t * 0.05); c.stroke();
+  // Flap.
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(cx, cy + h * 0.1); c.lineTo(x0 + w, y0); c.closePath();
+  c.fillStyle = col; c.fill(); c.stroke();
+  // Stamp in the corner.
+  c.fillStyle = '#FFF7E3'; c.fillRect(x0 + w * 0.72, y0 + h * 0.6, w * 0.18, h * 0.26);
+  c.strokeRect(x0 + w * 0.72, y0 + h * 0.6, w * 0.18, h * 0.26);
+}
 // Timed gate: barred while shut, a faint dashed frame while open.
+// Timed gate: a binder clip while shut (its wire handles hold the sheet), a dashed frame while open.
 function drawTimedGate(c, px, py, t, shut) {
   if (shut) {
-    c.fillStyle = '#5C4B7A'; c.beginPath(); c.roundRect(px + t * 0.08, py + t * 0.12, t * 0.84, t * 0.76, t * 0.1); c.fill();
-    c.strokeStyle = '#B7A6E0'; c.lineWidth = Math.max(2, t * 0.05);
-    for (let k = 1; k < 4; k++) { const xx = px + t * (0.08 + k * 0.21); c.beginPath(); c.moveTo(xx, py + t * 0.16); c.lineTo(xx, py + t * 0.84); c.stroke(); }
+    c.save();
+    c.fillStyle = '#3A3F4B'; c.beginPath(); c.roundRect(px + t * 0.12, py + t * 0.3, t * 0.76, t * 0.6, t * 0.1); c.fill();
+    c.strokeStyle = '#A9B2BD'; c.lineWidth = Math.max(2, t * 0.05); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(px + t * 0.28, py + t * 0.32); c.lineTo(px + t * 0.28, py + t * 0.08); c.lineTo(px + t * 0.72, py + t * 0.08); c.lineTo(px + t * 0.72, py + t * 0.32); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(px + t * 0.2, py + t * 0.4, t * 0.6, t * 0.07);
+    c.restore();
   } else {
     c.setLineDash([t * 0.1, t * 0.08]); c.strokeStyle = 'rgba(92,75,122,.7)'; c.lineWidth = 2;
     c.strokeRect(px + t * 0.1, py + t * 0.14, t * 0.8, t * 0.72); c.setLineDash([]);
   }
 }
+// Wall: a kraft cardboard box with a strip of tape across it. A walkable top shows the box's lid edge.
 function paintWall(c, G, x, y, px, py, t) {
   const H = G.length, W = G[0].length;
-  const isBorder = x === 0 || x === W - 1 || y === 0 || y === H - 1;
-  const aboveWalk = y > 0 && ['.', 't', 'n', 'm'].includes(G[y - 1][x]);
-  const ledge = !isBorder && aboveWalk;
   const leftAir = x > 0 && !isSolid(G[y][x - 1]);
   const rightAir = x < W - 1 && !isSolid(G[y][x + 1]);
   const topAir = y > 0 && !isSolid(G[y - 1][x]);
   const botAir = y < H - 1 && !isSolid(G[y + 1][x]);
-  const r = Math.max(4, t * 0.16);
+  const r = Math.max(4, t * 0.12);
   const tl = leftAir && topAir ? r : 0, tr = rightAir && topAir ? r : 0;
   const br = rightAir && botAir ? r : 0, bl = leftAir && botAir ? r : 0;
-  if (ledge) {
-    // Golden wooden shelf with a shine and a darker front lip.
-    c.save();
-    c.fillStyle = '#B86F34';
-    c.beginPath(); c.roundRect(px + 1, py + t * 0.8, t - 2, t * 0.2, [0, 0, br, bl]); c.fill();
-    const g2 = c.createLinearGradient(0, py, 0, py + t);
-    g2.addColorStop(0, '#FFE8A8'); g2.addColorStop(0.5, '#FFC24B'); g2.addColorStop(1, '#E8921F');
-    c.fillStyle = g2; c.beginPath(); c.roundRect(px, py, t, t * 0.82, [tl, tr, 0, 0]); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.roundRect(px + t * 0.1, py + t * 0.07, t * 0.8, t * 0.1, t * 0.05); c.fill();
-    c.restore();
-  } else {
-    // Teal clay block: soft shadow, gradient body, mint top, brick seams.
-    c.save();
-    c.shadowColor = 'rgba(46,23,9,.32)'; c.shadowBlur = t * 0.12; c.shadowOffsetX = t * 0.05; c.shadowOffsetY = t * 0.07;
-    c.fillStyle = '#2F7F86'; c.beginPath(); c.roundRect(px, py, t, t, [tl, tr, br, bl]); c.fill();
-    c.restore();
-    const g2 = c.createLinearGradient(0, py, 0, py + t);
-    g2.addColorStop(0, '#48A3A6'); g2.addColorStop(1, '#2F7F86');
-    c.fillStyle = g2; c.beginPath(); c.roundRect(px, py, t, t, [tl, tr, br, bl]); c.fill();
-    c.save();
-    c.beginPath(); c.roundRect(px, py, t, t, [tl, tr, br, bl]); c.clip();
-    const seam = Math.max(8, t * 0.5);
-    for (let ly = py + seam; ly < py + t - 2; ly += seam) {
-      c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(px, ly, t, 2);
-      c.fillStyle = 'rgba(7,31,38,.2)'; c.fillRect(px, ly + 2, t, 2.5);
-    }
-    if (topAir) {
-      c.fillStyle = '#8ED9CD'; c.fillRect(px, py, t, t * 0.2);
-      c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(px, py, t, t * 0.05);
-    }
-    c.fillStyle = '#1D5A60'; c.fillRect(px, py + t * 0.94, t, t * 0.06);
-    c.restore();
+  const shape = () => { c.beginPath(); c.roundRect(px, py, t, t, [tl, tr, br, bl]); };
+  c.save();
+  c.shadowColor = 'rgba(46,23,9,.3)'; c.shadowBlur = t * 0.1; c.shadowOffsetX = t * 0.04; c.shadowOffsetY = t * 0.06;
+  c.fillStyle = '#B07A42'; shape(); c.fill();
+  c.restore();
+  const g = c.createLinearGradient(0, py, 0, py + t);
+  g.addColorStop(0, '#E4BA7C'); g.addColorStop(1, '#B98347');
+  c.fillStyle = g; shape(); c.fill();
+  c.save(); shape(); c.clip();
+  if (topAir) {
+    c.fillStyle = '#F3DBA9'; c.fillRect(px, py, t, t * 0.16);
+    c.fillStyle = 'rgba(122,80,36,.4)'; c.fillRect(px, py + t * 0.16, t, Math.max(1, t * 0.02));
   }
+  // Tape across the middle of each box.
+  c.fillStyle = 'rgba(255,247,222,.85)'; c.fillRect(px, py + t * 0.42, t, t * 0.16);
+  c.fillStyle = 'rgba(122,80,36,.28)';
+  c.fillRect(px, py + t * 0.42, t, Math.max(1, t * 0.02)); c.fillRect(px, py + t * 0.56, t, Math.max(1, t * 0.02));
+  c.fillStyle = 'rgba(70,40,12,.2)'; c.fillRect(px, py + t * 0.9, t, t * 0.1);
+  c.restore();
+  c.strokeStyle = 'rgba(92,54,20,.5)'; c.lineWidth = Math.max(1, t * 0.02);
+  c.beginPath(); c.roundRect(px + 0.5, py + 0.5, t - 1, t - 1, [tl, tr, br, bl]); c.stroke();
 }
 function paintInkTile(c, px, py, t) {
   // A blank sketched square: cream card with a dashed pencil outline.
@@ -829,73 +898,81 @@ function paintInkTile(c, px, py, t) {
   c.stroke();
   c.restore();
 }
+// Scissors standing open: three pairs of blades, points up, a pivot screw in the middle and finger loops at the base.
 function paintSpikes(c, px, py, t) {
   c.save();
+  c.lineJoin = 'round';
+  const ink = '#3A2A3F', lw = Math.max(1.2, t * 0.02);
   for (let k = 0; k < 3; k++) {
-    const cx = px + (k + 0.5) * t / 3;
-    c.beginPath();
-    c.moveTo(cx - t * 0.15, py + t); c.lineTo(cx, py + t * 0.38); c.lineTo(cx + t * 0.15, py + t);
-    c.closePath();
-    const g = c.createLinearGradient(0, py + t * 0.38, 0, py + t);
-    g.addColorStop(0, '#FFB3A3'); g.addColorStop(1, '#FF8F7A');
-    c.fillStyle = g; c.fill();
-    c.lineWidth = Math.max(1.5, t * 0.022); c.strokeStyle = '#3A2A3F'; c.lineJoin = 'round'; c.stroke();
+    const cx = px + (k + 0.5) * t / 3, pivot = py + t * 0.6;
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(cx + side * t * 0.03, pivot + t * 0.04);
+      c.lineTo(cx + side * t * 0.1, py + t * 0.06);
+      c.lineTo(cx - side * t * 0.01, pivot - t * 0.04);
+      c.closePath();
+      c.fillStyle = side < 0 ? '#E6EDF5' : '#B9C7D6';
+      c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+    }
+    // Finger loops: a shaft from the pivot to each orange ring.
+    for (const side of [-1, 1]) {
+      c.beginPath(); c.moveTo(cx, pivot); c.lineTo(cx + side * t * 0.07, py + t * 0.8);
+      c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+      c.beginPath(); c.ellipse(cx + side * t * 0.07, py + t * 0.86, t * 0.06, t * 0.08, side * 0.35, 0, TAU);
+      c.strokeStyle = ink; c.lineWidth = Math.max(2, t * 0.05); c.stroke();
+      c.strokeStyle = '#FF9E3D'; c.lineWidth = Math.max(1.2, t * 0.025); c.stroke();
+    }
+    c.beginPath(); c.arc(cx, pivot, t * 0.035, 0, TAU);
+    c.fillStyle = '#7D8794'; c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
   }
-  // A grumpy little face on the middle spike.
-  const fx = px + t / 2, fy = py + t * 0.82;
-  c.fillStyle = '#3A2A3F';
-  c.beginPath(); c.arc(fx - t * 0.05, fy, t * 0.025, 0, TAU); c.fill();
-  c.beginPath(); c.arc(fx + t * 0.05, fy, t * 0.025, 0, TAU); c.fill();
   c.restore();
 }
+// Exit: a manila folder standing up, with a tab, a label and a pennant on a pole.
 function drawDoor(c, cx, top, t, cs) {
-  // Arched door sitting in its cell, with a pennant flag on a pole.
   const base = top + t, ow = t * 0.8, ot = top - t * 0.1;
+  const x0 = cx - ow / 2, bodyTop = ot + t * 0.14;
   c.save();
   c.fillStyle = 'rgba(58,42,63,.22)';
   c.beginPath(); c.ellipse(cx + t * 0.06, base + t * 0.02, ow * 0.6, t * 0.06, 0, 0, TAU); c.fill();
   c.restore();
   c.save();
   c.shadowColor = 'rgba(46,22,8,.35)'; c.shadowBlur = t * 0.1; c.shadowOffsetY = t * 0.06;
-  archPath(c, cx, ot, base, ow);
-  const g = c.createLinearGradient(cx - ow / 2, ot, cx + ow / 2, base);
+  c.fillStyle = cs.main; c.beginPath(); c.roundRect(x0, ot, ow * 0.42, t * 0.2, [t * 0.06, t * 0.06, 0, 0]); c.fill();
+  c.beginPath(); c.roundRect(x0, bodyTop, ow, base - bodyTop, [0, t * 0.05, t * 0.05, t * 0.05]);
+  const g = c.createLinearGradient(x0, bodyTop, x0 + ow, base);
   g.addColorStop(0, cs.frame); g.addColorStop(1, cs.frameDark);
   c.fillStyle = g; c.fill();
   c.restore();
-  archPath(c, cx, ot + t * 0.05, base - t * 0.02, ow - t * 0.1);
-  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = Math.max(1.5, t * 0.02); c.stroke();
-  const lw = ow * 0.66, lt = ot + t * 0.14;
-  archPath(c, cx, lt, base - t * 0.06, lw);
-  c.fillStyle = '#4D2F3A'; c.fill();
-  archPath(c, cx, lt + t * 0.05, base - t * 0.1, lw - t * 0.08);
-  const g2 = c.createLinearGradient(cx - lw / 2, lt, cx + lw / 2, base);
-  g2.addColorStop(0, cs.light); g2.addColorStop(0.4, cs.main); g2.addColorStop(1, cs.dark);
-  c.fillStyle = g2; c.fill();
-  c.save(); archPath(c, cx, lt + t * 0.05, base - t * 0.1, lw - t * 0.08); c.clip();
-  c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(cx - lw / 2, lt, lw * 0.18, base - lt);
-  c.restore();
-  c.beginPath(); c.arc(cx + lw * 0.28, base - t * 0.36, t * 0.05, 0, TAU);
-  c.fillStyle = '#FFF0B8'; c.fill(); c.strokeStyle = '#3A2A3F'; c.lineWidth = Math.max(1.2, t * 0.016); c.stroke();
-  // Flag.
-  const px = cx - t * 0.02, pyTop = ot - t * 0.46;
-  c.beginPath(); c.moveTo(px, ot + t * 0.02); c.lineTo(px, pyTop);
+  c.strokeStyle = 'rgba(58,42,63,.35)'; c.lineWidth = Math.max(1.2, t * 0.016);
+  c.beginPath(); c.roundRect(x0, bodyTop, ow, base - bodyTop, [0, t * 0.05, t * 0.05, t * 0.05]); c.stroke();
+  // Paper label with two lines.
+  c.fillStyle = '#FFFDF5';
+  c.beginPath(); c.roundRect(x0 + ow * 0.14, bodyTop + t * 0.14, ow * 0.72, t * 0.26, t * 0.03); c.fill();
+  c.strokeStyle = 'rgba(58,42,63,.3)'; c.lineWidth = Math.max(1, t * 0.012);
+  for (let k = 0; k < 2; k++) {
+    const ly = bodyTop + t * (0.22 + k * 0.09);
+    c.beginPath(); c.moveTo(x0 + ow * 0.22, ly); c.lineTo(x0 + ow * 0.78, ly); c.stroke();
+  }
+  // Pennant on a pole, rising from the tab.
+  const pxp = x0 + ow * 0.2, pyTop = ot - t * 0.46;
+  c.beginPath(); c.moveTo(pxp, ot + t * 0.02); c.lineTo(pxp, pyTop);
   c.lineWidth = Math.max(2, t * 0.035); c.strokeStyle = '#3A2A3F'; c.lineCap = 'round'; c.stroke();
-  c.beginPath(); c.moveTo(px, pyTop); c.quadraticCurveTo(px + t * 0.22, pyTop - t * 0.06, px + t * 0.32, pyTop + t * 0.06);
-  c.quadraticCurveTo(px + t * 0.18, pyTop + t * 0.12, px, pyTop + t * 0.2); c.closePath();
+  c.beginPath(); c.moveTo(pxp, pyTop); c.quadraticCurveTo(pxp + t * 0.22, pyTop - t * 0.06, pxp + t * 0.32, pyTop + t * 0.06);
+  c.quadraticCurveTo(pxp + t * 0.18, pyTop + t * 0.12, pxp, pyTop + t * 0.2); c.closePath();
   c.fillStyle = cs.flag; c.fill(); c.strokeStyle = 'rgba(58,42,63,.5)'; c.lineWidth = 1.5; c.stroke();
 }
 
 /* ---------- dynamic tiles: plates, gates, falling paper, shadows ---------- */
+// Ledge: a strip of masking tape with torn ends. You can stand on it.
 function drawLedge(c, px, py, t) {
   c.save();
-  c.fillStyle = '#B86F34';
-  c.beginPath(); c.roundRect(px + 1, py + t * 0.8, t - 2, t * 0.2, [0, 0, t * 0.14, t * 0.14]); c.fill();
-  const g = c.createLinearGradient(0, py, 0, py + t);
-  g.addColorStop(0, '#FFE8A8'); g.addColorStop(0.5, '#FFC24B'); g.addColorStop(1, '#E8921F');
-  c.fillStyle = g; c.beginPath(); c.roundRect(px, py, t, t * 0.82, [t * 0.14, t * 0.14, 0, 0]); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.roundRect(px + t * 0.1, py + t * 0.07, t * 0.8, t * 0.1, t * 0.05); c.fill();
+  c.fillStyle = 'rgba(242,228,190,.94)';
+  c.beginPath(); c.moveTo(px, py + t * 0.1); c.lineTo(px + t, py + t * 0.06); c.lineTo(px + t - 1, py + t * 0.34); c.lineTo(px + 1, py + t * 0.38); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(122,88,44,.35)'; c.lineWidth = 1; c.stroke();
   c.restore();
 }
+// Pressure plate: an ink stamp pad in a metal tin. Standing on it squashes the pad.
+// Gold ink for the Pencil's plates, blue ink for the Eraser's.
 function drawPlate(c, px, py, t, owner, v) {
   const cx = px + t / 2;
   const ry = t * 0.12 * (1 - v * 0.45);
@@ -903,44 +980,42 @@ function drawPlate(c, px, py, t, owner, v) {
   const main = owner === 'pencil' ? '#FFD86B' : '#A8DDFF';
   const dark = owner === 'pencil' ? '#D9781D' : '#3C92D9';
   c.save();
-  c.fillStyle = dark; c.beginPath(); c.ellipse(cx, cy + ry * 0.55, t * 0.34, ry, 0, 0, TAU); c.fill();
-  c.fillStyle = main; c.beginPath(); c.ellipse(cx, cy, t * 0.34, ry, 0, 0, TAU); c.fill();
+  c.fillStyle = '#7D8794'; c.beginPath(); c.ellipse(cx, cy + ry * 0.55, t * 0.36, ry, 0, 0, TAU); c.fill();
+  c.fillStyle = '#C9D0D8'; c.beginPath(); c.ellipse(cx, cy, t * 0.36, ry * 1.12, 0, 0, TAU); c.fill();
   c.strokeStyle = '#3A2A3F'; c.lineWidth = Math.max(1.5, t * 0.02); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(cx - t * 0.1, cy - ry * 0.3, t * 0.1, ry * 0.3, 0, 0, TAU); c.fill();
+  c.fillStyle = main; c.beginPath(); c.ellipse(cx, cy, t * 0.3, ry * 0.8, 0, 0, TAU); c.fill();
+  c.fillStyle = dark; c.beginPath(); c.arc(cx - t * 0.1, cy + ry * 0.1, t * 0.02, 0, TAU); c.arc(cx + t * 0.06, cy - ry * 0.1, t * 0.02, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(cx - t * 0.12, cy - ry * 0.3, t * 0.08, ry * 0.25, 0, 0, TAU); c.fill();
   c.restore();
 }
+// Gate: a paper clip standing up. It lifts out of the way when its plate is pressed.
 function drawGate(c, px, py, t, v) {
-  const cx = px + t / 2, w = t * 0.62;
-  const top = py + t * 0.06, base = py + t;
-  const lift = v * t * 0.9;
+  const cx = px + t / 2, w = t * 0.3;
+  const top = py + t * 0.06 - v * t * 0.9, base = py + t - v * t * 0.9;
   c.save();
   c.globalAlpha = 1 - v * 0.7;
   c.shadowColor = 'rgba(46,22,8,.3)'; c.shadowBlur = t * 0.08; c.shadowOffsetY = t * 0.04;
-  archPath(c, cx, top - lift, base - lift, w);
-  const g = c.createLinearGradient(cx - w / 2, top, cx + w / 2, base);
-  g.addColorStop(0, '#FFE8A8'); g.addColorStop(1, '#C88A3F');
-  c.fillStyle = g; c.fill();
+  c.fillStyle = 'rgba(154,163,174,.35)'; c.beginPath(); c.roundRect(cx - w, top, 2 * w, base - top, w); c.fill();
   c.shadowColor = 'transparent';
-  archPath(c, cx, top + t * 0.08 - lift, base - lift, w - t * 0.18);
-  c.fillStyle = '#3A2A3F'; c.fill();
-  c.fillStyle = '#FFD86B';
-  for (const bx of [cx - w * 0.2, cx, cx + w * 0.2]) c.fillRect(bx - t * 0.025, top + t * 0.1 - lift, t * 0.05, t * 0.8);
+  c.strokeStyle = '#8D97A3'; c.lineWidth = Math.max(2, t * 0.07); c.lineCap = 'round';
+  c.beginPath(); c.roundRect(cx - w, top, 2 * w, base - top, w); c.stroke();
+  c.beginPath(); c.roundRect(cx - w + t * 0.14, top + t * 0.14, 2 * w - t * 0.28, base - top - t * 0.14, w * 0.6); c.stroke();
   c.restore();
 }
+// Falling tile: a sticky note with a curled corner. It shakes just before it drops.
 function drawFallTile(c, px, py, t, amp, now) {
   const sh = amp > 0 ? Math.sin(now * 0.09) * amp * t * 0.05 : 0;
   c.save();
   c.translate(sh, 0);
-  const g = c.createLinearGradient(0, py, 0, py + t);
-  g.addColorStop(0, '#F7E2B4'); g.addColorStop(1, '#D9B06E');
-  c.fillStyle = g; c.beginPath(); c.roundRect(px + 2, py + 2, t - 4, t - 4, t * 0.14); c.fill();
-  c.setLineDash([t * 0.09, t * 0.06]); c.strokeStyle = '#8A6A3C'; c.lineWidth = Math.max(1.5, t * 0.02);
-  c.beginPath(); c.roundRect(px + 5, py + 5, t - 10, t - 10, t * 0.1); c.stroke();
-  c.setLineDash([]);
+  c.fillStyle = '#FFE97A'; c.shadowColor = 'rgba(46,22,8,.25)'; c.shadowBlur = t * 0.06; c.shadowOffsetY = t * 0.03;
+  c.beginPath(); c.moveTo(px + 2, py + 2); c.lineTo(px + t - 2, py + 2); c.lineTo(px + t - 2, py + t * 0.78); c.lineTo(px + t * 0.78, py + t - 2); c.lineTo(px + 2, py + t - 2); c.closePath(); c.fill();
+  c.shadowColor = 'transparent';
+  c.fillStyle = '#F2D24F'; c.beginPath(); c.moveTo(px + t - 2, py + t * 0.78); c.lineTo(px + t * 0.78, py + t - 2); c.lineTo(px + t * 0.78, py + t * 0.78); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(58,42,63,.3)'; c.lineWidth = Math.max(1, t * 0.02);
+  for (let k = 1; k <= 3; k++) { c.beginPath(); c.moveTo(px + t * 0.16, py + t * (0.26 + k * 0.16)); c.lineTo(px + t * 0.84, py + t * (0.26 + k * 0.16)); c.stroke(); }
   if (amp > 0.35) {
     c.strokeStyle = '#7A5A30'; c.lineWidth = Math.max(1.5, t * 0.022);
     c.beginPath(); c.moveTo(px + t * 0.25, py + t * 0.2); c.lineTo(px + t * 0.45, py + t * 0.5); c.lineTo(px + t * 0.35, py + t * 0.8); c.stroke();
-    c.beginPath(); c.moveTo(px + t * 0.7, py + t * 0.15); c.lineTo(px + t * 0.6, py + t * 0.45); c.stroke();
   }
   c.restore();
 }
@@ -1015,18 +1090,14 @@ function drawInk(V, ox, oy, t) {
 
 /* ---------- characters ---------- */
 function eye(c, ox, oy, rx, ry, look, blink) {
-  const h = Math.max(0.6, ry * (1 - blink * 0.92));
-  c.beginPath(); c.ellipse(ox, oy, rx, h, 0, 0, TAU);
-  c.fillStyle = '#FFFCF2'; c.fill(); c.strokeStyle = 'rgba(58,42,63,.35)'; c.lineWidth = 1.1; c.stroke();
-  c.beginPath(); c.ellipse(ox + look, oy + 0.8, rx * 0.56, h * 0.52, 0, 0, TAU);
-  c.fillStyle = '#2A1F30'; c.fill();
+  // Dot eye: a soft plum oval with two sparkles. No white ring and no heavy lid, so the face reads friendly.
+  const h = Math.max(0.6, ry * 0.8 * (1 - blink * 0.92));
+  c.beginPath(); c.ellipse(ox + look * 0.5, oy, rx * 0.8, h, 0, 0, TAU);
+  c.fillStyle = '#3A2A3F'; c.fill();
   if (blink < 0.5) {
-    c.beginPath(); c.arc(ox + look - rx * 0.2, oy - h * 0.26, rx * 0.22, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
-    c.beginPath(); c.arc(ox + look + rx * 0.2, oy + h * 0.22, rx * 0.1, 0, TAU); c.fillStyle = 'rgba(255,250,242,.8)'; c.fill();
+    c.beginPath(); c.arc(ox + look * 0.5 - rx * 0.25, oy - h * 0.3, rx * 0.3, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
+    c.beginPath(); c.arc(ox + look * 0.5 + rx * 0.22, oy + h * 0.32, rx * 0.13, 0, TAU); c.fillStyle = 'rgba(255,255,255,.85)'; c.fill();
   }
-  // Soft upper lid: a calmer, less wide-eyed expression.
-  c.beginPath(); c.moveTo(ox - rx * 1.05, oy - h * 0.35); c.quadraticCurveTo(ox, oy - h * 1.25, ox + rx * 1.05, oy - h * 0.35);
-  c.lineWidth = 1.8; c.lineCap = 'round'; c.strokeStyle = 'rgba(42,31,48,.75)'; c.stroke();
 }
 // A closed, gentle smile: one curve, no open mouth.
 function smile(c, mx, my, w, d) {
@@ -1042,11 +1113,13 @@ const PALETTE = {
   pencil: {
     yellow: { body: ['#FFE08A', '#FFC24B', '#F5A23A', '#E08520'] },
     graphite: { body: ['#A29DB0', '#6B6578', '#4A4555', '#312C3B'] },
+    red: { body: ['#FFD0C4', '#FF8F7A', '#EC6A56', '#C44A3A'] },
   },
   eraser: {
     pink: { body: ['#FBE6EE', '#F3B2C6', '#E58AA8', '#D06A8E'], band: ['#BDEBFF', '#8ED2FF', '#3C92D9'], cap: ['#F2BCCD', '#E58AA8', '#C9557E'] },
     white: { body: ['#FFFFFF', '#F6F6FA', '#E2E4EE', '#C7CAD9'], band: ['#FFD0E0', '#FF9CC0', '#E8609A'], cap: ['#FFFFFF', '#EDEFF6', '#C7CAD9'] },
     blue: { body: ['#E4F5FF', '#A9DCFF', '#5AAEF0', '#3576C8'], band: ['#FFD9E8', '#FFA7C9', '#EE6F9E'], cap: ['#E4F5FF', '#A9DCFF', '#3576C8'] },
+    mint: { body: ['#EFFFFA', '#B6F0DD', '#7EDBC0', '#4FB89A'], band: ['#D6FFF3', '#9BE9D0', '#3FA58A'], cap: ['#D7F9EE', '#7EDBC0', '#3FA58A'] },
   },
 };
 // The look each character currently wears on the TV. Phones set it with a `skin` message.
@@ -1057,6 +1130,7 @@ function applySkin(slot, msg) {
   if (SKIN[kind].body === msg.body && SKIN[kind].accessory === msg.accessory) return;
   SKIN[kind] = { body: msg.body, accessory: msg.accessory };
   drawAllAvatars(); // the HUD portraits show the new look
+  if (overlayKind === 'room') drawRoomCast();
   broadcastLooks();
 }
 // Both looks go to every phone, so each phone can draw its partner in the look the TV shows.
@@ -1138,6 +1212,14 @@ function drawAccessory(c, kind, acc, top) {
       c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + sx * 9, by - 6); c.lineTo(bx + sx * 9, by + 6); c.closePath(); c.fill(); c.stroke();
     }
     c.beginPath(); c.arc(bx, by, 2.4, 0, TAU); c.fillStyle = '#FFD1E0'; c.fill(); c.stroke();
+  } else if (acc === 'crown') {
+    // A gold crown on the head: on the pencil's ferrule, on the eraser's top.
+    const by = pen ? top + 12 : top + 2, w = pen ? 15 : 19, h = pen ? 12 : 14;
+    c.beginPath();
+    c.moveTo(-w, by); c.lineTo(-w, by - h); c.lineTo(-w / 2, by - h * 0.55); c.lineTo(0, by - h);
+    c.lineTo(w / 2, by - h * 0.55); c.lineTo(w, by - h); c.lineTo(w, by); c.closePath();
+    c.fillStyle = '#FFD84A'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#3A2A3F'; c.stroke();
+    for (const x of [-w, 0, w]) { c.beginPath(); c.arc(x, by - h, 2.2, 0, TAU); c.fillStyle = '#FF6B9A'; c.fill(); }
   } else if (acc === 'sticker') {
     const sx = pen ? -12 : -14, sy = pen ? top + 136 : top + 62;
     c.beginPath();
@@ -1165,7 +1247,7 @@ function updateCharAnim(kind, p, a, dt, now, activeTool) {
   if (now > a.blinkAt) { a.blinkEnd = now + 130; a.blinkAt = now + 2200 + Math.random() * 2400; }
   a.blink = now < a.blinkEnd ? 1 : 0;
   let target = 0;
-  if (activeTool) target = kind === 'pencil' ? -0.1 : Math.sin(now * 0.025) * 0.16;
+  if (activeTool) target = kind === 'pencil' ? -0.12 + Math.sin(now * 0.03) * 0.05 : Math.sin(now * 0.02) * 0.12;
   else if (a.moving) target = Math.sin(a.walk) * 0.06;
   a.tilt += (target - a.tilt) * Math.min(1, dt * 12);
 }
@@ -1234,8 +1316,11 @@ function drawPlayer(kind, p, a, o, now, offX, active) {
   // Body with breathing, squash and tilt.
   const breathe = Math.sin(now * 0.0032 + (kind === 'pencil' ? 0 : 2)) * 0.012;
   const hop = a.moving ? Math.abs(Math.sin(a.walk)) * t * 0.05 : 0;
+  // While drawing or rubbing: the Pencil bobs as it writes, the Eraser scrubs side to side.
+  const work = active ? Math.abs(Math.sin(now * (kind === 'pencil' ? 0.03 : 0.02))) * t * 0.035 : 0;
+  const scrub = active && kind === 'eraser' ? Math.sin(now * 0.02) * t * 0.07 : 0;
   ctx.save();
-  ctx.translate(x, y - hop);
+  ctx.translate(x + scrub, y - hop - work);
   ctx.rotate(a.tilt);
   ctx.scale(a.face * k * (1 - a.squash * 0.12 + breathe), k * (1 + a.squash * 0.16 - breathe));
   const look = a.moving ? a.face * 1.0 : 0;
@@ -1331,6 +1416,31 @@ function renderTvHud() {
   $('hudPlayerP').classList.toggle('low', pP > 0 && pP < 0.2);
   $('hudPlayerE').classList.toggle('low', pE > 0 && pE < 0.2);
 }
+// Full-body preview for the phone's customize page and the TV's room screen: the sprite drawn in play, with its outline.
+const PREVIEWS = new Map();
+function characterSprite(kind, look) {
+  const key = kind + '|' + look.body + '|' + look.accessory;
+  if (PREVIEWS.has(key)) return PREVIEWS.get(key);
+  const c = document.createElement('canvas'); c.width = SPR_W * SPR_S; c.height = SPR_H * SPR_S;
+  const cx = c.getContext('2d');
+  cx.setTransform(SPR_S, 0, 0, SPR_S, 40 * SPR_S, 197 * SPR_S);
+  if (kind === 'pencil') pencilBody(cx, 0, 0, look); else eraserBody(cx, 0, 0, look);
+  const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+  const tx = t.getContext('2d'); tx.drawImage(c, 0, 0);
+  tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3A2A3F'; tx.fillRect(0, 0, t.width, t.height);
+  const sp = { c, t }; PREVIEWS.set(key, sp); return sp;
+}
+function drawCharacterPreview(cv, kind, look) {
+  if (!cv) return;
+  const lk = look && PALETTE[kind] && PALETTE[kind][look.body] ? look : { body: LOOKS[kind][0], accessory: 'none' };
+  const sp = characterSprite(kind, lk);
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, cv.width, cv.height);
+  const k = (cv.height - 16) / SPR_H;
+  const w = SPR_W * k, h = SPR_H * k, x = (cv.width - w) / 2, y = cv.height - 8 - h;
+  for (const [dx, dy] of OUT_DIRS) c.drawImage(sp.t, x + dx * OUT_W * k, y + dy * OUT_W * k, w, h);
+  c.drawImage(sp.c, x, y, w, h);
+}
 function drawAllAvatars() {
   for (const [id, kind] of [['hudAvatarP', 'pencil'], ['hudAvatarE', 'eraser']]) {
     const cv = $(id);
@@ -1391,7 +1501,7 @@ function runSimulation(now, frameSeconds) {
   const pads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? readGamepads(navigator.getGamepads()) : [];
   const gi = [gamepadIntent(pads[0]), gamepadIntent(pads[1])];
   if (startEdge.update((gi[0] && gi[0].start) || (gi[1] && gi[1].start))) userPause = !userPause;
-  if (!gameState || pausedByUser || pausedByDrop || clearScreen || levelSelect) { simClock.reset(); return; }
+  if (!gameState || pausedByUser || pausedByDrop || tipHoldsLevel() || clearScreen || levelSelect) { simClock.reset(); return; }
   const mp = mergeIntent(phoneInputs[0], gi[0]), me = mergeIntent(phoneInputs[1], gi[1]);
   const inputs = {
     pencil: { left: mp.left, right: mp.right, draw: phoneInputs[0].draw, rub: false, pause: false, drawStroke: phoneInputs[0].drawStroke || [] },
@@ -1501,28 +1611,46 @@ let phonePencilPos = { x: 0, y: 0 }, phoneEraserPos = { x: 0, y: 0 };
 let phoneInkStrokes = [];
 let phoneGrid = null;
 
+let phoneReady = false;
 function onPhoneWelcome(msg) {
   phoneSlot = msg.slot;
   phoneChar = msg.character;
   $('phone').dataset.role = phoneChar;
   phoneLook = loadLook(phoneChar);
+  phoneReady = false;
   sendLook();
   $('joinPanel').hidden = true;
-  $('padCard').hidden = false;
-  $('phoneHud').hidden = false;
-  $('controller').hidden = false;
-  $('phoneBottom').hidden = false;
-  $('roleIconCanvas').getContext('2d').clearRect(0, 0, 112, 112);
-  drawAvatar($('roleIconCanvas').getContext('2d'), phoneChar, 56, 56, 52, phoneLook);
   refreshPhoneTexts();
+  showLookPage(true);
+  showPhoneMsg('');
+}
+// The customize page is the main menu of the phone: the look is picked here, before the level, and Ready starts the wait.
+function showLookPage(on) {
+  $('lookPage').hidden = !on;
+  $('padCard').hidden = on;
+  $('phoneHud').hidden = on;
+  $('controller').hidden = on;
+  $('phoneBottom').hidden = on;
+  if (on) { renderLookPanel(); return; }
+  const ic = $('roleIconCanvas').getContext('2d');
+  ic.clearRect(0, 0, 112, 112);
+  drawAvatar(ic, phoneChar, 56, 56, 52, phoneLook);
   applyPhoneHud({});
   drawPadPreview(performance.now());
-  showPhoneMsg('');
+}
+function pressReady() {
+  phoneReady = true;
+  sendReady();
+  showLookPage(false);
+  showPhoneMsg(T('lookHintWait'));
+}
+function sendReady() {
+  if (ws && ws.readyState === 1 && phoneChar) ws.send(JSON.stringify({ type: 'ready' }));
 }
 /* Look: each phone picks its character's colour and accessory. The choice is kept per role on this device
    and sent to the TV when the phone joins. */
-const LOOK_NAMES = { yellow: 'Yellow', graphite: 'Graphite', pink: 'Pink', white: 'White', blue: 'Blue',
-  none: 'None', bow: 'Bow', glasses: 'Glasses', sticker: 'Star' };
+const LOOK_NAMES = { yellow: 'Yellow', graphite: 'Graphite', red: 'Red', pink: 'Pink', white: 'White', blue: 'Blue', mint: 'Mint',
+  none: 'None', bow: 'Bow', glasses: 'Glasses', sticker: 'Star', crown: 'Crown' };
 let phoneLook = null;
 let teamLooks = null; // { pencil, eraser } as the TV shows them; used to draw the partner
 function loadLook(role) {
@@ -1542,10 +1670,11 @@ function sendLook() {
 }
 function renderLookPanel() {
   const role = phoneChar;
-  setText($('lookTitle'), T('look'));
+  setText($('lookTitle'), T('lookPageTitle'));
   setText($('lookBodyLabel'), T('lookColour'));
   setText($('lookAccLabel'), T('lookAccessory'));
-  setText($('lookDone'), T('done'));
+  setText($('lookDone'), T('readyBtn'));
+  drawCharacterPreview($('lookPreview'), role, phoneLook);
   const bodies = $('lookBodies'), accs = $('lookAccs');
   bodies.innerHTML = ''; accs.innerHTML = '';
   for (const body of LOOKS[role]) {
@@ -1565,10 +1694,6 @@ function renderLookPanel() {
     accs.appendChild(b);
   }
 }
-function openLook(open) {
-  $('lookModal').hidden = !open;
-  if (open && phoneChar && phoneLook) renderLookPanel();
-}
 function refreshPhoneTexts() {
   const isP = phoneChar === 'pencil';
   setText($('phoneRoleName'), (isP ? T('charPencil') : T('charEraser')).toUpperCase());
@@ -1581,7 +1706,6 @@ function refreshPhoneTexts() {
   setText($('nextBtn'), T('next'));
   $('btnPause').innerHTML = phoneInputState.pause ? ICON.play : ICON.pause;
   $('btnRetryPhone').innerHTML = ICON.retry;
-  $('btnLook').innerHTML = ICON.look;
   $('btnLeft').innerHTML = ICON.left;
   $('btnRight').innerHTML = ICON.right;
   document.querySelectorAll('.langChip').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
@@ -1692,6 +1816,7 @@ function setupPad() {
   const start = (e) => {
     if (active) return;
     active = true;
+    if (phoneChar === 'pencil') phoneInputState.draw = true; else phoneInputState.rub = true;
     if (e.cancelable) e.preventDefault();
     try { if (e.pointerId !== undefined) pad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     padOrigin = myPos();
@@ -1714,6 +1839,7 @@ function setupPad() {
   const end = (e) => {
     if (!active) return;
     active = false;
+    phoneInputState.draw = false; phoneInputState.rub = false;
     if (e && e.cancelable) e.preventDefault();
     padOrigin = null;
     const s = stroke.slice();
@@ -1873,8 +1999,7 @@ function initPhone() {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pauseToggle' }));
   });
   bindTap('btnRetryPhone', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' })); });
-  bindTap('btnLook', () => openLook(true));
-  bindTap('lookDone', () => openLook(false));
+  bindTap('lookDone', () => pressReady());
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
   setInterval(sendPhoneInput, 80);
   setInterval(sendHeartbeat, 10000);

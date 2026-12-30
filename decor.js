@@ -27,3 +27,12 @@ export function deskProps(levelId, L, t, ox, oy) {
     rot: (rnd() - 0.5) * 0.9,
   }));
 }
+
+// Tutorial keys: each element a level uses has a short card (the text is in the I18N table in app.js).
+export const TIP_FOR = { '^': 'tipScissors', b: 'tipBand', u: 'tipRuler', g: 'tipClipGate', t: 'tipBinderClip', f: 'tipNote', '=': 'tipTape', o: 'tipTape', n: 'tipHole', m: 'tipHole', p: 'tipPaper' };
+export function levelTipKeys(L) {
+  const keys = new Set();
+  for (const row of L.tiles) for (const ch of row) if (TIP_FOR[ch]) keys.add(TIP_FOR[ch]);
+  if (L.switches && L.switches.length) keys.add('tipButton');
+  return [...keys];
+}

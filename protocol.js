@@ -68,11 +68,11 @@ export const LIMITS = {
   maxLevel: 99,
 };
 
-const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", "pauseToggle", "pause", "ping", "skin"]);
+const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", "pauseToggle", "pause", "ping", "skin", "ready"]);
 
 // Character looks a phone can choose. Each role has its own bodies; accessories are shared.
-export const LOOKS = Object.freeze({ pencil: Object.freeze(["yellow", "graphite"]), eraser: Object.freeze(["pink", "white", "blue"]) });
-export const ACCESSORIES = Object.freeze(["none", "bow", "glasses", "sticker"]);
+export const LOOKS = Object.freeze({ pencil: Object.freeze(["yellow", "graphite", "red"]), eraser: Object.freeze(["pink", "white", "blue", "mint"]) });
+export const ACCESSORIES = Object.freeze(["none", "bow", "glasses", "sticker", "crown"]);
 // True when a body belongs to the role's list (the TV also checks the slot's role).
 export function isLookFor(role, body) { return !!LOOKS[role] && LOOKS[role].includes(body); }
 const TV_TYPES = new Set(["toPhone", "broadcast", "ping"]);

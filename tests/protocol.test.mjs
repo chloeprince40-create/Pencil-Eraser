@@ -139,9 +139,17 @@ test("skin messages accept only listed bodies and accessories", () => {
   assert.equal(validatePhoneMessage({ type: "skin", body: "yellow", accessory: "none" }).ok, true);
   assert.equal(validatePhoneMessage({ type: "skin", body: "neon", accessory: "none" }).reason, "bad_body");
   assert.equal(validatePhoneMessage({ type: "skin", body: 7, accessory: "none" }).reason, "bad_body");
-  assert.equal(validatePhoneMessage({ type: "skin", body: "pink", accessory: "crown" }).reason, "bad_accessory");
+  assert.equal(validatePhoneMessage({ type: "skin", body: "pink", accessory: "tiara" }).reason, "bad_accessory");
+  assert.equal(validatePhoneMessage({ type: "skin", body: "pink", accessory: "crown" }).ok, true);
+  assert.equal(validatePhoneMessage({ type: "skin", body: "red", accessory: "none" }).ok, true);
+  assert.equal(validatePhoneMessage({ type: "skin", body: "mint", accessory: "none" }).ok, true);
   const ok = validatePhoneMessage({ type: "skin", body: "blue", accessory: "glasses", extra: "x" });
   assert.deepEqual(ok.value, { type: "skin", body: "blue", accessory: "glasses" });
+});
+
+test("a ready message is accepted from a phone", () => {
+  assert.equal(validatePhoneMessage({ type: "ready" }).ok, true);
+  assert.equal(validatePhoneMessage({ type: "ready" }).value.type, "ready");
 });
 
 test("skin messages have their own rate class with a slow refill", () => {

@@ -32,55 +32,62 @@ const UI_SFX = new Set(['tap', 'ui_move', 'ui_select']);
 // Track definitions. pads: four chords (MIDI), mel: 32 eighth-note steps (0 = rest),
 // bass: optional 32 steps (0 = rest); when omitted the bass follows the chord root an octave down.
 const TRACKS = {
+  // Welcome: a calm C major theme, the way a title tune opens a game. Singable steps and a clear
+  // four-bar phrase that comes home on C; a rest after each phrase lets it breathe.
   menu: {
     bpm: 88, lp: 2200, voice: 'bell', perc: 'none',
     pads: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
-    mel: [72, 0, 76, 0, 79, 0, 76, 0,  72, 0, 74, 0, 76, 0, 81, 0,
-          77, 0, 76, 0, 72, 0, 69, 0,  71, 0, 74, 0, 79, 0, 74, 0],
+    mel: [72, 0, 76, 0, 79, 0, 84, 0,   81, 0, 79, 0, 76, 0, 72, 0,
+          77, 0, 79, 0, 81, 0, 77, 0,   79, 0, 74, 0, 71, 0, 72, 0],
   },
-  // Notebook Kingdom: bright and bouncy, electric piano, soft kick.
+  // Notebook Kingdom: bright and bouncy. A short "bounce, bounce, hop" motif (E . E . C . E .)
+  // that repeats with a variation, over a soft kick and an electric piano.
   world1: {
     bpm: 112, lp: 2600, voice: 'epiano', perc: 'soft',
     pads: [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]],
-    mel: [72, 0, 76, 0, 79, 0, 76, 0,  72, 0, 74, 0, 76, 0, 81, 0,
-          77, 0, 76, 0, 72, 0, 69, 0,  71, 0, 74, 0, 79, 0, 74, 0],
+    mel: [76, 0, 76, 0, 72, 0, 76, 0,   79, 0, 0, 76, 0, 72, 0, 0,
+          77, 0, 77, 0, 79, 0, 81, 0,   79, 0, 74, 0, 76, 0, 72, 0],
     bass: [36, 0, 0, 0, 36, 0, 38, 0,  33, 0, 0, 0, 33, 0, 36, 0,
            29, 0, 0, 0, 29, 0, 31, 0,  31, 0, 0, 0, 31, 0, 33, 0],
   },
-  // Graphite Mountains: low, slow and stony. Plucked strings over a stone tick.
+  // Graphite Mountains: low, slow and stony. Long gaps between plucked notes, a hollow D minor
+  // question, and an answer that falls back to D.
   world2: {
     bpm: 96, lp: 1800, voice: 'pluck', perc: 'stone',
     pads: [[50, 53, 57], [53, 57, 60], [58, 62, 65], [57, 60, 64]],
-    mel: [62, 0, 65, 0, 69, 0, 65, 0,  60, 0, 62, 0, 65, 0, 0, 0,
-          70, 0, 69, 0, 65, 0, 62, 0,  64, 0, 62, 0, 57, 0, 0, 0],
+    mel: [62, 0, 0, 0, 65, 0, 69, 0,   70, 0, 0, 0, 69, 0, 65, 0,
+          62, 0, 0, 0, 64, 0, 65, 0,   64, 0, 57, 0, 62, 0, 0, 0],
   },
-  // Eraser Factory: mechanical and busy. Marimba-like pulses with a hi-hat tick.
+  // Eraser Factory: mechanical and busy. Repeated notes in eighths, like a machine that clicks
+  // through the phrase, then a run that turns back to A.
   world3: {
     bpm: 120, lp: 3000, voice: 'marimba', perc: 'hat',
     pads: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]],
-    mel: [69, 0, 72, 0, 74, 0, 72, 0,  69, 0, 67, 0, 65, 0, 0, 0,
-          60, 0, 64, 0, 67, 0, 69, 0,  71, 0, 72, 0, 74, 0, 0, 0],
+    mel: [69, 0, 69, 0, 72, 0, 71, 0,   65, 0, 65, 0, 69, 0, 72, 0,
+          72, 0, 72, 0, 67, 0, 64, 0,   67, 0, 62, 0, 64, 0, 69, 0],
   },
-  // Coloring Studio: bright bells in F major, light soft kick.
+  // Coloring Studio: bright bells in F major, sparkling arpeggios that climb and fall.
   world4: {
     bpm: 108, lp: 3200, voice: 'bell', perc: 'soft',
     pads: [[53, 57, 60], [57, 60, 64], [50, 53, 57], [48, 52, 55]],
-    mel: [65, 0, 69, 0, 72, 0, 77, 0,  76, 0, 72, 0, 69, 0, 0, 0,
-          62, 0, 65, 0, 69, 0, 72, 0,  72, 0, 69, 0, 65, 0, 0, 0],
+    mel: [65, 0, 69, 0, 72, 0, 77, 0,   76, 0, 72, 0, 69, 0, 65, 0,
+          77, 0, 74, 0, 70, 0, 74, 0,   72, 0, 67, 0, 64, 0, 72, 0],
   },
-  // Magical Desk: dreamy E dorian, warm slow pads and a rising arpeggio.
+  // Magical Desk: dreamy E dorian. Rising and falling arpeggios over warm pads, the way a music
+  // box or a dream sounds.
   world5: {
     bpm: 90, lp: 1900, voice: 'warm', perc: 'none',
     pads: [[52, 55, 59], [57, 60, 64], [50, 54, 57], [52, 55, 59]],
-    mel: [64, 67, 71, 74, 71, 67, 64, 0,  69, 72, 76, 72, 69, 0, 0, 0,
-          62, 66, 69, 74, 69, 66, 62, 0,  64, 67, 71, 67, 64, 0, 0, 0],
+    mel: [64, 67, 71, 74, 71, 67, 64, 0,   69, 72, 76, 72, 69, 64, 0, 0,
+          62, 66, 69, 74, 69, 66, 62, 0,   64, 67, 71, 67, 64, 0, 0, 0],
   },
-  // Master Sketchbook: slow, grand B-flat major with a warm pad and a soft kick.
+  // Master Sketchbook: a slow, grand B-flat major. A broad phrase that rises to F and falls home
+  // to B-flat.
   world6: {
     bpm: 84, lp: 2000, voice: 'warm', perc: 'soft',
     pads: [[58, 62, 65], [55, 58, 62], [53, 57, 60], [60, 63, 67]],
-    mel: [70, 0, 74, 0, 77, 0, 74, 0,  70, 0, 69, 0, 67, 0, 0, 0,
-          65, 0, 69, 0, 72, 0, 77, 0,  79, 0, 77, 0, 74, 0, 0, 0],
+    mel: [70, 0, 74, 0, 77, 0, 74, 0,   70, 0, 69, 0, 67, 0, 65, 0,
+          65, 0, 69, 0, 72, 0, 77, 0,   79, 0, 77, 0, 74, 0, 70, 0],
   },
 };
 
