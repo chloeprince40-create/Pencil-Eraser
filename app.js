@@ -38,6 +38,8 @@ const I18N = {
     level: 'Level', time: 'Time', best: 'Best', stars: 'Stars',
     draw: 'Draw', erase: 'Erase', pause: 'Pause', resume: 'Resume',
     look: 'Look', lookColour: 'Colour', lookAccessory: 'Accessory', done: 'Done',
+    lookPageTitle: 'Customize', readyBtn: 'Ready', readyTag: 'Ready', choosing: 'Choosing…', waitingPlayer: 'Waiting…',
+    readyHint: 'Pick your look, then press Ready on your phone.', lookHintWait: 'Ready! Waiting for the other player…',
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.',
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
@@ -72,6 +74,8 @@ const I18N = {
     charPencil: 'Crayon', charEraser: 'Gomme', ink: 'Encre', dust: 'Poussière',
     padHint: 'Glisse sur la feuille', locked: 'Verrouillé',
     look: 'Apparence', lookColour: 'Couleur', lookAccessory: 'Accessoire', done: 'OK',
+    lookPageTitle: 'Personnaliser', readyBtn: 'Prêt', readyTag: 'Prêt', choosing: 'Choisit…', waitingPlayer: 'En attente…',
+    readyHint: 'Choisis ton look, puis appuie sur Prêt sur ton téléphone.', lookHintWait: 'Prêt ! En attente de l’autre joueur…',
   },
 };
 function T(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
@@ -140,6 +144,8 @@ function armAudio() {
 let ws = null, roomCode = '', slot = null;
 let peerCount = 0, started = false;
 const peerSlots = new Set();
+// Phones that have pressed Ready on their customize page. The level starts when both have.
+const readySlots = new Set();
 // The TV keeps its room code and token for the life of the tab, so a reload rejoins the same room.
 const tvToken = sessionStorage.getItem('pe_tvtoken') || (() => { const t = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); sessionStorage.setItem('pe_tvtoken', t); return t; })();
 const PROTOCOL_VERSION = 2;
@@ -181,12 +187,19 @@ function bindLangButtons() {
   if (enb) enb.onclick = () => { lang = 'en'; saveLang(); broadcastLang(); showRoomCode(); };
   if (frb) frb.onclick = () => { lang = 'fr'; saveLang(); broadcastLang(); showRoomCode(); };
 }
+// One character on the room screen: its look as the TV shows it, and whether its phone is ready.
+function castCard(kind, slot) {
+  const joined = peerSlots.has(slot), ready = readySlots.has(slot);
+  const label = !joined ? T('waitingPlayer') : ready ? `${T('readyTag')} ✓` : T('choosing');
+  return `<div class="castCard"><canvas class="castCv" data-kind="${kind}" width="180" height="210"></canvas><div class="castName">${kind === 'pencil' ? T('charPencil') : T('charEraser')}</div><span class="pill ${ready ? 'ok' : 'wait'}">${label}</span></div>`;
+}
+function drawRoomCast() {
+  document.querySelectorAll('.castCv').forEach((cv) => drawCharacterPreview(cv, cv.dataset.kind, SKIN[cv.dataset.kind]));
+}
 function showRoomCode() {
   const tiles = roomCode.split('').map((ch, i) => `<span class="codeTile" style="--i:${i}">${ch}</span>`).join('');
   setOverlay(`
     <div class="panel roomPanel">
-      <span class="mascot pencilM" aria-hidden="true"></span>
-      <span class="mascot eraserM" aria-hidden="true"></span>
       <div class="logo">Pencil <span class="amp">&amp;</span> Eraser</div>
       <div class="langRow">
         <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
@@ -195,13 +208,11 @@ function showRoomCode() {
       <div class="kicker">${T('roomCode')}</div>
       <div class="codeTiles">${tiles}</div>
       <p class="sub">${T('joinHint')}</p>
-      <div class="pillRow">
-        <span class="pill ${peerCount >= 1 ? 'ok' : 'wait'}">${T('manette1')} ${peerCount >= 1 ? '✓' : '…'}</span>
-        <span class="pill ${peerCount >= 2 ? 'ok' : 'wait'}">${T('manette2')} ${peerCount >= 2 ? '✓' : '…'}</span>
-      </div>
-      <p class="small">${T('startWhen')}</p>
+      <div class="castRow">${castCard('pencil', 0)}${castCard('eraser', 1)}</div>
+      <p class="small">${T('readyHint')}</p>
       <div class="pillRow"><button class="btn ghost" id="roomSelectBtn" type="button">${T('select')}</button><button class="btn ghost" id="roomSoundBtn" type="button">${T('soundTitle')}</button></div>
     </div>`, 'room');
+  drawRoomCast();
   const rsb = $('roomSelectBtn'); if (rsb) rsb.onclick = () => showLevelSelect();
   const rsn = $('roomSoundBtn'); if (rsn) rsn.onclick = () => showSound('room');
   audio.setTrack('menu');
@@ -380,7 +391,7 @@ function onMessage(msg, code) {
   // ----- TV side -----
   if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(); }
   if (msg.type === 'peer_drop') {
-    peerSlots.delete(msg.slot); peerCount = peerSlots.size;
+    peerSlots.delete(msg.slot); readySlots.delete(msg.slot); peerCount = peerSlots.size;
     pausedByDrop = true;
     if (overlayKind !== 'clear' && overlayKind !== 'select' && overlayKind !== 'sound') showPaused();
   }
@@ -396,7 +407,7 @@ function onPeerJoin() {
   maybeStartGame();
 }
 function maybeStartGame() {
-  if (mode !== 'tv' || started || peerCount < 2) return;
+  if (mode !== 'tv' || started || peerCount < 2 || readySlots.size < 2) return;
   started = true;
   syncHooks();
   audio.startMusic(currentTrack());
@@ -445,7 +456,7 @@ function onPhoneSideMessage(msg) {
     case 'level': applyLevelInfo(msg); break;
     case 'paused': phoneInputState.pause = !!msg.user; syncPauseButton(); showPhoneMsg(msg.paused ? T('paused') : ''); break;
     // The TV may have reloaded and lost the looks: send this phone's look again.
-    case 'tv_ready': showPhoneMsg(''); sendLook(); break;
+    case 'tv_ready': showPhoneMsg(''); sendLook(); if (phoneReady) sendReady(); break;
     case 'waiting_tv': showPhoneMsg(T('noTv')); break;
     case 'tv_gone': showPhoneMsg(T('tvGone')); break;
     case 'error': ws.onclose = null; showPhoneMsg(msg.code === 'room_full' ? T('roomFull') : T('invalidCode') + ' : ' + msg.code); break;
@@ -479,6 +490,7 @@ function handlePhoneMsg(msg, fromSlot) {
   if (!msg) return;
   const s = (typeof msg.slot === 'number') ? msg.slot : fromSlot;
   if (msg.type === 'skin') { applySkin(s, msg); return; }
+  if (msg.type === 'ready') { readySlots.add(s); if (!started) showRoomCode(); maybeStartGame(); return; }
   if (msg.type === 'input') {
     lastPhoneInput[s] = msg;
     lastPhoneInputTime[s] = Date.now();
@@ -1101,11 +1113,13 @@ const PALETTE = {
   pencil: {
     yellow: { body: ['#FFE08A', '#FFC24B', '#F5A23A', '#E08520'] },
     graphite: { body: ['#A29DB0', '#6B6578', '#4A4555', '#312C3B'] },
+    red: { body: ['#FFD0C4', '#FF8F7A', '#EC6A56', '#C44A3A'] },
   },
   eraser: {
     pink: { body: ['#FBE6EE', '#F3B2C6', '#E58AA8', '#D06A8E'], band: ['#BDEBFF', '#8ED2FF', '#3C92D9'], cap: ['#F2BCCD', '#E58AA8', '#C9557E'] },
     white: { body: ['#FFFFFF', '#F6F6FA', '#E2E4EE', '#C7CAD9'], band: ['#FFD0E0', '#FF9CC0', '#E8609A'], cap: ['#FFFFFF', '#EDEFF6', '#C7CAD9'] },
     blue: { body: ['#E4F5FF', '#A9DCFF', '#5AAEF0', '#3576C8'], band: ['#FFD9E8', '#FFA7C9', '#EE6F9E'], cap: ['#E4F5FF', '#A9DCFF', '#3576C8'] },
+    mint: { body: ['#EFFFFA', '#B6F0DD', '#7EDBC0', '#4FB89A'], band: ['#D6FFF3', '#9BE9D0', '#3FA58A'], cap: ['#D7F9EE', '#7EDBC0', '#3FA58A'] },
   },
 };
 // The look each character currently wears on the TV. Phones set it with a `skin` message.
@@ -1116,6 +1130,7 @@ function applySkin(slot, msg) {
   if (SKIN[kind].body === msg.body && SKIN[kind].accessory === msg.accessory) return;
   SKIN[kind] = { body: msg.body, accessory: msg.accessory };
   drawAllAvatars(); // the HUD portraits show the new look
+  if (overlayKind === 'room') drawRoomCast();
   broadcastLooks();
 }
 // Both looks go to every phone, so each phone can draw its partner in the look the TV shows.
@@ -1197,6 +1212,14 @@ function drawAccessory(c, kind, acc, top) {
       c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + sx * 9, by - 6); c.lineTo(bx + sx * 9, by + 6); c.closePath(); c.fill(); c.stroke();
     }
     c.beginPath(); c.arc(bx, by, 2.4, 0, TAU); c.fillStyle = '#FFD1E0'; c.fill(); c.stroke();
+  } else if (acc === 'crown') {
+    // A gold crown on the head: on the pencil's ferrule, on the eraser's top.
+    const by = pen ? top + 12 : top + 2, w = pen ? 15 : 19, h = pen ? 12 : 14;
+    c.beginPath();
+    c.moveTo(-w, by); c.lineTo(-w, by - h); c.lineTo(-w / 2, by - h * 0.55); c.lineTo(0, by - h);
+    c.lineTo(w / 2, by - h * 0.55); c.lineTo(w, by - h); c.lineTo(w, by); c.closePath();
+    c.fillStyle = '#FFD84A'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#3A2A3F'; c.stroke();
+    for (const x of [-w, 0, w]) { c.beginPath(); c.arc(x, by - h, 2.2, 0, TAU); c.fillStyle = '#FF6B9A'; c.fill(); }
   } else if (acc === 'sticker') {
     const sx = pen ? -12 : -14, sy = pen ? top + 136 : top + 62;
     c.beginPath();
@@ -1393,6 +1416,31 @@ function renderTvHud() {
   $('hudPlayerP').classList.toggle('low', pP > 0 && pP < 0.2);
   $('hudPlayerE').classList.toggle('low', pE > 0 && pE < 0.2);
 }
+// Full-body preview for the phone's customize page and the TV's room screen: the sprite drawn in play, with its outline.
+const PREVIEWS = new Map();
+function characterSprite(kind, look) {
+  const key = kind + '|' + look.body + '|' + look.accessory;
+  if (PREVIEWS.has(key)) return PREVIEWS.get(key);
+  const c = document.createElement('canvas'); c.width = SPR_W * SPR_S; c.height = SPR_H * SPR_S;
+  const cx = c.getContext('2d');
+  cx.setTransform(SPR_S, 0, 0, SPR_S, 40 * SPR_S, 197 * SPR_S);
+  if (kind === 'pencil') pencilBody(cx, 0, 0, look); else eraserBody(cx, 0, 0, look);
+  const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+  const tx = t.getContext('2d'); tx.drawImage(c, 0, 0);
+  tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3A2A3F'; tx.fillRect(0, 0, t.width, t.height);
+  const sp = { c, t }; PREVIEWS.set(key, sp); return sp;
+}
+function drawCharacterPreview(cv, kind, look) {
+  if (!cv) return;
+  const lk = look && PALETTE[kind] && PALETTE[kind][look.body] ? look : { body: LOOKS[kind][0], accessory: 'none' };
+  const sp = characterSprite(kind, lk);
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, cv.width, cv.height);
+  const k = (cv.height - 16) / SPR_H;
+  const w = SPR_W * k, h = SPR_H * k, x = (cv.width - w) / 2, y = cv.height - 8 - h;
+  for (const [dx, dy] of OUT_DIRS) c.drawImage(sp.t, x + dx * OUT_W * k, y + dy * OUT_W * k, w, h);
+  c.drawImage(sp.c, x, y, w, h);
+}
 function drawAllAvatars() {
   for (const [id, kind] of [['hudAvatarP', 'pencil'], ['hudAvatarE', 'eraser']]) {
     const cv = $(id);
@@ -1563,28 +1611,46 @@ let phonePencilPos = { x: 0, y: 0 }, phoneEraserPos = { x: 0, y: 0 };
 let phoneInkStrokes = [];
 let phoneGrid = null;
 
+let phoneReady = false;
 function onPhoneWelcome(msg) {
   phoneSlot = msg.slot;
   phoneChar = msg.character;
   $('phone').dataset.role = phoneChar;
   phoneLook = loadLook(phoneChar);
+  phoneReady = false;
   sendLook();
   $('joinPanel').hidden = true;
-  $('padCard').hidden = false;
-  $('phoneHud').hidden = false;
-  $('controller').hidden = false;
-  $('phoneBottom').hidden = false;
-  $('roleIconCanvas').getContext('2d').clearRect(0, 0, 112, 112);
-  drawAvatar($('roleIconCanvas').getContext('2d'), phoneChar, 56, 56, 52, phoneLook);
   refreshPhoneTexts();
+  showLookPage(true);
+  showPhoneMsg('');
+}
+// The customize page is the main menu of the phone: the look is picked here, before the level, and Ready starts the wait.
+function showLookPage(on) {
+  $('lookPage').hidden = !on;
+  $('padCard').hidden = on;
+  $('phoneHud').hidden = on;
+  $('controller').hidden = on;
+  $('phoneBottom').hidden = on;
+  if (on) { renderLookPanel(); return; }
+  const ic = $('roleIconCanvas').getContext('2d');
+  ic.clearRect(0, 0, 112, 112);
+  drawAvatar(ic, phoneChar, 56, 56, 52, phoneLook);
   applyPhoneHud({});
   drawPadPreview(performance.now());
-  showPhoneMsg('');
+}
+function pressReady() {
+  phoneReady = true;
+  sendReady();
+  showLookPage(false);
+  showPhoneMsg(T('lookHintWait'));
+}
+function sendReady() {
+  if (ws && ws.readyState === 1 && phoneChar) ws.send(JSON.stringify({ type: 'ready' }));
 }
 /* Look: each phone picks its character's colour and accessory. The choice is kept per role on this device
    and sent to the TV when the phone joins. */
-const LOOK_NAMES = { yellow: 'Yellow', graphite: 'Graphite', pink: 'Pink', white: 'White', blue: 'Blue',
-  none: 'None', bow: 'Bow', glasses: 'Glasses', sticker: 'Star' };
+const LOOK_NAMES = { yellow: 'Yellow', graphite: 'Graphite', red: 'Red', pink: 'Pink', white: 'White', blue: 'Blue', mint: 'Mint',
+  none: 'None', bow: 'Bow', glasses: 'Glasses', sticker: 'Star', crown: 'Crown' };
 let phoneLook = null;
 let teamLooks = null; // { pencil, eraser } as the TV shows them; used to draw the partner
 function loadLook(role) {
@@ -1604,10 +1670,11 @@ function sendLook() {
 }
 function renderLookPanel() {
   const role = phoneChar;
-  setText($('lookTitle'), T('look'));
+  setText($('lookTitle'), T('lookPageTitle'));
   setText($('lookBodyLabel'), T('lookColour'));
   setText($('lookAccLabel'), T('lookAccessory'));
-  setText($('lookDone'), T('done'));
+  setText($('lookDone'), T('readyBtn'));
+  drawCharacterPreview($('lookPreview'), role, phoneLook);
   const bodies = $('lookBodies'), accs = $('lookAccs');
   bodies.innerHTML = ''; accs.innerHTML = '';
   for (const body of LOOKS[role]) {
@@ -1627,10 +1694,6 @@ function renderLookPanel() {
     accs.appendChild(b);
   }
 }
-function openLook(open) {
-  $('lookModal').hidden = !open;
-  if (open && phoneChar && phoneLook) renderLookPanel();
-}
 function refreshPhoneTexts() {
   const isP = phoneChar === 'pencil';
   setText($('phoneRoleName'), (isP ? T('charPencil') : T('charEraser')).toUpperCase());
@@ -1643,7 +1706,6 @@ function refreshPhoneTexts() {
   setText($('nextBtn'), T('next'));
   $('btnPause').innerHTML = phoneInputState.pause ? ICON.play : ICON.pause;
   $('btnRetryPhone').innerHTML = ICON.retry;
-  $('btnLook').innerHTML = ICON.look;
   $('btnLeft').innerHTML = ICON.left;
   $('btnRight').innerHTML = ICON.right;
   document.querySelectorAll('.langChip').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
@@ -1937,8 +1999,7 @@ function initPhone() {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pauseToggle' }));
   });
   bindTap('btnRetryPhone', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' })); });
-  bindTap('btnLook', () => openLook(true));
-  bindTap('lookDone', () => openLook(false));
+  bindTap('lookDone', () => pressReady());
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
   setInterval(sendPhoneInput, 80);
   setInterval(sendHeartbeat, 10000);
