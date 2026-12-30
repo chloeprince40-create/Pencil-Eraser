@@ -218,6 +218,7 @@ let gameState = null;
 let currentLevel = 0, levelStart = 0, clearScreen = false, levelSelect = false;
 let introAt = 0; // when the current level was entered: the page reveal and entrance pops count from here
 let inkBorn = []; // time each ink stroke first appeared on the TV, by stroke index (for the draw-on)
+let deathAt = 0, respawnAt = 0; // when the level last died, and when the characters came back up
 let previewCache = null;
 const gateVis = new Map();   // "x,y" -> eased open amount 0..1
 const plateVis = new Map();  // "x,y" -> eased press amount 0..1
@@ -1467,14 +1468,15 @@ function groundGap(p) {
   return null;
 }
 // Scale for a character's entrance at the start of a level: a small overshoot, then it settles.
-function entrancePop(now, kind) {
-  const u = (now - introAt - (kind === 'pencil' ? 0 : 120)) / 480;
+function entrancePop(now, kind, dying = 0) {
+  const u = (now - Math.max(introAt, respawnAt) - (kind === 'pencil' ? 0 : 120)) / 480;
+  if (dying > 0) return Math.max(0.0001, 1 - dying);
   if (!introAt || u >= 1) return 1;
   if (u <= 0) return 0.0001;
   const c1 = 1.70158, c3 = c1 + 1;
   return Math.max(0.0001, 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2));
 }
-function drawPlayer(kind, p, a, o, now, offX, active) {
+function drawPlayer(kind, p, a, o, now, offX, active, dying = 0) {
   const { x: ox, y: oy, t } = o;
   const k = t / 126;
   const x = ox + (p.x + offX) * t, y = oy + p.y * t;
@@ -1496,14 +1498,14 @@ function drawPlayer(kind, p, a, o, now, offX, active) {
   const breathe = Math.sin(now * 0.0032 + (kind === 'pencil' ? 0 : 2)) * 0.012;
   // A win is a little bounce; at the start of a level each character pops in with a small overshoot.
   const cheer = gameState && gameState.won ? Math.abs(Math.sin(now * 0.009 + (kind === 'pencil' ? 0 : 1.2))) * t * 0.3 : 0;
-  const pop = entrancePop(now, kind);
+  const pop = entrancePop(now, kind, dying);
   const hop = (a.moving ? Math.abs(Math.sin(a.walk)) * t * 0.05 : 0) + cheer;
   // While drawing or rubbing: the Pencil bobs as it writes, the Eraser scrubs side to side.
   const work = active ? Math.abs(Math.sin(now * (kind === 'pencil' ? 0.03 : 0.02))) * t * 0.035 : 0;
   const scrub = active && kind === 'eraser' ? Math.sin(now * 0.02) * t * 0.07 : 0;
   ctx.save();
   ctx.translate(x + scrub, y - hop - work);
-  ctx.rotate(a.tilt);
+  ctx.rotate(a.tilt + dying * TAU * 1.25); // a dying character spins out
   ctx.scale(a.face * k * pop * (1 - a.squash * 0.12 + breathe), k * pop * (1 + a.squash * 0.16 - breathe));
   // Eyes follow the way the character is going, and wander a little when it stands still.
   // Quarter steps keep the sprite cache hitting, so the idle wander does not re-draw the character every frame.
@@ -1595,10 +1597,10 @@ function drawTv(now) {
   const pp = V.players.pencil, ep = V.players.eraser;
   const overlap = Math.abs(pp.x - ep.x) < 0.75 && Math.abs(pp.y - ep.y) < 0.9;
   const pOff = overlap ? -0.28 : 0, eOff = overlap ? 0.28 : 0;
-  if (!V.dead) {
-    drawPlayer('eraser', ep, charAnim.eraser, o, now, eOff, phoneInputs[1].rub && !!gameState);
-    drawPlayer('pencil', pp, charAnim.pencil, o, now, pOff, phoneInputs[0].draw && !!gameState);
-  }
+  // A death spins both characters out over half a second; they pop back up at the start when the level resets.
+  const dying = V.dead ? Math.min(1, Math.max(0, (now - deathAt) / 500)) : 0;
+  drawPlayer('eraser', ep, charAnim.eraser, o, now, eOff, phoneInputs[1].rub && !!gameState, dying);
+  drawPlayer('pencil', pp, charAnim.pencil, o, now, pOff, phoneInputs[0].draw && !!gameState, dying);
   drawIntroWipe(now, ox, oy, t, LV.width, LV.height);
   FX.drawWorld(ctx, ox, oy, t);
   ctx.restore();
@@ -1722,7 +1724,10 @@ function runSimulation(now, frameSeconds) {
   };
   // Whole fixed steps for the real time this frame took; step() ignores input once the level is won or dead.
   const n = simClock.advance(frameSeconds);
+  const wasDead = gameState.dead;
   for (let i = 0; i < n; i++) { step(gameState, inputs, SIM_STEP); handleSimEvents(now); }
+  if (!wasDead && gameState.dead) deathAt = now;
+  if (wasDead && !gameState.dead) respawnAt = now;
   if (gameState.won && !clearScreen) { clearScreen = true; showClear(); }
   if (now - lastHudAt > 100) { lastHudAt = now; broadcastHud(); }
   const moving = gameState.players.pencil.vx !== 0 || gameState.players.eraser.vx !== 0;
