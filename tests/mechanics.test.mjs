@@ -102,10 +102,17 @@ test("a switch with a plate outside its plates list is rejected", () => {
   assert.ok(r.errors.some((e) => /plate must be one of its plates/.test(e)), JSON.stringify(r.errors));
 });
 
-test("level 3's plate is two tiles wide and both are plate tiles", () => {
-  const L3 = LEVELS.find((l) => l.id === 3);
-  assert.deepEqual(L3.switches[0].plates, [[10, 8], [11, 8]]);
-  for (const [x, y] of L3.switches[0].plates) assert.equal(L3.tiles[y][x], "=");
+test("every shipped switch sits on plate tiles and opens real gate cells", () => {
+  for (const L of LEVELS) {
+    for (const sw of L.switches) {
+      const plates = sw.plates && sw.plates.length ? sw.plates : [sw.plate];
+      for (const [x, y] of plates) {
+        assert.ok(["=", "o"].includes(L.tiles[y][x]), `level ${L.id}: plate ${x},${y} is '${L.tiles[y][x]}'`);
+      }
+      assert.ok(sw.gates.length > 0, `level ${L.id}: switch ${sw.id} opens nothing`);
+      for (const [x, y] of sw.gates) assert.equal(L.tiles[y][x], "g", `level ${L.id}: gate ${x},${y}`);
+    }
+  }
 });
 
 test("a timed gate shuts after TG_HALF seconds and crushes a body inside it", () => {

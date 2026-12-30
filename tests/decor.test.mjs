@@ -16,7 +16,7 @@ test("desk props stay outside the grid and inside the canvas, for every level an
     for (const [w, h] of SIZES) {
       const { t, ox, oy } = fit(L, w, h);
       const gx0 = ox, gx1 = ox + L.width * t, gy0 = oy, gy1 = oy + L.height * t;
-      for (const p of deskProps(L.id, L, t, ox, oy)) {
+      for (const p of deskProps(L.id, L, t, ox, oy, w, h)) {
         const r = p.side * Math.SQRT1_2; // half the diagonal: covers any rotation
         const dx = Math.max(gx0 - p.x, 0, p.x - gx1), dy = Math.max(gy0 - p.y, 0, p.y - gy1);
         assert.ok(Math.hypot(dx, dy) >= r, `level ${L.id} at ${w}x${h}: prop touches the grid`);
@@ -29,7 +29,7 @@ test("desk props stay outside the grid and inside the canvas, for every level an
 test("desk props are deterministic and use known kinds", () => {
   const L = LEVELS[0];
   const { t, ox, oy } = fit(L, 1280, 720);
-  const a = deskProps(L.id, L, t, ox, oy), b = deskProps(L.id, L, t, ox, oy);
+  const a = deskProps(L.id, L, t, ox, oy, 1280, 720), b = deskProps(L.id, L, t, ox, oy, 1280, 720);
   assert.deepEqual(a, b);
   assert.equal(a.length, 2);
   for (const p of a) assert.ok(PROP_KINDS.includes(p.kind));
@@ -40,7 +40,7 @@ test("levels get different props (not all the same)", () => {
   const kinds = new Set();
   for (const L of LEVELS) {
     const { t, ox, oy } = fit(L, 1280, 720);
-    for (const p of deskProps(L.id, L, t, ox, oy)) kinds.add(p.kind);
+    for (const p of deskProps(L.id, L, t, ox, oy, 1280, 720)) kinds.add(p.kind);
   }
   assert.ok(kinds.size >= 4, `only ${kinds.size} kinds used across the levels`);
 });

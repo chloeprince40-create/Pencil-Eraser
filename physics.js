@@ -20,6 +20,10 @@ export const MAX_SUBSTEP = 0.2;
 export const STUCK_HOP_S = 0.3;
 export const HOP_V = 9;
 export const HOP_HOLD_S = 0.16;
+// Ink that is too tall or too steep to clear turns the stuck hop into a loop, and a looping hop
+// swallows walking, which reads as "the controls stopped working". Give up after two tries.
+export const MAX_HOP_TRIES = 2;
+export const HOP_GIVE_UP_S = 1.2;
 
 function isSolidTile(state, code, x, y) {
   if (code === "#" || code === "p" || code === "f" || code === "i" || code === "o" || code === "=" || code === "b") return true;
@@ -218,8 +222,11 @@ function moveSubstep(state, p, input, dt) {
   if (input.left) want -= 1;
   if (input.right) want += 1;
   if (want !== 0) p.facing = want > 0 ? 1 : -1;
-  // For the first HOP_HOLD_S of an ink hop, walking is held: beside the stroke, drifting would press the body into its cap.
+  // For the first HOP_HOLD_S of an ink hop, walking is held: beside the stroke, drifting would press
+  // the body into its cap and the rise would stall. The hold is time-boxed, and the give-up rule
+  // below stops a wall of ink from turning it into a loop.
   if (p.hopHold > 0) { p.hopHold -= dt; want = 0; }
+  if (p.hopCool > 0) p.hopCool -= dt;
   p.vx = want * speed;
   const nx = p.x + p.vx * dt;
   let inkBlocked = false;
@@ -234,16 +241,21 @@ function moveSubstep(state, p, input, dt) {
   // Stuck against pencil ink (not walls or paper, which still need the Eraser): hop up over it by itself.
   if (inkBlocked && p.onGround && !p.dead) {
     p.inkStuck = (p.inkStuck || 0) + dt;
-    if (p.inkStuck >= STUCK_HOP_S) {
+    if (p.inkStuck >= STUCK_HOP_S && (p.hopCool || 0) <= 0) {
       // Step back off the ink's side first: pressed against it, the body's box touches the end of the
       // stroke and the rise would stop under its cap. The air carries the walker over.
       const back = p.x - p.facing * 0.15;
       if (!collidesBoxTiles(state, back, p.y) && !inkBlocksSide(state, back, p.y)) p.x = back;
       p.vy = -HOP_V; p.onGround = false; p.inkStuck = 0; p.hopHold = HOP_HOLD_S;
+      p.hopTries = (p.hopTries || 0) + 1;
       state.events.push("hop");
+      // The ink is too tall to clear: stop trying for a moment so the player can walk away. Walking
+      // itself is never held, so the controls stay responsive the whole time.
+      if (p.hopTries >= MAX_HOP_TRIES) { p.hopTries = 0; p.hopCool = HOP_GIVE_UP_S; }
     }
   } else if (!inkBlocked) {
     p.inkStuck = 0;
+    if (p.onGround) p.hopTries = 0;
   }
   const vyIn = p.vy;
   if (!p.onGround) p.vy += GRAVITY * dt; else p.vy = 0;
@@ -309,11 +321,12 @@ function moveSubstep(state, p, input, dt) {
       p.onGround = false;
     }
   }
-  // Landing this step (falling speed was positive, now stopped) on a pad's top edge.
-  if (!p.dead && vyIn > 0 && p.vy === 0) {
+  // A bounce pad throws a body that lands on it, or simply walks onto it, straight up.
+  p.padCool = Math.max(0, (p.padCool || 0) - dt);
+  if (!p.dead && p.onGround && p.padCool <= 0) {
     const bRow = Math.floor(p.y + 0.05), bCol = Math.floor(p.x);
     if (bRow >= 0 && bRow < state.height && bCol >= 0 && bCol < state.width && state.grid[bRow][bCol] === "b" && Math.abs(p.y - bRow) <= 0.1) {
-      p.vy = -10; p.onGround = false;
+      p.vy = -10; p.onGround = false; p.padCool = 0.4;
       state.events.push("bounce");
     }
   }
@@ -434,6 +447,10 @@ export function handleFallingPlatforms(state, dt) {
 }
 
 export function handleSwitches(state) {
+  // A gate cell opens only when every switch wired to it is held. A gate wired to one plate behaves
+  // as a simple lever; a gate wired to two plates is a twin stamp that both players must hold at
+  // once, which is the co-operative move several levels are built on.
+  const gateWiring = new Map();
   for (const sw of state.switches) {
     const p = state.players[sw.owner];
     // A switch may name several plate tiles (sw.plates); standing on any one of them counts.
@@ -442,24 +459,31 @@ export function handleSwitches(state) {
     const wasOpen = sw.open;
     sw.open = standing;
     if (standing && !wasOpen) state.events.push("plate");
-    if (sw.open && !wasOpen) {
-      state.events.push("gate");
-      for (const g of sw.gates) state.openGates.add(g[0] + "," + g[1]);
+    if (sw.open && !wasOpen) state.events.push("gate");
+    for (const g of sw.gates) {
+      const key = g[0] + "," + g[1];
+      if (!gateWiring.has(key)) gateWiring.set(key, []);
+      gateWiring.get(key).push(sw);
     }
-    if (!sw.open && wasOpen) {
-      let canClose = true;
-      for (const g of sw.gates) {
-        for (const key of ["pencil", "eraser"]) {
-          const pl = state.players[key];
-          if (Math.floor(pl.x) === g[0] && Math.floor(pl.y) === g[1]) canClose = false;
-        }
-      }
-      if (canClose) {
-        for (const g of sw.gates) state.openGates.delete(g[0] + "," + g[1]);
-      } else {
-        sw.open = true;
-      }
-    }
+  }
+  // Re-seat every gate from the wiring: open when all of its switches are held.
+  const open = state.openGates;
+  for (const [key, switches] of gateWiring) {
+    const wanted = switches.every((sw) => sw.open);
+    // A gate never shuts on a body: check the whole body box, not just its centre, or a player
+    // leaning out of the clip would be trapped inside it.
+    const [gx, gy] = key.split(",").map(Number);
+    const occupied = ["pencil", "eraser"].some((who) => {
+      const pl = state.players[who];
+      if (!pl || pl.dead) return false;
+      return gx >= Math.floor(pl.x - 0.29) && gx <= Math.floor(pl.x + 0.29)
+        && gy >= Math.floor(pl.y - 0.89) && gy <= Math.floor(pl.y - 0.15);
+    });
+    if (wanted || occupied) open.add(key); else open.delete(key);
+  }
+  // Gates with no switch are never open (validateLevel warns about them).
+  for (const key of [...open]) {
+    if (!gateWiring.has(key)) open.delete(key);
   }
 }
 

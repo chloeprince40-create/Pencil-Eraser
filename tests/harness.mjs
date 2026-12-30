@@ -116,3 +116,8 @@ export function runLevel(level, plan, opts = {}) {
 export function withoutRubs(plan) {
   return plan.filter((st) => !(st.rub || st.rubV || st.rubLine));
 }
+
+// The same plan without any of the pencil's ink. A level that needs the pencil must not be won this way.
+export function withoutStrokes(plan) {
+  return plan.filter((st) => !(st.stroke || st.draw));
+}

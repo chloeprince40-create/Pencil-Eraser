@@ -35,12 +35,19 @@ export function readGamepads(list) {
   return out;
 }
 
-// OR the phone's directions with the gamepad's directions.
+// The phone drives the character; the pad only fills in while the phone is neutral.
+//
+// The old rule OR-ed the two, which let a drifting stick (or a soft D-pad press) report `left` while
+// the phone reported `right`. The simulation turns that into want = right - left = 0, so the player
+// stood still with a finger firmly on the phone - it looked like the controls had died. A source that
+// claims both directions at once is treated as no input, for the same reason.
 export function mergeIntent(phone, pad) {
-  return {
-    left: !!(phone && phone.left) || !!(pad && pad.left),
-    right: !!(phone && phone.right) || !!(pad && pad.right),
-  };
+  const phoneLeft = !!(phone && phone.left), phoneRight = !!(phone && phone.right);
+  if (phoneLeft !== phoneRight) return { left: phoneLeft, right: phoneRight };
+  if (phoneLeft && phoneRight) return { left: false, right: false };
+  const padLeft = !!(pad && pad.left), padRight = !!(pad && pad.right);
+  if (padLeft === padRight) return { left: false, right: false };
+  return { left: padLeft, right: padRight };
 }
 
 // Reports a press only on the frame the button goes down, so a held Start toggles pause once.
@@ -51,4 +58,30 @@ export class PressEdge {
     this.down = !!pressed;
     return rising;
   }
+}
+
+// §94 — stale input. A pad that is held while the game changes state (level start, death, respawn,
+// pause, transition, disconnect) must not fire into the new state. The gate latches whatever is
+// already down and keeps that channel off until the pad releases it once.
+export function createPadGate() {
+  const latch = [null, null];
+  function reset(pads = []) {
+    for (let i = 0; i < 2; i++) {
+      const pad = pads[i];
+      latch[i] = pad ? gamepadIntent(pad) : null;
+    }
+  }
+  function filter(intent, index) {
+    const l = latch[index];
+    if (!l || !intent) return intent;
+    const out = { ...intent };
+    for (const key of ['left', 'right', 'start']) {
+      if (!l[key]) continue;
+      if (out[key]) out[key] = false;
+      else l[key] = false;
+    }
+    return out;
+  }
+  function clear() { latch[0] = null; latch[1] = null; }
+  return { reset, filter, clear };
 }

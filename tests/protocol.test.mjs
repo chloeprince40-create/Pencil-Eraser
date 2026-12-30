@@ -119,7 +119,7 @@ test("rate classes: input and strokes have their own budgets, TV traffic is admi
   assert.equal(rateClassFor("toPhone", "tv"), "admin");
 });
 
-import { reconnectDelayMs, RECONNECT, RATE_CLASSES, padPointToWorld, worldToPadPixel, PAD_SPAN, LOOK_PARTS, DEFAULT_LOOK, cleanLook, isLookPart } from "../protocol.js";
+import { reconnectDelayMs, RECONNECT, RATE_CLASSES, padPointToWorld, worldToPadPixel, PAD_SPAN, LOOK_PARTS, DEFAULT_LOOK, MODELS, cleanLook, isLookPart } from "../protocol.js";
 
 test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitter", () => {
   const none = () => 0, max = () => 0.999999;
@@ -135,8 +135,9 @@ test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitte
 });
 
 test("skin messages accept only listed layer options for the role", () => {
-  const pencil = { finish: "cherry", pattern: "stars", barrel: "hex", ink: "blue", grade: "2B", cap: "brass", wrap: "tape" };
-  const eraser = { sleeve: "sage", pattern: "dots", shape: "wedge", collar: "copper", stamp: "tag" };
+  // A skin message carries a complete look: every layer of the role must be one of its options.
+  const pencil = { ...DEFAULT_LOOK.pencil, finish: "honey", pattern: "dots", cap: "brass", wrap: "tape" };
+  const eraser = { ...DEFAULT_LOOK.eraser, sleeve: "sage", pattern: "dots", shape: "wedge", collar: "copper", stamp: "tag" };
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: pencil }).ok, true);
   assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: eraser }).ok, true);
   // A finish is not an eraser sleeve, and a part from another layer is not allowed.
@@ -147,7 +148,9 @@ test("skin messages accept only listed layer options for the role", () => {
   // Barrel shape and ink colour are pencil layers; a heart is an eraser shape.
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, barrel: "octagon" } }).reason, "bad_part");
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, ink: "pearl" } }).reason, "bad_part");
-  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, shape: "heart" } }).ok, true);
+  // §16: no animal ears, no heart-shaped rubber, no costume parts. A heart is not an eraser.
+  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, shape: "heart" } }).reason, "bad_part");
+  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, shape: "ears" } }).reason, "bad_part");
   assert.equal(validatePhoneMessage({ type: "skin", role: "tv", look: pencil }).reason, "bad_role");
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil" }).reason, "bad_look");
   // Old-style messages (body / accessory) no longer pass.
@@ -155,6 +158,29 @@ test("skin messages accept only listed layer options for the role", () => {
   // Extra keys are dropped.
   const ok = validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, extra: "x" }, junk: 1 });
   assert.deepEqual(ok.value, { type: "skin", role: "eraser", look: eraser });
+});
+
+test("every model is a coherent set of that role's own layers", () => {
+  for (const role of ["pencil", "eraser"]) {
+    for (const [model, preset] of Object.entries(MODELS[role])) {
+      for (const [layer, value] of Object.entries(preset)) {
+        assert.ok(LOOK_PARTS[role][layer], `${role}/${model}: ${layer} is not a layer`);
+        assert.ok(LOOK_PARTS[role][layer].includes(value), `${role}/${model}: ${layer}=${value} is not an option`);
+      }
+      const merged = cleanLook(role, { ...DEFAULT_LOOK[role], ...preset, model });
+      assert.equal(merged.model, model, `${role}/${model} survives cleanLook`);
+      assert.deepEqual({ ...merged, model: undefined }, { ...preset, model: undefined }, `${role}/${model} applies all its layers`);
+    }
+  }
+  // Models are listed first, because choosing one is the decision that matters.
+  assert.equal(Object.keys(LOOK_PARTS.pencil)[0], "model");
+  assert.equal(Object.keys(LOOK_PARTS.eraser)[0], "model");
+});
+
+test("a skin message with a model is accepted, and an invented one is not", () => {
+  const look = { ...DEFAULT_LOOK.pencil, model: "charcoal", finish: "ebony" };
+  assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look }).ok, true);
+  assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...look, model: "laser" } }).reason, "bad_part");
 });
 
 test("looks never include accessories or human parts", () => {
@@ -170,7 +196,7 @@ test("cleanLook fills missing or unknown layers with the defaults", () => {
   assert.deepEqual(cleanLook("pencil", { body: "pink", accessory: "bow" }), DEFAULT_LOOK.pencil);
   assert.deepEqual(cleanLook("eraser", { sleeve: "monolith", shape: "neon" }), { ...DEFAULT_LOOK.eraser, sleeve: "monolith" });
   assert.equal(cleanLook("tv", null), null);
-  assert.equal(cleanLook("pencil", { finish: "navy", pattern: "stars" }).pattern, "stars");
+  assert.equal(cleanLook("pencil", { finish: "midnight", pattern: "zigzag" }).pattern, "zigzag");
   assert.equal(DEFAULT_LOOK.eraser.pattern, "none");
   assert.equal(isLookPart("eraser", "cap", "brass"), false);
 });

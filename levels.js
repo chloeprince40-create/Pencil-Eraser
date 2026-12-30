@@ -1,40 +1,257 @@
-// Level definitions for Pencil & Eraser
-// 30 levels (six worlds of five). Levels 1-14 are 16x9 grids (playtest redo); 15 and later are mostly 12x7. Levels 16-30 are the Coloring Studio, Magical
-// Desk and Master Sketchbook worlds; 30 is the final puzzle boss. Every level is checked by level-validator.js before it loads.
-// Tiles: '#' solid wall, '.' air, 'p' paper (erasable by the eraser), 'f' crumbling floor,
-// 'i' ink (solid), 'o' / '=' pressure plate, 'g' gate, '^' spikes, 'b' bounce pad, 'u' one-way ledge.
-// Doors must sit on the lowest floor the players use; falling more than half a tile below a door
-// row resets the players.
+// Level definitions for Ink & Rubber.
+//
+// Design rules for this set (rewritten from the old 30 corridor levels):
+//   • every level is a conversation between the two roles: the eraser clears paper that the pencil
+//     cannot pass, and the pencil lays ink that the eraser cannot cross without. No level can be
+//     finished by one of them alone (tests/levels.test.mjs proves this by re-playing each plan with
+//     the eraser's rubs, and then with the pencil's strokes, removed);
+//   • levels are built from a handful of co-operative moves, then recombined:
+//       Handshake     – the eraser opens a paper wall for the pencil.
+//       Loan          – the pencil inks a bridge over a pit for the eraser.
+//       Hold          – one player stands on a stamp pad so a paper clip (gate) lifts for the other.
+//       Propping      – a body standing in a lifted clip keeps it lifted after the pad is released.
+//       Refund        – the eraser rubs old ink to give the pencil its graphite back.
+//       Timing        – both must cross a timed clip in the same window.
+//       Ramp          – the pencil inks a slope the eraser climbs, never a straight line.
+//   • doors sit on the lowest floor: the simulation resets a player that falls below its door row.
+//   • a gate lifts while its pad is held OR while a body stands inside the clip, so a player can
+//     prop a clip open for the other and step out of it afterwards.
+//
+// Tiles: '#' wall, '.' air, 'p' paper (eraser only), 'f' crumbling paper, 'i' fixed ink,
+// '=' / 'o' stamp pad (pressure plate), 'g' paper-clip gate, '^' spike, 'b' bounce pad,
+// 'u' one-way shelf, 'n' / 'm' portal pair, 't' timed clip.
 
 export const LEVELS = [
-  { id:1, name:"Margin Line", par:60, width:16, height:9, tiles:["################","#....p.....p...#","#....p.....p...#","#....p.....p...#","#....p.....p...#","#....p.....p...#","#....p.....p...#","#....p.....p...#","################"], pencilStart:[2,8], eraserStart:[3,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"The eraser rubs two paper walls; the pencil waits behind the first." },
-  { id:2, name:"Pins and Ink", par:60, width:16, height:9, tiles:["################","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","###^^###^^######"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:6, notes:"Two spike pits: draw a bridge over each, 6 ink in total." },
-  { id:3, name:"Clip Lock", par:60, width:16, height:9, tiles:["################","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#.....#####.p..#","#.......g...p..#","##########==####"], pencilStart:[2,8], eraserStart:[3,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[{id:1,plate:[11,8],plates:[[10,8],[11,8]],owner:"eraser",gates:[[8,7]]}], ink:4, notes:"The eraser holds the plate to keep the gate open for the pencil." },
-  { id:4, name:"Spike Stitch", par:60, width:16, height:9, tiles:["################","#.........p....#","#.........p....#","#.........p....#","#.........p....#","#.........p....#","#.........p....#","#.........p....#","#####^^^########"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:3, notes:"Ink a bridge over the spikes; the spikes are close together." },
-  { id:5, name:"Ledge Ramp", par:60, width:16, height:9, tiles:["################","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#.....####..p..#","#...........p..#","################"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"Draw a ramp up to the ledge, then rub the wall." },
-  { id:6, name:"Rubber Band", par:60, width:16, height:9, tiles:["################","#...........p..#","#...........p..#","#...........p..#","#####..........#","#..............#","#......####.p..#","#...........p..#","######b#########"], pencilStart:[2,4], eraserStart:[3,4], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"Bounce up off the pad, then rub the wall." },
-  { id:7, name:"Sticky Note Drop", par:60, width:16, height:9, tiles:["################","#...........p..#","#...........p..#","#...........p..#","#####..........#","#..........p...#","#.....uuuuup...#","#..........p...#","################"], pencilStart:[2,4], eraserStart:[1,4], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"Drop the note onto the pencil side, then rub the wall." },
-  { id:8, name:"Pushpin Hop", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","###............#","#..........p...#","#......####p...#","#..........p...#","####b^^^########"], pencilStart:[2,4], eraserStart:[1,4], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"Bounce, then rub the wall." },
-  { id:9, name:"Torn Path", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#..............#","#..............#","#..........p...#","######fff#######"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"Cross the crumbling floor quickly and rub the wall." },
-  { id:10, name:"Clip Wall", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#..............#","#..............#","#..........p...#","#####fff########"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"Cross the crumbling floor and rub the wall." },
-  { id:11, name:"Timed Clip", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#..........p...#","#..........p...#","#.....t....p...#","################"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"Wait for the timed gate to open, then rub the wall." },
-  { id:12, name:"Two Ticks", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#..........p...#","#..........p...#","#....t...t.p...#","################"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"Two timed gates: wait at each one, then rub the wall." },
-  { id:13, name:"Folded Pocket", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#..............#","#.......p......#","#..n...pmp.....#","################"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, notes:"Step into the portal and come out the other side." },
-  { id:14, name:"Plate Swap", par:60, width:16, height:9, tiles:["################","#..........p...#","#..........p...#","#..........p...#","#..........p...#","#..........p...#","#..........p...#","#.....g....p...#","##=#############"], pencilStart:[1,8], eraserStart:[4,8], pencilDoor:[2,8], eraserDoor:[13,8], switches:[{id:1,plate:[2,8],owner:"pencil",gates:[[6,7]]}], ink:4, notes:"Hold the plate to keep the gate open for the eraser." },
-  { id:15, name:"Relay", par:60, width:16, height:9, tiles:["################","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#.....g.nm.p...#","##=#############"], pencilStart:[1,8], eraserStart:[4,8], pencilDoor:[2,8], eraserDoor:[13,8], switches:[{id:1,plate:[2,8],owner:"pencil",gates:[[6,7]]}], ink:4, notes:"Hold the plate and send the eraser through the portal, then rub the wall." },
-  { id:16, name:"Fresh Canvas", par:60, width:16, height:9, tiles:["################","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#...........p..#","######^^########"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:3, dust:4 },
-  { id:17, name:"Hold the Plate", par:60, width:16, height:9, tiles:["################","#...........p..#","#...........p..#","#...........p..#","#...........p..#","#.....g.....p..#","#.....g.....p..#","#.....g.....p..#","##########=#####"], pencilStart:[2,8], eraserStart:[10,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[{"id":1,"plate":[10,8],"owner":"eraser","gates":[[6,5],[6,6],[6,7]]}], ink:4, dust:4 },
-  { id:18, name:"Spring Sketch", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#...........p..#","#...........p..#","#...........p..#","######^^^^######"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:5, dust:4 },
-  { id:19, name:"Portal Pass", par:60, width:16, height:9, tiles:["################","#.......#...p..#","#.......#...p..#","#.......#...p..#","#.......#...p..#","#.......#...p..#","#.......#...p..#","#...n...#m..p..#","################"], pencilStart:[1,8], eraserStart:[2,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:3, dust:4 },
-  { id:20, name:"Long Bridge", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#............p.#","#............p.#","#............p.#","#####^^^^#######"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:5, dust:4 },
-  { id:21, name:"Wall and Bridge", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#....p.........#","#....p.........#","#....p.........#","########^^^#####"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:5, dust:4 },
-  { id:22, name:"Two Walls", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#...p.....p....#","#...p.....p....#","#...p.....p....#","################"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, dust:4 },
-  { id:23, name:"Portal Wall", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#....p.....m...#","#....p.........#","#....p.n.......#","################"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, dust:4 },
-  { id:24, name:"Two Pits", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#............p.#","#............p.#","#............p.#","######^###^^####"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:5, dust:4 },
-  { id:25, name:"Portal Pass", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#....p.......p.#","#....p.......p.#","#..n.p.m.....p.#","#########^^#####"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:5, dust:4 },
-  { id:26, name:"Three Walls", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#...p....p...p.#","#...p....p...p.#","#...p....p...p.#","######^^########"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, dust:4 },
-  { id:27, name:"Ink Ramp", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#............p.#","#............p.#","#.....####...p.#","################"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, dust:4 },
-  { id:28, name:"Full Column", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#..............#","#......p.......#","#......p.......#","#......p.......#","###########^^###"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, dust:4 },
-  { id:29, name:"Portal Columns", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#...p...p......#","#...p...p......#","#...p...p......#","#...pn..pm.....#","###########^^###"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:4, dust:4 },
-  { id:30, name:"The Final Erasure", par:60, width:16, height:9, tiles:["################","#..............#","#..............#","#..............#","#...p...p....p.#","#...p...p....p.#","#...p...p....p.#","#...pn..pm...p.#","###########^^###"], pencilStart:[2,8], eraserStart:[1,8], pencilDoor:[14,8], eraserDoor:[13,8], switches:[], ink:5, dust:4 },
+  /* -------------------------------------------------------------- Draft I: The First Pass */
+  // 1 Shake Hands — paper column + staple pit
+  {
+    id: 1, name: 'Shake Hands', par: 45, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#.....p........#',
+      '#.....p........#',
+      '#.....p........#',
+      '#######^^^######',
+    ],
+    pencilStart: [2, 8], eraserStart: [3, 8],
+    pencilDoor: [14, 8], eraserDoor: [13, 8],
+    switches: [], ink: 6, dust: 5,
+  },
+
+  // 2 Call and Answer — paper, then the pencil holds the stamp pad for the eraser
+  {
+    id: 2, name: 'Call and Answer', par: 60, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#......#.......#',
+      '#......#.......#',
+      '#......#.......#',
+      '#......#.......#',
+      '#..p...#.......#',
+      '#..p...#.......#',
+      '#..p...g.......#',
+      '######=##^^^####',
+    ],
+    pencilStart: [1, 8], eraserStart: [4, 8],
+    pencilDoor: [2, 8], eraserDoor: [13, 8],
+    switches: [{ id: 1, plate: [6, 8], owner: 'pencil', gates: [[7, 7]] }], ink: 6, dust: 4,
+  },
+
+  // 3 Stepping Stone — the pencil bridges the pit; the eraser holds the pad and peels the paper
+  {
+    id: 3, name: 'Stepping Stone', par: 60, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#..........#...#',
+      '#..........#...#',
+      '#..........#...#',
+      '#..........#...#',
+      '#.........p#...#',
+      '#.........p#...#',
+      '#.........pg...#',
+      '#####^^^#=######',
+    ],
+    pencilStart: [2, 8], eraserStart: [3, 8],
+    pencilDoor: [14, 8], eraserDoor: [1, 8],
+    switches: [{ id: 1, plate: [9, 8], owner: 'eraser', gates: [[11, 7]] }], ink: 6, dust: 6,
+  },
+
+  // 4 Ramp Up — ink ramp onto a stamp block, the eraser holds the pad, the pencil props the clip
+  {
+    id: 4, name: 'Ramp Up', par: 70, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#...........#..#',
+      '#...........#..#',
+      '#...........#..#',
+      '#...........#..#',
+      '#....p......#..#',
+      '#....p......#..#',
+      '#....p...#=.g..#',
+      '################',
+    ],
+    pencilStart: [1, 8], eraserStart: [2, 8],
+    pencilDoor: [14, 8], eraserDoor: [6, 8],
+    switches: [{ id: 1, plate: [10, 7], owner: 'eraser', gates: [[12, 7]] }], ink: 5, dust: 5,
+  },
+
+  // 5 Ink Loan — three pits, the eraser must rub the first bridges to pay for the last
+  {
+    id: 5, name: 'Ink Loan', par: 80, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '###^^##^^##^^###',
+    ],
+    pencilStart: [1, 8], eraserStart: [2, 8],
+    pencilDoor: [14, 8], eraserDoor: [13, 8],
+    switches: [], ink: 5, dust: 6,
+  },
+
+  /* ---------------------------------------------------------------- Draft II: Marginalia */
+  // 6 Dried Ink — a pit for the pencil's bridge, a dried-ink wall only the eraser can peel
+  {
+    id: 6, name: 'Dried Ink', par: 70, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#.......i......#',
+      '#.......i......#',
+      '#.......i......#',
+      '####^^##########',
+    ],
+    pencilStart: [1, 8], eraserStart: [2, 8],
+    pencilDoor: [14, 8], eraserDoor: [13, 8],
+    switches: [], ink: 5, dust: 5,
+  },
+
+  // 7 Two-Way Street — paper, pit, dried ink
+  {
+    id: 7, name: 'Two-Way Street', par: 90, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#...p......i...#',
+      '#...p......i...#',
+      '#...p......i...#',
+      '#######^^#######',
+    ],
+    pencilStart: [1, 8], eraserStart: [2, 8],
+    pencilDoor: [14, 8], eraserDoor: [13, 8],
+    switches: [], ink: 5, dust: 7,
+  },
+
+  // 8 Timed Turn — pits either side, paper in the middle, a timed clip between
+  {
+    id: 8, name: 'Timed Turn', par: 80, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#..............#',
+      '#......p.......#',
+      '#......p.......#',
+      '#......p.t.....#',
+      '####^^#####^^###',
+    ],
+    pencilStart: [2, 8], eraserStart: [1, 8],
+    pencilDoor: [14, 8], eraserDoor: [13, 8],
+    switches: [], ink: 6, dust: 5,
+  },
+
+  // 9 Spring Cleaning — pad launch onto the stamp block, pit bridged by the pencil, paper to peel
+  {
+    id: 9, name: 'Spring Cleaning', par: 90, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#............#.#',
+      '#............#.#',
+      '#............#.#',
+      '#............#.#',
+      '#..p.........#.#',
+      '#..p.........#.#',
+      '#..p......#=.g.#',
+      '#####^^#b#######',
+    ],
+    pencilStart: [1, 8], eraserStart: [2, 8],
+    pencilDoor: [14, 8], eraserDoor: [12, 8],
+    switches: [{ id: 1, plate: [11, 7], owner: 'eraser', gates: [[13, 7]] }], ink: 6, dust: 5,
+  },
+
+  // 10 Hand Over Hand — the eraser holds the pad, the pencil walks into the clip to prop it open
+  {
+    id: 10, name: 'Hand Over Hand', par: 90, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#........#.....#',
+      '#........#.....#',
+      '#........#.....#',
+      '#........#.....#',
+      '#..p.....#.....#',
+      '#..p.....#.....#',
+      '#..p.....g.....#',
+      '####=^^#########',
+    ],
+    pencilStart: [1, 8], eraserStart: [2, 8],
+    pencilDoor: [14, 8], eraserDoor: [13, 8],
+    switches: [{ id: 1, plate: [4, 8], owner: 'eraser', gates: [[9, 7]] }], ink: 6, dust: 5,
+  },
+
+  /* --------------------------------------------------------------- Draft III: The Struck Page */
+  // 11 Three Keys — paper, pit, pad and clip
+  {
+    id: 11, name: 'Three Keys', par: 90, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#.........#....#',
+      '#.........#....#',
+      '#.........#....#',
+      '#.........#....#',
+      '#...p.....#....#',
+      '#...p.....#....#',
+      '#...p.....g....#',
+      '######^^=#######',
+    ],
+    pencilStart: [2, 8], eraserStart: [1, 8],
+    pencilDoor: [14, 8], eraserDoor: [1, 8],
+    switches: [{ id: 1, plate: [8, 8], owner: 'eraser', gates: [[10, 7]] }], ink: 7, dust: 5,
+  },
+
+  // 12 The Last Erasure — paper, pit, dried ink, pad and a clip the pencil must prop
+  {
+    id: 12, name: 'The Last Erasure', par: 110, width: 16, height: 9,
+    tiles: [
+      '################',
+      '#...........#..#',
+      '#...........#..#',
+      '#...........#..#',
+      '#...........#..#',
+      '#..p.....i..#..#',
+      '#..p.....i..#..#',
+      '#..p.....i..g..#',
+      '#####^^####=####',
+    ],
+    pencilStart: [1, 8], eraserStart: [2, 8],
+    pencilDoor: [14, 8], eraserDoor: [13, 8],
+    switches: [{ id: 1, plate: [11, 8], owner: 'eraser', gates: [[12, 7]] }], ink: 7, dust: 8,
+  },
 ];
+
+export default LEVELS;
