@@ -63,6 +63,9 @@ const I18N = {
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
     soundTest: 'Test', soundLive: 'Audio running', soundLocked: 'Audio locked - press the TV once anywhere',
     soundTestHint: 'A test plays on that channel only. If the music test is silent, the music is muted, not missing.',
+    sfxHint: 'Each mark on the page has its own sound. Tap one to hear it before you decide it is wrong.',
+    sfx_draw: 'graphite', sfx_rub: 'rub', sfx_paper: 'page', sfx_tear: 'tear',
+    sfx_plate: 'stamp', sfx_gate: 'clip', sfx_sharpen: 'sharpen', sfx_clear: 'revision',
     tipScissors: 'Scissors: touch them and the level starts again.', tipBand: 'Rubber band: stand on it to spring up.',
     tipRuler: 'Ruler: a one-way ledge. Stand on it, or jump up through it from below.', tipClipGate: 'Paper clip: a gate that lifts when its button is pressed.',
     tipBinderClip: 'Binder clip: it opens and shuts on a timer.', tipNote: 'Sticky note: it drops a moment after you stand on it.',
@@ -86,6 +89,9 @@ const I18N = {
     soundTitle: 'Son', soundMusic: 'Musique', soundSfx: 'Effets', soundUi: 'Interface', back: 'Retour',
     soundTest: 'Essai', soundLive: 'Audio actif', soundLocked: 'Audio bloque - touchez la TV une fois',
     soundTestHint: "Un essai ne joue que sur ce canal. Si l'essai musique est muet, la musique est coupee, pas absente.",
+    sfxHint: "Chaque marque sur la page a son propre son. Touchez-en une pour l'entendre avant de la juger.",
+    sfx_draw: 'mine', sfx_rub: 'gomme', sfx_paper: 'page', sfx_tear: 'dechirure',
+    sfx_plate: 'tampon', sfx_gate: 'trombone', sfx_sharpen: 'taille', sfx_clear: 'revision',
     tipScissors: 'Ciseaux : si vous les touchez, le niveau recommence.', tipBand: 'Élastique : posez-vous dessus pour rebondir.',
     tipRuler: 'Règle : une marche à sens unique. Posez-vous dessus, ou sautez à travers par en dessous.', tipClipGate: 'Trombone : une porte qui se lève quand son bouton est pressé.',
     tipBinderClip: 'Pince à dossier : elle s\'ouvre et se ferme à intervalles.', tipNote: 'Post-it : il tombe peu après que vous vous êtes posé dessus.',
@@ -427,6 +433,9 @@ function showSound(back) {
       ${row('volSfx', 'soundSfx', v.sfx)}
       ${row('volUi', 'soundUi', v.ui)}
       <p class="hint">${T('soundTestHint')}</p>
+      <p class="hint">${T('sfxHint')}</p>
+      <div class="pillRow sfxRow">${['draw', 'rub', 'paper', 'tear', 'plate', 'gate', 'sharpen', 'clear']
+        .map((n) => `<button class="btn ghost sfxTest" data-sfx="${n}" type="button">${T('sfx_' + n)}</button>`).join('')}</div>
       <div class="pillRow"><button class="btn mint" id="soundBackBtn" type="button">${T('back')}</button></div>
     </div>`, 'sound');
   const bind = (id, bus) => {
@@ -440,6 +449,11 @@ function showSound(back) {
     if (test) test.onclick = () => { audio.unlock(); audio.testBus(bus); };
   };
   bind('volMusic', 'music'); bind('volSfx', 'sfx'); bind('volUi', 'ui');
+  // Each effect can be auditioned on its own, so "I do not like the sounds" can be answered with
+  // "here is the one you do not like" instead of turning the bus down.
+  document.querySelectorAll('.sfxTest').forEach((b) => {
+    b.onclick = () => { audio.unlock(); audio.sfx(b.dataset.sfx); };
+  });
   const bb = $('soundBackBtn');
   if (bb) bb.onclick = () => { if (back === 'pause') showPaused(); else showRoomCode(); };
 }
@@ -881,6 +895,8 @@ function rebuildBoard() {
   c.strokeStyle = 'rgba(196,54,47,.30)';
   c.lineWidth = Math.max(1.5, t * 0.02);
   c.beginPath(); c.moveTo(ox + t * 0.42, oy); c.lineTo(ox + t * 0.42, oy + L.height * t); c.stroke();
+  // The state of the draft. Chapter I is a clean pass; by VI almost everything is struck out.
+  paintPageState(c, ox, oy, L, t, chapterOf(L.id));
   c.restore();
   // Folded corner: a page that has been handled.
   {
@@ -1024,6 +1040,117 @@ function drawTimedGate(c, px, py, t, shut) {
 // The page's dark masses are ink: a hand-filled block with a rough double outline. Paper ('p') is the
 // opposite material - an ivory card with a torn edge and a red delete tick - which is why only the
 // Eraser can take it away. See docs/THEME.md for the material rules.
+// Which draft a level belongs to (I…VI). The page keeps the state of the chapter it is in.
+const CHAPTERS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+function chapterOf(levelId) {
+  const w = worldOfLevel(levelId, WORLDS);
+  const i = w ? CHAPTERS.indexOf(w.chapter) : 0;
+  return i < 0 ? 1 : i + 1;
+}
+
+// Marks left on the sheet before the level starts: margin notes, struck passages, pasted slips, and
+// finally a page that is nearly blank. Deterministic per level, so a board always looks the same.
+function paintPageState(c, ox, oy, L, t, ch) {
+  if (ch <= 1) return;
+  let seed = ((L.id * 48271) % 2147483647) || 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pw = L.width * t, ph = L.height * t;
+  c.save();
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+
+  if (ch === 2) {
+    // Marginalia: the editor's notes crowding the gutter, and numbers referring to insertions.
+    c.strokeStyle = 'rgba(42,42,48,.38)';
+    c.lineWidth = Math.max(1.2, t * 0.016);
+    const notes = 7;
+    for (let i = 0; i < notes; i++) {
+      const nx = ox + t * (0.52 + rnd() * 0.22);
+      const ny = oy + ph * (0.1 + 0.78 * ((i + 0.5) / notes)) + (rnd() - 0.5) * t * 0.25;
+      const w2 = t * (0.55 + rnd() * 0.7);
+      for (let k = 0; k < 3; k++) {
+        const ly = ny + k * t * 0.12;
+        c.beginPath();
+        for (let j = 0; j <= 7; j++) {
+          const u = j / 7;
+          c.lineTo(nx + w2 * u, ly + Math.sin(u * 9 + k * 2.1 + i) * t * 0.022);
+        }
+        c.stroke();
+      }
+    }
+    // Numbered insertions out in the right margin, each with a small arrow back into the text.
+    c.fillStyle = 'rgba(42,42,48,.4)';
+    c.font = `${Math.round(t * 0.22)}px "Courier Prime", monospace`;
+    c.textAlign = 'center';
+    c.strokeStyle = 'rgba(42,42,48,.34)';
+    c.lineWidth = Math.max(1, t * 0.013);
+    for (let i = 0; i < 3; i++) {
+      const nx = ox + pw - t * (1.05 + rnd() * 0.25);
+      const ny = oy + ph * (0.16 + 0.62 * (i / 3)) + rnd() * t * 0.3;
+      c.fillText(String(1 + Math.floor(rnd() * 12)), nx, ny);
+      c.beginPath();
+      c.moveTo(nx - t * 0.1, ny - t * 0.06);
+      c.quadraticCurveTo(nx - t * 0.3, ny - t * 0.12, nx - t * 0.5, ny - t * 0.24);
+      c.stroke();
+    }
+  }
+
+  if (ch >= 3) {
+    // Struck passages: long correction-red slashes over whole lines of the page.
+    const lines = ch >= 6 ? 14 : ch >= 5 ? 9 : ch >= 4 ? 6 : 4;
+    for (let i = 0; i < lines; i++) {
+      const ly = oy + t * (0.55 + rnd() * (L.height - 1.1));
+      const x1 = ox + t * (0.15 + rnd() * 0.5), x2 = Math.min(ox + pw - t * 0.1, x1 + t * (1.2 + rnd() * 3.4));
+      c.strokeStyle = `rgba(196,54,47,${(0.18 + rnd() * 0.28).toFixed(3)})`;
+      c.lineWidth = Math.max(1.4, t * (0.02 + rnd() * 0.02));
+      c.beginPath();
+      c.moveTo(x1, ly);
+      c.quadraticCurveTo((x1 + x2) / 2, ly + t * 0.03, x2, ly + t * 0.005);
+      c.stroke();
+    }
+  }
+
+  if (ch >= 4) {
+    // The editor's hand: a ring around a phrase, a stet mark in the margin.
+    for (let i = 0; i < 3; i++) {
+      const cx = ox + t * (0.8 + rnd() * (L.width - 2));
+      const cy = oy + t * (0.9 + rnd() * (L.height - 2));
+      c.strokeStyle = 'rgba(142,31,27,.3)';
+      c.lineWidth = Math.max(1.4, t * 0.022);
+      c.beginPath(); c.ellipse(cx, cy, t * (0.35 + rnd() * 0.5), t * (0.16 + rnd() * 0.16), rnd() * 0.4 - 0.2, 0, TAU); c.stroke();
+    }
+  }
+
+  if (ch >= 5) {
+    // Rewrite: slips pasted over the old text, seams and torn lower edges showing.
+    for (let i = 0; i < (ch >= 6 ? 2 : 3); i++) {
+      const sx2 = ox + t * (0.3 + rnd() * (L.width - 3));
+      const sy2 = oy + t * (0.8 + rnd() * (L.height - 2.6));
+      const sw = t * (0.9 + rnd() * 1.3), sh = t * (0.7 + rnd() * 0.9);
+      c.save();
+      c.translate(sx2, sy2);
+      c.rotate((rnd() - 0.5) * 0.06);
+      c.shadowColor = 'rgba(58,42,63,.22)'; c.shadowBlur = t * 0.1; c.shadowOffsetY = t * 0.06;
+      c.fillStyle = 'rgba(255,248,230,.92)';
+      c.beginPath();
+      c.moveTo(0, 0); c.lineTo(sw, 0);
+      c.lineTo(sw, sh * 0.82);
+      for (let k = 0; k <= 6; k++) c.lineTo(sw - (sw / 6) * k, sh * (k % 2 ? 0.82 : 1));
+      c.lineTo(0, sh);
+      c.closePath(); c.fill();
+      c.shadowColor = 'transparent';
+      c.strokeStyle = 'rgba(42,42,48,.18)'; c.lineWidth = Math.max(1, t * 0.012); c.stroke();
+      c.restore();
+    }
+  }
+
+  if (ch >= 6) {
+    // Final proof: the page is going blank.
+    c.fillStyle = 'rgba(255,252,242,.5)';
+    c.fillRect(ox, oy, pw, ph);
+  }
+  c.restore();
+}
 function paintWall(c, G, x, y, px, py, t) {
   const H = G.length, W = G[0].length;
   const leftAir = x > 0 && !isSolid(G[y][x - 1]);
