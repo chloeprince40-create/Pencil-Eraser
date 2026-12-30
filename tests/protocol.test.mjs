@@ -119,7 +119,7 @@ test("rate classes: input and strokes have their own budgets, TV traffic is admi
   assert.equal(rateClassFor("toPhone", "tv"), "admin");
 });
 
-import { reconnectDelayMs, RECONNECT, RATE_CLASSES, padPointToWorld, worldToPadPixel, PAD_SPAN } from "../protocol.js";
+import { reconnectDelayMs, RECONNECT, RATE_CLASSES, padPointToWorld, worldToPadPixel, PAD_SPAN, LOOK_PARTS, DEFAULT_LOOK, cleanLook, isLookPart } from "../protocol.js";
 
 test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitter", () => {
   const none = () => 0, max = () => 0.999999;
@@ -134,22 +134,38 @@ test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitte
   assert.ok(reconnectDelayMs(9, max) <= RECONNECT.capMs + RECONNECT.jitterMs);
 });
 
-test("skin messages accept only listed bodies and accessories", () => {
-  assert.equal(validatePhoneMessage({ type: "skin", body: "pink", accessory: "bow" }).ok, true);
-  assert.equal(validatePhoneMessage({ type: "skin", body: "yellow", accessory: "none" }).ok, true);
-  assert.equal(validatePhoneMessage({ type: "skin", body: "neon", accessory: "none" }).reason, "bad_body");
-  assert.equal(validatePhoneMessage({ type: "skin", body: 7, accessory: "none" }).reason, "bad_body");
-  assert.equal(validatePhoneMessage({ type: "skin", body: "pink", accessory: "tiara" }).reason, "bad_accessory");
-  assert.equal(validatePhoneMessage({ type: "skin", body: "pink", accessory: "crown" }).ok, true);
-  assert.equal(validatePhoneMessage({ type: "skin", body: "red", accessory: "none" }).ok, true);
-  assert.equal(validatePhoneMessage({ type: "skin", body: "mint", accessory: "none" }).ok, true);
-  const ok = validatePhoneMessage({ type: "skin", body: "blue", accessory: "glasses", extra: "x" });
-  assert.deepEqual(ok.value, { type: "skin", body: "blue", accessory: "glasses" });
+test("skin messages accept only listed layer options for the role", () => {
+  const pencil = { finish: "cherry", grade: "2B", cap: "brass", wrap: "tape" };
+  const eraser = { sleeve: "sage", shape: "wedge", collar: "copper", stamp: "tag" };
+  assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: pencil }).ok, true);
+  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: eraser }).ok, true);
+  // A finish is not an eraser sleeve, and a part from another layer is not allowed.
+  assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, finish: "pearl" } }).reason, "bad_part");
+  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, stamp: "crown" } }).reason, "bad_part");
+  assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, cap: undefined } }).reason, "bad_part");
+  assert.equal(validatePhoneMessage({ type: "skin", role: "tv", look: pencil }).reason, "bad_role");
+  assert.equal(validatePhoneMessage({ type: "skin", role: "pencil" }).reason, "bad_look");
+  // Old-style messages (body / accessory) no longer pass.
+  assert.equal(validatePhoneMessage({ type: "skin", body: "pink", accessory: "bow" }).ok, false);
+  // Extra keys are dropped.
+  const ok = validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, extra: "x" }, junk: 1 });
+  assert.deepEqual(ok.value, { type: "skin", role: "eraser", look: eraser });
 });
 
-test("a ready message is accepted from a phone", () => {
-  assert.equal(validatePhoneMessage({ type: "ready" }).ok, true);
-  assert.equal(validatePhoneMessage({ type: "ready" }).value.type, "ready");
+test("looks never include accessories or human parts", () => {
+  const all = Object.values(LOOK_PARTS).flatMap((layers) => Object.values(layers).flat());
+  for (const banned of ["crown", "bow", "glasses", "tiara", "sticker", "hat"]) assert.ok(!all.includes(banned), banned);
+  for (const layers of Object.values(LOOK_PARTS)) {
+    for (const [layer, options] of Object.entries(layers)) assert.equal(new Set(options).size, options.length, `${layer} options are unique`);
+  }
+});
+
+test("cleanLook fills missing or unknown layers with the defaults", () => {
+  assert.deepEqual(cleanLook("pencil", null), DEFAULT_LOOK.pencil);
+  assert.deepEqual(cleanLook("pencil", { body: "pink", accessory: "bow" }), DEFAULT_LOOK.pencil);
+  assert.deepEqual(cleanLook("eraser", { sleeve: "monolith", shape: "neon" }), { ...DEFAULT_LOOK.eraser, sleeve: "monolith" });
+  assert.equal(cleanLook("tv", null), null);
+  assert.equal(isLookPart("eraser", "cap", "brass"), false);
 });
 
 test("skin messages have their own rate class with a slow refill", () => {

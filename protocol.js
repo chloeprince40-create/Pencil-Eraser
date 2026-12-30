@@ -73,11 +73,42 @@ export const LIMITS = {
 
 const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", "pauseToggle", "pause", "ping", "skin", "ready"]);
 
-// Character looks a phone can choose. Each role has its own bodies; accessories are shared.
-export const LOOKS = Object.freeze({ pencil: Object.freeze(["yellow", "graphite", "red"]), eraser: Object.freeze(["pink", "white", "blue", "mint"]) });
-export const ACCESSORIES = Object.freeze(["none", "bow", "glasses", "sticker", "crown"]);
-// True when a body belongs to the role's list (the TV also checks the slot's role).
-export function isLookFor(role, body) { return !!LOOKS[role] && LOOKS[role].includes(body); }
+// Customisation layers (Splatoon-style): each role picks one option per layer. Options are stationery
+// finishes and parts only. The TV never draws a value that is not in these lists.
+export const LOOK_PARTS = Object.freeze({
+  pencil: Object.freeze({
+    finish: Object.freeze(["yellow", "cherry", "forest", "navy", "lacquer", "cedar"]),
+    grade: Object.freeze(["HB", "2B", "4H", "6B"]),
+    cap: Object.freeze(["none", "brass", "pinkCap", "whiteCap"]),
+    wrap: Object.freeze(["none", "band", "tape", "label"]),
+  }),
+  eraser: Object.freeze({
+    sleeve: Object.freeze(["pearl", "vinyl", "monolith", "sage", "cream"]),
+    shape: Object.freeze(["block", "wedge", "round"]),
+    collar: Object.freeze(["none", "paper", "silver", "copper"]),
+    stamp: Object.freeze(["none", "ring", "tag"]),
+  }),
+});
+export const DEFAULT_LOOK = Object.freeze({
+  pencil: Object.freeze({ finish: "yellow", grade: "HB", cap: "none", wrap: "none" }),
+  eraser: Object.freeze({ sleeve: "pearl", shape: "block", collar: "none", stamp: "none" }),
+});
+// True when `value` is an option of the role's layer.
+export function isLookPart(role, layer, value) {
+  const layers = LOOK_PARTS[role];
+  return !!layers && Object.prototype.hasOwnProperty.call(layers, layer) && layers[layer].includes(value);
+}
+// A complete look for the role. Missing or unknown layers take the default, so old saved looks still load.
+export function cleanLook(role, look) {
+  const layers = LOOK_PARTS[role];
+  if (!layers) return null;
+  const out = {};
+  for (const layer of Object.keys(layers)) {
+    const v = look && typeof look === "object" ? look[layer] : undefined;
+    out[layer] = layers[layer].includes(v) ? v : DEFAULT_LOOK[role][layer];
+  }
+  return out;
+}
 const TV_TYPES = new Set(["toPhone", "broadcast", "ping"]);
 const ROLES = new Set(["tv", "phone"]);
 
@@ -158,10 +189,15 @@ export function validatePhoneMessage(msg) {
       return { ok: true, value: out };
     }
     case "skin": {
-      // Looks are picked from fixed lists, so the TV never draws an unknown body or accessory.
-      if (typeof msg.body !== "string" || !Object.values(LOOKS).some((list) => list.includes(msg.body))) return { ok: false, reason: "bad_body" };
-      if (!ACCESSORIES.includes(msg.accessory)) return { ok: false, reason: "bad_accessory" };
-      return { ok: true, value: { type: "skin", body: msg.body, accessory: msg.accessory } };
+      // Each layer must be one of the role's listed options, so the TV never draws an unknown part.
+      if (msg.role !== "pencil" && msg.role !== "eraser") return { ok: false, reason: "bad_role" };
+      if (!msg.look || typeof msg.look !== "object") return { ok: false, reason: "bad_look" };
+      const look = {};
+      for (const layer of Object.keys(LOOK_PARTS[msg.role])) {
+        if (!isLookPart(msg.role, layer, msg.look[layer])) return { ok: false, reason: "bad_part" };
+        look[layer] = msg.look[layer];
+      }
+      return { ok: true, value: { type: "skin", role: msg.role, look } };
     }
     case "select": {
       // Level IDs are 1-based, the same numbering the TV sends in its level messages.
