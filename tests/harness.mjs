@@ -74,6 +74,16 @@ export function runLevel(level, plan, opts = {}) {
       holdStill(6);
     } else if (st.wait) {
       holdStill(Math.round(st.wait * 60));
+    } else if (st.waitNextGate) {
+      // Hold still until the timed gates have closed and opened again with at least st.waitNextGate seconds left.
+      // Use this in a pocket between two gates that share a timer: crossing the first gate uses up the open window.
+      let sawClosed = !s.tgOpen;
+      for (let k = 0; k < 60 * 12; k++) {
+        if (!s.tgOpen) { sawClosed = true; frame({}, {}); continue; }
+        const left = TG_HALF - (s.time % (2 * TG_HALF));
+        if (sawClosed && left >= st.waitNextGate) break;
+        frame({}, {});
+      }
     } else if (st.waitGate) {
       // Hold still until the timed gates are open and have at least st.waitGate seconds left.
       for (let k = 0; k < 60 * 12; k++) {
