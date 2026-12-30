@@ -119,7 +119,7 @@ test("rate classes: input and strokes have their own budgets, TV traffic is admi
   assert.equal(rateClassFor("toPhone", "tv"), "admin");
 });
 
-import { reconnectDelayMs, RECONNECT, RATE_CLASSES } from "../protocol.js";
+import { reconnectDelayMs, RECONNECT, RATE_CLASSES, padPointToWorld, worldToPadPixel, PAD_SPAN } from "../protocol.js";
 
 test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitter", () => {
   const none = () => 0, max = () => 0.999999;
@@ -155,4 +155,18 @@ test("a ready message is accepted from a phone", () => {
 test("skin messages have their own rate class with a slow refill", () => {
   assert.equal(rateClassFor("skin", "phone"), "skin");
   assert.ok(RATE_CLASSES.skin && RATE_CLASSES.skin.rate <= 1 && RATE_CLASSES.skin.burst >= 5);
+});
+
+test("the pad pointer maps to the same 10-tile span that the pad draws", () => {
+  const rect = { left: 0, top: 0, width: 600, height: 600 };
+  const me = { x: 4, y: 3 };
+  const centre = padPointToWorld(300, 300, rect, me);
+  assert.ok(Math.abs(centre.x - 4) < 1e-9 && Math.abs(centre.y - 3) < 1e-9, "pad centre is the player");
+  // With PAD_SPAN = 10 the pad is 10 tiles wide, so the right edge is 5 tiles away.
+  const edge = padPointToWorld(600, 300, rect, me);
+  assert.ok(Math.abs(edge.x - 9) < 1e-9, `right edge should be +5 tiles, got ${edge.x}`);
+  assert.equal(PAD_SPAN, 10);
+  // worldToPadPixel is the inverse of padPointToWorld.
+  const px = worldToPadPixel(9, 3, rect, me);
+  assert.ok(Math.abs(px.px - 600) < 1e-9 && Math.abs(px.py - 300) < 1e-9, "inverse maps back to the edge");
 });

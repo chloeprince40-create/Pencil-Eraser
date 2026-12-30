@@ -15,6 +15,11 @@ const INK_RADIUS = 0.2;
 // Largest move, in tiles, made in one collision substep. Longer moves are split so a body can
 // never pass through a floor or wall in a single step.
 export const MAX_SUBSTEP = 0.2;
+// A walker stuck against pencil ink hops by itself. It must keep pressing into the ink for STUCK_HOP_S,
+// on the ground; the hop is HOP_V up (about 1.8 tile). Walking is held only while the body still overlaps the ink.
+export const STUCK_HOP_S = 0.3;
+export const HOP_V = 9;
+export const HOP_HOLD_S = 0.16;
 
 function isSolidTile(state, code, x, y) {
   if (code === "#" || code === "p" || code === "f" || code === "i" || code === "o" || code === "=" || code === "b") return true;
@@ -213,14 +218,32 @@ function moveSubstep(state, p, input, dt) {
   if (input.left) want -= 1;
   if (input.right) want += 1;
   if (want !== 0) p.facing = want > 0 ? 1 : -1;
+  // For the first HOP_HOLD_S of an ink hop, walking is held: beside the stroke, drifting would press the body into its cap.
+  if (p.hopHold > 0) { p.hopHold -= dt; want = 0; }
   p.vx = want * speed;
   const nx = p.x + p.vx * dt;
+  let inkBlocked = false;
   if (collidesBoxTiles(state, nx, p.y)) {
     p.vx = 0;
   } else if (!inkBlocksSide(state, nx, p.y)) {
     p.x = nx;
   } else {
     p.vx = 0;
+    inkBlocked = true;
+  }
+  // Stuck against pencil ink (not walls or paper, which still need the Eraser): hop up over it by itself.
+  if (inkBlocked && p.onGround && !p.dead) {
+    p.inkStuck = (p.inkStuck || 0) + dt;
+    if (p.inkStuck >= STUCK_HOP_S) {
+      // Step back off the ink's side first: pressed against it, the body's box touches the end of the
+      // stroke and the rise would stop under its cap. The air carries the walker over.
+      const back = p.x - p.facing * 0.15;
+      if (!collidesBoxTiles(state, back, p.y) && !inkBlocksSide(state, back, p.y)) p.x = back;
+      p.vy = -HOP_V; p.onGround = false; p.inkStuck = 0; p.hopHold = HOP_HOLD_S;
+      state.events.push("hop");
+    }
+  } else if (!inkBlocked) {
+    p.inkStuck = 0;
   }
   const vyIn = p.vy;
   if (!p.onGround) p.vy += GRAVITY * dt; else p.vy = 0;

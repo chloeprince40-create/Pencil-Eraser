@@ -14,8 +14,11 @@ export function extractPhoneMessage(msg) {
 }
 
 // Copy a phone input message into the TV's per-slot input table.
+// World tiles visible across the drawing pad (app.js drawPadPreview uses the same value).
+export const PAD_SPAN = 10;
+
 export function padPointToWorld(clientX, clientY, rect, myPos) {
-  const scale = rect.width / 6;
+  const scale = rect.width / PAD_SPAN;
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
   return {
@@ -24,7 +27,7 @@ export function padPointToWorld(clientX, clientY, rect, myPos) {
   };
 }
 export function worldToPadPixel(wx, wy, rect, myPos) {
-  const scale = rect.width / 6;
+  const scale = rect.width / PAD_SPAN;
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
   return {
