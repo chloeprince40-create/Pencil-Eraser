@@ -21,11 +21,12 @@ are kept below for reference, newest first.
 ### Not done
 - **Effects and decoration (point 9).** Not started. The levels use the existing tiles only, with no new decoration.
 - **Ink budgets on levels 16–30.** Each level sets its own budget (3–5 tiles). They have not been tuned in a browser.
-- **A stroke that starts below the floor is refused entirely.** `applyStrokeToState` (game.js) stops at the first point outside the level, so a rub or line that starts in the blank paper under the floor does nothing, even if its later points are inside. Found in the browser check. Fix options: skip leading outside points instead of stopping, or show the pad's floor line. Not changed: it changes the rules and the physics digest, so it needs a decision.
 - **Effects and decoration (point 9)**: the original wording of point 9 is not in the repo; only the label is. Needs the user's wording before work.
 - **Looks in storage.** Looks are kept in localStorage (`pe_look_pencil`, `pe_look_eraser`), not in `save-manager.js`. Accessories are not drawn on the HUD portraits.
 - **Looks stay in localStorage (decision).** Looks are a device preference (`pe_look_pencil`, `pe_look_eraser`), not level progress, so they are not in `save-manager.js` and need no save migration.
 - **Ground shadow under overhangs (`drawShadowBand`).** Left as terrain shading. The character shadow already follows position (`groundGap`).
+
+- **A stroke that starts below the floor counts once it enters the level.** `applyStrokeToState` (game.js) skips leading points outside the level instead of stopping at the first one; once a stroke has started, leaving the level still ends it. Tests in `tests/mechanics.test.mjs`. The change alters the physics digest for 16 entries (seeded plays of levels 4, 9, 10, 15, 16, 20, 21, 22, 23, 24, 25, 28, 29); all 30 plans still win in the test suite. The digest was regenerated. Browser: a rub that starts below the floor spends dust (4 → 3.19), and the rub and reload checks still pass.
 
 ### Browser (stage 8 final, `tests/plans.mjs` at `f1082d4`, two phones, copy on port 8806)
 - Levels 1–11 (seeded from nothing): all won. Attempts: L4 needed 2 (first attempt failed at 18.8 s). Pause on phone 0, resume on phone 1: passed. No page errors.

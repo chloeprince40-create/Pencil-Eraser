@@ -63,7 +63,9 @@ export function applyStrokeToState(state, slot, stroke) {
   const usable = [];
   for (const p of pts) {
     const inside = p.x >= 0 && p.x <= state.width && p.y >= 0 && p.y <= state.height;
-    if (!inside) break;
+    // Points before the stroke enters the level are skipped (a drag that starts in the blank
+    // paper under the floor still counts); once it has started, leaving the level ends it.
+    if (!inside) { if (usable.length === 0) continue; break; }
     if (Math.hypot(p.x - who.x, p.y - who.y) > DRAW_REACH) break;
     usable.push(p);
   }
