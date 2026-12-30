@@ -135,7 +135,7 @@ test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitte
 });
 
 test("skin messages accept only listed layer options for the role", () => {
-  const pencil = { finish: "cherry", pattern: "stars", grade: "2B", cap: "brass", wrap: "tape" };
+  const pencil = { finish: "cherry", pattern: "stars", barrel: "hex", ink: "blue", grade: "2B", cap: "brass", wrap: "tape" };
   const eraser = { sleeve: "sage", pattern: "dots", shape: "wedge", collar: "copper", stamp: "tag" };
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: pencil }).ok, true);
   assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: eraser }).ok, true);
@@ -144,6 +144,10 @@ test("skin messages accept only listed layer options for the role", () => {
   assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, stamp: "crown" } }).reason, "bad_part");
   assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, pattern: "hearts" } }).reason, "bad_part");
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, cap: undefined } }).reason, "bad_part");
+  // Barrel shape and ink colour are pencil layers; a heart is an eraser shape.
+  assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, barrel: "octagon" } }).reason, "bad_part");
+  assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, ink: "pearl" } }).reason, "bad_part");
+  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, shape: "heart" } }).ok, true);
   assert.equal(validatePhoneMessage({ type: "skin", role: "tv", look: pencil }).reason, "bad_role");
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil" }).reason, "bad_look");
   // Old-style messages (body / accessory) no longer pass.
