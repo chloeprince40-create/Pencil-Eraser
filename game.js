@@ -13,6 +13,9 @@ export const TG_HALF = 2.0;
 // Drawing limits. The TV is the only place strokes take effect, so the rules live here.
 export const STROKE_POINT_LIMIT = 400;   // matches protocol LIMITS.strokePoints
 export const DRAW_REACH = 3;             // a stroke only counts within this distance of its character
+// One stroke may lay at most this much line (in tiles). A straight line of normal length, such as a
+// four-tile bridge, must take two strokes, with the Pencil moved between them.
+export const MAX_STROKE_INK = 2.5;
 export const ERASE_RADIUS = 1.5;
 export const ERASER_DAB_COST = 0.25;     // dust charged for each rub, however short
 export const INK_REFUND = 0.5;           // share of a rubbed-out pencil line that returns as ink
@@ -70,6 +73,7 @@ export function applyStrokeToState(state, slot, stroke) {
     // Pencil: lines of at least two points, paying ink for their length. Ink never goes inside
     // either character (a line through a body would trap it), so the stroke is cut at the bodies.
     let ink = state.meters.pencil;
+    let strokeLeft = MAX_STROKE_INK;
     const lines = [];
     let line = null;
     for (const p of usable) {
@@ -78,10 +82,10 @@ export function applyStrokeToState(state, slot, stroke) {
       const prev = line[line.length - 1];
       const seg = Math.hypot(p.x - prev.x, p.y - prev.y);
       if (seg < 1e-9) continue;
-      if (seg > ink + 1e-9) break;
+      if (seg > ink + 1e-9 || seg > strokeLeft + 1e-9) break;
       // The segment itself must stay clear of the bodies, not just its end points.
       if (segmentHitsBody(state, prev, p)) { line = null; continue; }
-      ink -= seg; line.push(p);
+      ink -= seg; strokeLeft -= seg; line.push(p);
     }
     const kept = lines.filter((l) => l.length >= 2);
     if (kept.length === 0) return none;

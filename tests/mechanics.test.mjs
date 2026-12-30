@@ -182,3 +182,19 @@ test("a death restarts the level after a short pause, clearing the board", () =>
   assert.equal(s.dead, false, "the level restarts after the death pause");
   assert.equal(s.inkStrokes.length, 0, "a restart clears the drawings");
 });
+
+// Playtest point 2: one stroke cannot lay a straight line of normal length. The cap is MAX_STROKE_INK tiles.
+import { MAX_STROKE_INK } from "../game.js";
+test("one stroke is cut at MAX_STROKE_INK tiles of line", () => {
+  const lvl = level(["################", "#..............#", "#..............#", "################"], { ink: 6, pencilStart: [2, 3], eraserStart: [1, 3], pencilDoor: [13, 3], eraserDoor: [12, 3] });
+  const s = initState(lvl);
+  const pts = [];
+  for (let x = 2.0; x <= 6.01; x += 0.2) pts.push({ x, y: 3 });   // a flat 4-tile line, within reach
+  const r = applyStrokeToState(s, 0, pts);
+  assert.equal(r.ok, true);
+  let kept = 0;
+  for (const l of s.inkStrokes) for (let i = 1; i < l.length; i++) kept += Math.hypot(l[i].x - l[i - 1].x, l[i].y - l[i - 1].y);
+  assert.ok(kept <= MAX_STROKE_INK + 1e-6, "no stroke longer than MAX_STROKE_INK");
+  assert.ok(kept > MAX_STROKE_INK - 0.25, "the stroke is kept up to the cap");
+  assert.ok(Math.abs(s.meters.pencil - (6 - kept)) < 1e-6, "ink is charged for the kept line only");
+});
