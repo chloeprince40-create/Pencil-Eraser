@@ -12,7 +12,7 @@ export const TG_HALF = 2.0;
 
 // Drawing limits. The TV is the only place strokes take effect, so the rules live here.
 export const STROKE_POINT_LIMIT = 400;   // matches protocol LIMITS.strokePoints
-export const DRAW_REACH = 3;             // a stroke only counts within this distance of its character
+export const DRAW_REACH = 6;             // a stroke only counts within this distance of its character (the pad shows 5 tiles each way, plus slack)
 // One stroke may lay at most this much line (in tiles). A straight line of normal length, such as a
 // four-tile bridge, must take two strokes, with the Pencil moved between them.
 export const MAX_STROKE_INK = 2.5;
