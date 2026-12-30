@@ -20,6 +20,10 @@ Baseline: `8028bb5` (PR #25 merged into `main`).
 - README level count corrected (12 built, 30 planned).
 - Added this file, `docs/DECISIONS.md` and `MORNING_REPORT.md`.
 
+## Attempted, not finished
+- Death recovery in a real browser: the probes could not reach a real death on the current levels (the pencil is stopped by walls before the spikes; forcing `gameState.dead` does not follow the real reset path). The spin-out and pop-up code is merged but not confirmed.
+- Level layouts: the start positions and wall rows of the first three levels need a closer look before a playthrough probe can be trusted.
+
 ## Next, in priority order (from the overnight brief)
 1. Priority 1: fix what fails. Start with the user-reported items: TV slowness, death recovery, the eye look, and the pencil artefact. Then run the live tests and a full two-phone playthrough.
 2. Priority 1: audit `docs/AUDIT.md` against the code (it describes an older 30-level build).

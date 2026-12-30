@@ -4,6 +4,7 @@ Branch: `arena/3b7e219f-pencil-eraser`. Baseline: `8028bb5`.
 
 ## 1. What changed
 - README level count corrected: 12 built, 30 planned.
+- `npm test` now runs 221 tests (three test files were skipped before).
 - Added `docs/PROGRESS.md`, `docs/DECISIONS.md` and this report.
 - PR #25 (death spin-out, stage 1 home layout, merged onto `main`'s characters and TV presentation) was merged to `main` as `8028bb5` on your approval.
 
