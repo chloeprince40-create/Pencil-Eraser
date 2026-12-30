@@ -35,12 +35,19 @@ export function readGamepads(list) {
   return out;
 }
 
-// OR the phone's directions with the gamepad's directions.
+// The phone drives the character; the pad only fills in while the phone is neutral.
+//
+// The old rule OR-ed the two, which let a drifting stick (or a soft D-pad press) report `left` while
+// the phone reported `right`. The simulation turns that into want = right - left = 0, so the player
+// stood still with a finger firmly on the phone - it looked like the controls had died. A source that
+// claims both directions at once is treated as no input, for the same reason.
 export function mergeIntent(phone, pad) {
-  return {
-    left: !!(phone && phone.left) || !!(pad && pad.left),
-    right: !!(phone && phone.right) || !!(pad && pad.right),
-  };
+  const phoneLeft = !!(phone && phone.left), phoneRight = !!(phone && phone.right);
+  if (phoneLeft !== phoneRight) return { left: phoneLeft, right: phoneRight };
+  if (phoneLeft && phoneRight) return { left: false, right: false };
+  const padLeft = !!(pad && pad.left), padRight = !!(pad && pad.right);
+  if (padLeft === padRight) return { left: false, right: false };
+  return { left: padLeft, right: padRight };
 }
 
 // Reports a press only on the frame the button goes down, so a held Start toggles pause once.

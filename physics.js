@@ -20,6 +20,10 @@ export const MAX_SUBSTEP = 0.2;
 export const STUCK_HOP_S = 0.3;
 export const HOP_V = 9;
 export const HOP_HOLD_S = 0.16;
+// Ink that is too tall or too steep to clear turns the stuck hop into a loop, and a looping hop
+// swallows walking, which reads as "the controls stopped working". Give up after two tries.
+export const MAX_HOP_TRIES = 2;
+export const HOP_GIVE_UP_S = 1.2;
 
 function isSolidTile(state, code, x, y) {
   if (code === "#" || code === "p" || code === "f" || code === "i" || code === "o" || code === "=" || code === "b") return true;
@@ -218,8 +222,11 @@ function moveSubstep(state, p, input, dt) {
   if (input.left) want -= 1;
   if (input.right) want += 1;
   if (want !== 0) p.facing = want > 0 ? 1 : -1;
-  // For the first HOP_HOLD_S of an ink hop, walking is held: beside the stroke, drifting would press the body into its cap.
+  // For the first HOP_HOLD_S of an ink hop, walking is held: beside the stroke, drifting would press
+  // the body into its cap and the rise would stall. The hold is time-boxed, and the give-up rule
+  // below stops a wall of ink from turning it into a loop.
   if (p.hopHold > 0) { p.hopHold -= dt; want = 0; }
+  if (p.hopCool > 0) p.hopCool -= dt;
   p.vx = want * speed;
   const nx = p.x + p.vx * dt;
   let inkBlocked = false;
@@ -234,16 +241,21 @@ function moveSubstep(state, p, input, dt) {
   // Stuck against pencil ink (not walls or paper, which still need the Eraser): hop up over it by itself.
   if (inkBlocked && p.onGround && !p.dead) {
     p.inkStuck = (p.inkStuck || 0) + dt;
-    if (p.inkStuck >= STUCK_HOP_S) {
+    if (p.inkStuck >= STUCK_HOP_S && (p.hopCool || 0) <= 0) {
       // Step back off the ink's side first: pressed against it, the body's box touches the end of the
       // stroke and the rise would stop under its cap. The air carries the walker over.
       const back = p.x - p.facing * 0.15;
       if (!collidesBoxTiles(state, back, p.y) && !inkBlocksSide(state, back, p.y)) p.x = back;
       p.vy = -HOP_V; p.onGround = false; p.inkStuck = 0; p.hopHold = HOP_HOLD_S;
+      p.hopTries = (p.hopTries || 0) + 1;
       state.events.push("hop");
+      // The ink is too tall to clear: stop trying for a moment so the player can walk away. Walking
+      // itself is never held, so the controls stay responsive the whole time.
+      if (p.hopTries >= MAX_HOP_TRIES) { p.hopTries = 0; p.hopCool = HOP_GIVE_UP_S; }
     }
   } else if (!inkBlocked) {
     p.inkStuck = 0;
+    if (p.onGround) p.hopTries = 0;
   }
   const vyIn = p.vy;
   if (!p.onGround) p.vy += GRAVITY * dt; else p.vy = 0;

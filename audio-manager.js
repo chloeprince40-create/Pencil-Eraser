@@ -153,7 +153,13 @@ const audio = (() => {
       sfxBus = ctx.createGain(); sfxBus.gain.value = volumes.sfx; sfxBus.connect(master);
       uiBus = ctx.createGain(); uiBus.gain.value = volumes.ui; uiBus.connect(master);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') {
+      // A fade scheduled while the context was suspended can land on a stale value and leave the
+      // music chain at 0.0001 for good, which sounds exactly like "there is no music".
+      const p = ctx.resume();
+      const reopen = () => { if (wanted && enabled && mTimer && ctx.state === 'running') fadeMusic(0.9, 0.35); };
+      if (p && typeof p.then === 'function') p.then(reopen).catch(() => {}); else reopen();
+    }
   }
 
   function noise() {
@@ -382,6 +388,10 @@ const audio = (() => {
     if (!ctx || !track || !mTimer) return;
     const stepS = 60 / track.bpm / 2;
     const swing = track.swing || 0;
+    // The clock stands still while the context is suspended (the browser's autoplay gate, or a
+    // backgrounded tab) but the scheduler keeps running. Without this the first thing the player
+    // hears is the whole backlog dumped at once, or nothing at all if the notes were swallowed.
+    if (mNext < ctx.currentTime - 0.2) mNext = ctx.currentTime + 0.02;
     while (mNext < ctx.currentTime + 0.13) {
       const swung = mStep % 2 ? mNext + stepS * swing : mNext;
       scheduleStep(track, mStep, swung);
@@ -565,13 +575,25 @@ const audio = (() => {
   function getVolumes() { return { ...volumes }; }
   // Called from a user gesture so the browser allows audio to start. If music was requested
   // before the gesture was allowed, start it now.
+  // Plays a short phrase straight into one bus. 'music' exercises the whole music chain (gain, filter,
+  // bus), which is the only way to tell a broken route from a track that never started.
+  function testBus(bus) {
+    const dest = bus === 'music' ? null : bus === 'sfx' ? sfxBus : bus === 'ui' ? uiBus : null;
+    if (bus === 'music') { ensure(); if (!ctx || !musicGain) return false; fadeMusic(0.9, 0.05); }
+    else { ensure(); if (!ctx || !dest) return false; }
+    const target = bus === 'music' ? musicGain : dest;
+    const t0 = ctx.currentTime + 0.04;
+    [72, 76, 79, 84].forEach((n, i) => voiceNote('bell', n, t0 + i * 0.17, 0.6, target, 0.55));
+    return true;
+  }
+
   function unlock() {
     ensure();
     if (wanted && enabled && ctx && ctx.state === 'running' && !mTimer) startMusic(trackName || 'menu');
   }
 
   return {
-    init, setEnabled, setVolume, getVolumes, unlock, setTrack, startMusic, stopMusic, sfx,
+    init, setEnabled, setVolume, getVolumes, testBus, unlock, setTrack, startMusic, stopMusic, sfx,
     get enabled() { return enabled; }, get track() { return trackName; }, get playing() { return !!mTimer; },
     // True only when the browser lets the audio context run; browsers hold it silent until a press on that page.
     get running() { return !!ctx && ctx.state === 'running'; },

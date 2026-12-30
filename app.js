@@ -61,6 +61,8 @@ const I18N = {
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.', musicHint: 'Tap the TV once to start the soundtrack.', dropTitle: 'A player dropped out', dropBody: 'The game is paused. On the missing phone, open Ink & Rubber, type this code and tap Join. The character returns to its own place.', dropWaiting: 'Waiting for', dropBack: 'Back in the game:',
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
+    soundTest: 'Test', soundLive: 'Audio running', soundLocked: 'Audio locked - press the TV once anywhere',
+    soundTestHint: 'A test plays on that channel only. If the music test is silent, the music is muted, not missing.',
     tipScissors: 'Scissors: touch them and the level starts again.', tipBand: 'Rubber band: stand on it to spring up.',
     tipRuler: 'Ruler: a one-way ledge. Stand on it, or jump up through it from below.', tipClipGate: 'Paper clip: a gate that lifts when its button is pressed.',
     tipBinderClip: 'Binder clip: it opens and shuts on a timer.', tipNote: 'Sticky note: it drops a moment after you stand on it.',
@@ -82,6 +84,8 @@ const I18N = {
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
     paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.', musicHint: 'Touche la TV une fois pour lancer la musique.', dropTitle: 'Un joueur s’est déconnecté', dropBody: 'Le jeu est en pause. Sur le téléphone manquant, ouvre Ink & Rubber, entre ce code et touche Rejoindre. Le personnage revient à sa place.', dropWaiting: 'En attente de', dropBack: 'De retour :',
     soundTitle: 'Son', soundMusic: 'Musique', soundSfx: 'Effets', soundUi: 'Interface', back: 'Retour',
+    soundTest: 'Essai', soundLive: 'Audio actif', soundLocked: 'Audio bloque - touchez la TV une fois',
+    soundTestHint: "Un essai ne joue que sur ce canal. Si l'essai musique est muet, la musique est coupee, pas absente.",
     tipScissors: 'Ciseaux : si vous les touchez, le niveau recommence.', tipBand: 'Élastique : posez-vous dessus pour rebondir.',
     tipRuler: 'Règle : une marche à sens unique. Posez-vous dessus, ou sautez à travers par en dessous.', tipClipGate: 'Trombone : une porte qui se lève quand son bouton est pressé.',
     tipBinderClip: 'Pince à dossier : elle s\'ouvre et se ferme à intervalles.', tipNote: 'Post-it : il tombe peu après que vous vous êtes posé dessus.',
@@ -236,7 +240,8 @@ let prevFallKeys = new Set();
 let lastTime = performance.now();
 let frameDt = 1 / 60;
 function syncHooks() {
-  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, musicRunning: audio.running, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } }, start: (i) => startLevel(i) };
+  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, musicRunning: audio.running, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } }, volumes: audio.getVolumes(),
+    audioLocked: !audio.running, start: (i) => startLevel(i) };
   window.gameState = gameState;
 }
 
@@ -405,16 +410,35 @@ function showLevelSelect() {
 // Volume panel (TV). Changes apply live and are saved per device. `back` is 'room' or 'pause'.
 function showSound(back) {
   const v = audio.getVolumes();
-  const row = (id, label, val) => `<label class="volRow"><span>${T(label)}</span><input id="${id}" type="range" min="0" max="100" step="5" value="${Math.round(val * 100)}"></label>`;
+  // Every bus gets its own level, a live percentage and a test phrase: if the music is silent while
+  // the effects are not, this panel says in one press whether the music chain or the score is at fault.
+  const row = (id, label, val) => `
+    <div class="volRow">
+      <span>${T(label)}</span>
+      <input id="${id}" type="range" min="0" max="100" step="5" value="${Math.round(val * 100)}">
+      <output class="volNum" id="${id}Num">${Math.round(val * 100)}%</output>
+      <button class="btn ghost volTest" id="${id}Test" type="button">${T('soundTest')}</button>
+    </div>`;
   setOverlay(`
     <div class="panel">
       <h2>${T('soundTitle')}</h2>
+      <p class="hint">${audio.running ? T('soundLive') : T('soundLocked')}</p>
       ${row('volMusic', 'soundMusic', v.music)}
       ${row('volSfx', 'soundSfx', v.sfx)}
       ${row('volUi', 'soundUi', v.ui)}
+      <p class="hint">${T('soundTestHint')}</p>
       <div class="pillRow"><button class="btn mint" id="soundBackBtn" type="button">${T('back')}</button></div>
     </div>`, 'sound');
-  const bind = (id, bus) => { const el = $(id); if (el) el.oninput = () => { audio.setVolume(bus, Number(el.value) / 100); saveVolumes(); }; };
+  const bind = (id, bus) => {
+    const el = $(id), num = $(id + 'Num'), test = $(id + 'Test');
+    if (el) el.oninput = () => {
+      const pct = Number(el.value);
+      audio.setVolume(bus, pct / 100);
+      if (num) num.textContent = pct + '%';
+      saveVolumes();
+    };
+    if (test) test.onclick = () => { audio.unlock(); audio.testBus(bus); };
+  };
   bind('volMusic', 'music'); bind('volSfx', 'sfx'); bind('volUi', 'ui');
   const bb = $('soundBackBtn');
   if (bb) bb.onclick = () => { if (back === 'pause') showPaused(); else showRoomCode(); };
