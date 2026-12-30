@@ -57,7 +57,7 @@ const I18N = {
     lookPageTitle: 'Customize', readyBtn: 'Ready', readyTag: 'Ready', choosing: 'Choosing…', waitingPlayer: 'Waiting…',
     readyHint: 'Pick your look, then press Ready on your phone.', lookHintWait: 'Ready! Waiting for the other player…',
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
-    paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.',
+    paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.', musicHint: 'Click the TV once to turn on the music.', dropTitle: 'A player dropped out', dropBody: 'The game is paused. On the missing phone, open Pencil & Eraser, type this code and tap Join. The character returns to its own place.', dropWaiting: 'Waiting for', dropBack: 'Back in the game:',
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
     tipScissors: 'Scissors: touch them and the level starts again.', tipBand: 'Rubber band: stand on it to spring up.',
     tipRuler: 'Ruler: a one-way ledge. Stand on it, or jump up through it from below.', tipClipGate: 'Paper clip: a gate that lifts when its button is pressed.',
@@ -77,7 +77,7 @@ const I18N = {
     level: 'Niveau', time: 'Temps', best: 'Meilleur', stars: 'Étoiles',
     draw: 'Dessiner', erase: 'Gommer', pause: 'Pause', resume: 'Reprendre',
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
-    paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.',
+    paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.', musicHint: 'Clique une fois sur la TV pour activer la musique.', dropTitle: 'Un joueur s’est déconnecté', dropBody: 'Le jeu est en pause. Sur le téléphone manquant, ouvre Pencil & Eraser, entre ce code et touche Rejoindre. Le personnage revient à sa place.', dropWaiting: 'En attente de', dropBack: 'De retour :',
     soundTitle: 'Son', soundMusic: 'Musique', soundSfx: 'Effets', soundUi: 'Interface', back: 'Retour',
     tipScissors: 'Ciseaux : si vous les touchez, le niveau recommence.', tipBand: 'Élastique : posez-vous dessus pour rebondir.',
     tipRuler: 'Règle : une marche à sens unique. Posez-vous dessus, ou sautez à travers par en dessous.', tipClipGate: 'Trombone : une porte qui se lève quand son bouton est pressé.',
@@ -181,7 +181,17 @@ function setSound(on) {
 // Browsers block audio until the first press, so the first press starts it.
 function ensureMusic() {
   if (mode === 'tv' && soundOn) audio.startMusic(currentTrack());
+  refreshMusicHint();
 }
+// The TV shows a one-line prompt until the browser lets sound run: a press on the TV itself unlocks it.
+function refreshMusicHint() {
+  const hint = $('tvMusicHint');
+  if (!hint || mode !== 'tv') return;
+  const show = soundOn && !audio.running;
+  hint.hidden = !show;
+  if (show) setText(hint, T('musicHint'));
+}
+setInterval(refreshMusicHint, 1000);
 function armAudio() {
   const unlock = () => { audio.unlock(); ensureMusic(); };
   window.addEventListener('pointerdown', unlock, true);
@@ -218,7 +228,7 @@ function newAnim(kind) {
   return { kind, ground: true, squash: 0, face: 1, walk: 0, tilt: 0, blink: 0, blinkAt: 0, blinkEnd: 0, moving: false };
 }
 function syncHooks() {
-  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } } };
+  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, musicRunning: audio.running, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } } };
   window.gameState = gameState;
 }
 
@@ -389,10 +399,19 @@ function showSound(back) {
   if (bb) bb.onclick = () => { if (back === 'pause') showPaused(); else showRoomCode(); };
 }
 function showPaused() {
+  // A dropped phone pauses the level and offers a way back: the room code, and which character is missing.
+  const missing = [0, 1].filter((sl) => !peerSlots.has(sl)).map((sl) => T(sl === 0 ? 'charPencil' : 'charEraser'));
+  const drop = pausedByDrop && missing.length ? `
+      <div class="dropBox">
+        <div class="kicker">${T('dropTitle')}</div>
+        <p class="sub">${T('dropBody')}</p>
+        <div class="codeTiles">${roomCode.split('').map((ch, i) => `<span class="codeTile" style="--i:${i}">${ch}</span>`).join('')}</div>
+        <p class="sub">${T('dropWaiting')} ${missing.join(' & ')}</p>
+      </div>` : '';
   setOverlay(`
     <div class="panel">
       <h2>${T('paused')}</h2>
-      <p class="sub">${T('pauseHint')}</p>
+      <p class="sub">${T('pauseHint')}</p>${drop}
       <div class="pillRow">
         <button class="btn mint" id="retryPausedBtn" type="button">${ICON.retry} ${T('retry')}</button>
         <button class="btn ghost" id="selectPausedBtn" type="button">${T('select')}</button>
@@ -432,7 +451,7 @@ function onMessage(msg, code) {
     if (msg.role === 'tv') { peerSlots.clear(); peerCount = 0; roomCode = code; window.roomCode = roomCode; showRoomCode(); }
     else {
       slot = msg.slot; window.slot = slot;
-      playerId = msg.playerId; localStorage.setItem('pe_pid', playerId);
+      playerId = msg.playerId; localStorage.setItem('pe_pid', playerId); try { localStorage.setItem('pe_last_code', code); } catch (e) { /* storage off */ }
       onPhoneWelcome(msg);
     }
     return;
@@ -442,8 +461,10 @@ function onMessage(msg, code) {
   if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(); }
   if (msg.type === 'peer_drop') {
     peerSlots.delete(msg.slot); readySlots.delete(msg.slot); peerCount = peerSlots.size;
-    pausedByDrop = true;
-    if (overlayKind !== 'clear' && overlayKind !== 'select' && overlayKind !== 'sound') showPaused();
+    if (gameState && !clearScreen && !levelSelect) {
+      pausedByDrop = true;
+      if (overlayKind !== 'clear' && overlayKind !== 'select' && overlayKind !== 'sound') showPaused();
+    } else if (overlayKind === 'room') showRoomCode();
   }
   const pm = extractPhoneMessage(msg);
   if (pm) handlePhoneMsg(pm.msg, pm.slot);
@@ -451,6 +472,7 @@ function onMessage(msg, code) {
 }
 function onPeerJoin() {
   if (peerCount >= 2) { pausedByDrop = false; if (overlayKind === 'pause' && !pausedByUser) hideOverlay(); }
+  else if (pausedByDrop && overlayKind === 'pause') showPaused();
   if (!started) showRoomCode();
   broadcastLang();
   broadcastLooks();
@@ -1127,6 +1149,8 @@ function approach(map, key, target, dt) {
 }
 
 /* ---------- ink ---------- */
+// The pencil's ink colour (its look): every stroke on the TV uses it.
+const INK_COLOURS = { graphite: '#3A2A3F', blue: '#2D5BBF', red: '#C8382F', green: '#2A8A4E', violet: '#7B3FB5' };
 function drawInk(V, ox, oy, t) {
   if (!V.inkStrokes || !V.inkStrokes.length) return;
   const c = ctx;
@@ -1140,10 +1164,11 @@ function drawInk(V, ox, oy, t) {
     if (s.length === 1) c.lineTo(ox + s[0].x * t + dx + 0.01, oy + s[0].y * t + dy);
     c.strokeStyle = col; c.lineWidth = lw; c.stroke();
   };
+  const main = INK_COLOURS[SKIN.pencil.ink] || INK_COLOURS.graphite;
   for (const s of V.inkStrokes) {
     if (!s || !s.length) continue;
-    pass(s, t * 0.36, 'rgba(58,42,63,.2)', 0, t * 0.07);
-    pass(s, t * 0.29, '#3A2A3F', 0, 0);
+    pass(s, t * 0.36, 'rgba(40,30,50,.2)', 0, t * 0.07);
+    pass(s, t * 0.29, main, 0, 0);
     pass(s, t * 0.08, 'rgba(255,255,255,.3)', -t * 0.035, -t * 0.05);
   }
   c.lineCap = 'butt'; c.lineJoin = 'miter';
@@ -1151,17 +1176,21 @@ function drawInk(V, ox, oy, t) {
 
 /* ---------- characters ---------- */
 function eye(c, ox, oy, rx, ry, look, blink) {
-  // Round, friendly eyes: a dark dot with two sparkles. A blink is a small happy arc.
-  const x = ox + look * 0.5;
+  // Friendly, Splatoon-style eyes: tall soft ovals in warm plum (never pure black), a big glint and a small one.
+  // A blink is a small happy arc.
+  const x = ox + look * 0.4;
   if (blink > 0.5) {
     c.beginPath(); c.moveTo(x - rx * 0.7, oy + 1); c.quadraticCurveTo(x, oy - ry * 0.45, x + rx * 0.7, oy + 1);
     c.lineWidth = Math.max(1.6, rx * 0.34); c.lineCap = 'round'; c.strokeStyle = '#3A2A3F'; c.stroke();
     return;
   }
-  const r = Math.max(rx, ry) * 0.9;
-  c.beginPath(); c.ellipse(x, oy, r * 0.9, r * 1.02, 0, 0, TAU); c.fillStyle = '#3A2A3F'; c.fill();
-  c.beginPath(); c.arc(x - r * 0.3, oy - r * 0.36, r * 0.36, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
-  c.beginPath(); c.arc(x + r * 0.32, oy + r * 0.38, r * 0.16, 0, TAU); c.fillStyle = 'rgba(255,255,255,.9)'; c.fill();
+  const r = Math.max(rx, ry) * 0.92;
+  const ew = r * 0.78, eh = r * 1.12;
+  const g = c.createLinearGradient(0, oy - eh, 0, oy + eh);
+  g.addColorStop(0, '#5B3F66'); g.addColorStop(0.55, '#3A2A4A'); g.addColorStop(1, '#2A1E36');
+  c.beginPath(); c.ellipse(x, oy, ew, eh, 0, 0, TAU); c.fillStyle = g; c.fill();
+  c.beginPath(); c.arc(x - ew * 0.34, oy - eh * 0.36, r * 0.42, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
+  c.beginPath(); c.arc(x + ew * 0.38, oy + eh * 0.34, r * 0.18, 0, TAU); c.fillStyle = 'rgba(255,255,255,.92)'; c.fill();
 }
 // A closed, gentle smile: one curve, no open mouth.
 function smile(c, mx, my, w, d) {
@@ -1263,10 +1292,14 @@ function pencilBody(c, blink, look, skin) {
   // Barrel: the finish colour with the usual gloss.
   const by = top + 46, bh = 113;
   const PB = (PALETTE.pencil[skin.finish] || PALETTE.pencil.yellow).body;
+  const faceted = skin.barrel === 'hex' || skin.barrel === 'tri';
+  const br = faceted ? 3 : 10; // a faceted barrel has crisper corners than a round one
   g = c.createLinearGradient(-25, 0, 25, 0);
   g.addColorStop(0, PB[0]); g.addColorStop(0.2, PB[1]); g.addColorStop(0.6, PB[2]); g.addColorStop(1, PB[3]);
-  c.beginPath(); c.roundRect(-25, by, 50, bh, 10); c.fillStyle = g; c.fill();
-  c.save(); c.beginPath(); c.roundRect(-25, by, 50, bh, 10); c.clip();
+  c.beginPath(); c.roundRect(-25, by, 50, bh, br); c.fillStyle = g; c.fill();
+  c.save(); c.beginPath(); c.roundRect(-25, by, 50, bh, br); c.clip();
+  if (skin.barrel === 'hex') barrelFacets(c, by, bh, [-25, -17, -8, 8, 17, 25]);
+  if (skin.barrel === 'tri') barrelFacets(c, by, bh, [-25, -8, 8, 25]);
   c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(-20, by + 6, 6, bh - 14);
   c.fillStyle = 'rgba(120,50,10,.18)'; c.fillRect(14, by, 11, bh);
   c.fillStyle = '#F0F0F0'; c.fillRect(-25, by, 50, 6);
@@ -1288,9 +1321,27 @@ function pencilBody(c, blink, look, skin) {
   blush(c, -16.5, top + 103, 3.6); blush(c, 16.5, top + 103, 3.6);
 }
 // Eraser outline by shape: block (rounded square), round (pill), wedge (narrow top, wide foot).
+// Faces of a hexagonal or triangular barrel: light on the left, a darker side, and a thin ridge at each edge.
+function barrelFacets(c, by, bh, edges) {
+  for (let i = 0; i < edges.length - 1; i++) {
+    const shade = i % 2 === 0 ? 'rgba(255,255,255,.24)' : 'rgba(120,50,10,.24)';
+    c.fillStyle = shade; c.fillRect(edges[i], by, edges[i + 1] - edges[i], bh);
+  }
+  c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.2;
+  for (const x of edges.slice(1, -1)) { c.beginPath(); c.moveTo(x, by); c.lineTo(x, by + bh); c.stroke(); }
+}
 function eraserPath(c, shape, top, bh) {
   c.beginPath();
   if (shape === 'round') { c.roundRect(-28, top, 56, bh, 28); return; }
+  if (shape === 'heart') {
+    // A soft heart that fills the eraser box: two round lobes meeting in a point.
+    c.moveTo(0, top + bh * 0.3);
+    c.bezierCurveTo(-6, top - 2, -30, top + bh * 0.02, -28, top + bh * 0.4);
+    c.bezierCurveTo(-26, top + bh * 0.66, -10, top + bh * 0.8, 0, top + bh);
+    c.bezierCurveTo(10, top + bh * 0.8, 26, top + bh * 0.66, 28, top + bh * 0.4);
+    c.bezierCurveTo(30, top + bh * 0.02, 6, top - 2, 0, top + bh * 0.3);
+    c.closePath(); return;
+  }
   if (shape === 'wedge') {
     c.moveTo(-19, top); c.lineTo(19, top); c.quadraticCurveTo(22, top, 24, top + 8); c.lineTo(31, top + bh - 12);
     c.quadraticCurveTo(31, top + bh, 22, top + bh); c.lineTo(-22, top + bh); c.quadraticCurveTo(-31, top + bh, -31, top + bh - 12);
@@ -1760,6 +1811,7 @@ function sendReady() {
    role on this device and sent to the TV when the phone joins or reconnects. */
 const PART_LABELS = {
   finish: { en: 'Finish', fr: 'Finition' }, pattern: { en: 'Pattern', fr: 'Motif' }, grade: { en: 'Lead', fr: 'Mine' }, cap: { en: 'Cap', fr: 'Embout' }, wrap: { en: 'Wrap', fr: 'Bande' },
+  barrel: { en: 'Barrel', fr: 'Corps' }, ink: { en: 'Ink', fr: 'Encre' },
   sleeve: { en: 'Sleeve', fr: 'Gaine' }, shape: { en: 'Shape', fr: 'Forme' }, collar: { en: 'Collar', fr: 'Virole' }, stamp: { en: 'Stamp', fr: 'Tampon' },
 };
 const OPT_LABELS = {
@@ -1776,6 +1828,9 @@ const OPT_LABELS = {
   ring: { en: 'Ring stamp', fr: 'Tampon rond' }, tag: { en: 'Price tag', fr: 'Étiquette prix' },
   stripes: { en: 'Stripes', fr: 'Rayures' }, dots: { en: 'Polka dots', fr: 'Pois' }, stars: { en: 'Stars', fr: 'Étoiles' },
   checks: { en: 'Checks', fr: 'Carreaux' }, zigzag: { en: 'Zigzag', fr: 'Zigzag' },
+  hex: { en: 'Hexagon', fr: 'Hexagone' }, tri: { en: 'Triangle', fr: 'Triangle' },
+  graphite: { en: 'Graphite', fr: 'Graphite' }, blue: { en: 'Blue', fr: 'Bleu' }, red: { en: 'Red', fr: 'Rouge' },
+  green: { en: 'Green', fr: 'Vert' }, violet: { en: 'Violet', fr: 'Violet' }, heart: { en: 'Heart', fr: 'Cœur' },
 };
 function labelOf(map, key) { const m = map[key]; return m ? (m[lang] || m.en) : key; }
 let phoneLook = null;
@@ -1814,13 +1869,18 @@ function renderLookPanel() {
     b.addEventListener('click', () => { phoneLayer = layer; renderLookPanel(); });
     tabs.appendChild(b);
   }
-  opts.className = phoneLayer === swatchLayer ? 'swatches' : 'chips';
+  // Finishes, sleeves and ink colours are shown as colour swatches; the other layers as text chips.
+  const swatchy = phoneLayer === swatchLayer || phoneLayer === 'ink';
+  opts.className = swatchy ? 'swatches' : 'chips';
   for (const part of LOOK_PARTS[role][phoneLayer]) {
     const b = document.createElement('button');
     const label = labelOf(OPT_LABELS, part);
     b.type = 'button'; b.setAttribute('aria-label', label);
     b.setAttribute('aria-pressed', String(phoneLook[phoneLayer] === part));
-    if (phoneLayer === swatchLayer) {
+    if (phoneLayer === 'ink') {
+      b.className = 'swatch';
+      b.style.background = INK_COLOURS[part];
+    } else if (phoneLayer === swatchLayer) {
       b.className = 'swatch';
       const stops = PALETTE[role][part].body;
       b.style.background = `linear-gradient(160deg, ${stops[0]}, ${stops[2]})`;
@@ -2119,6 +2179,8 @@ function initPhone() {
   $('phone').hidden = false;
   $('tv').hidden = true;
   setupPad();
+  // A phone that dropped remembers its room, so it can rejoin with the same code and keep its character.
+  try { const last = localStorage.getItem('pe_last_code'); if (last && /^[A-Z0-9]{4}$/.test(last)) $('codeInput').value = last; } catch (e) { /* storage off */ }
   const jb = $('joinBtn');
   if (jb) jb.addEventListener('click', () => {
     audio.sfx('tap');

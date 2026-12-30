@@ -14,6 +14,7 @@
 //   startMusic(name?)        start the loop (default track 'menu')
 //   stopMusic()              fade the loop out
 //   sfx(name)                play a one-shot effect (see SFX_NAMES)
+//   running                  true when sound can actually be heard (false until a press on this page)
 
 export const TRACK_NAMES = ['menu', 'world1', 'world2', 'world3', 'world4', 'world5', 'world6'];
 // Read-only copy of a track definition (for tests and tools).
@@ -460,6 +461,8 @@ const audio = (() => {
   return {
     init, setEnabled, setVolume, getVolumes, unlock, setTrack, startMusic, stopMusic, sfx,
     get enabled() { return enabled; }, get track() { return trackName; }, get playing() { return !!mTimer; },
+    // True only when the browser lets the audio context run; browsers hold it silent until a press on that page.
+    get running() { return !!ctx && ctx.state === 'running'; },
   };
 })();
 

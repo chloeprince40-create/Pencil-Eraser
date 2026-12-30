@@ -79,6 +79,8 @@ export const LOOK_PARTS = Object.freeze({
   pencil: Object.freeze({
     finish: Object.freeze(["yellow", "cherry", "forest", "navy", "lacquer", "cedar"]),
     pattern: Object.freeze(["none", "stripes", "dots", "stars", "checks", "zigzag"]),
+    barrel: Object.freeze(["round", "hex", "tri"]),
+    ink: Object.freeze(["graphite", "blue", "red", "green", "violet"]),
     grade: Object.freeze(["HB", "2B", "4H", "6B"]),
     cap: Object.freeze(["none", "brass", "pinkCap", "whiteCap"]),
     wrap: Object.freeze(["none", "band", "tape", "label"]),
@@ -86,13 +88,13 @@ export const LOOK_PARTS = Object.freeze({
   eraser: Object.freeze({
     sleeve: Object.freeze(["pearl", "vinyl", "monolith", "sage", "cream"]),
     pattern: Object.freeze(["none", "stripes", "dots", "stars", "checks", "zigzag"]),
-    shape: Object.freeze(["block", "wedge", "round"]),
+    shape: Object.freeze(["block", "wedge", "round", "heart"]),
     collar: Object.freeze(["none", "paper", "silver", "copper"]),
     stamp: Object.freeze(["none", "ring", "tag"]),
   }),
 });
 export const DEFAULT_LOOK = Object.freeze({
-  pencil: Object.freeze({ finish: "yellow", pattern: "none", grade: "HB", cap: "none", wrap: "none" }),
+  pencil: Object.freeze({ finish: "yellow", pattern: "none", barrel: "round", ink: "graphite", grade: "HB", cap: "none", wrap: "none" }),
   eraser: Object.freeze({ sleeve: "pearl", pattern: "none", shape: "block", collar: "none", stamp: "none" }),
 });
 // True when `value` is an option of the role's layer.
