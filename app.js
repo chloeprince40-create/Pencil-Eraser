@@ -1,8 +1,8 @@
-// app.js — Pencil & Eraser client.
-// TV: draws the shared simulation (game.js) as a cosy paper-and-desk world with
-// animated characters, particles, screen shake, confetti and procedural music.
-// Phone: a draw pad (pencil) or rub pad (eraser) plus hold-to-move controls.
-// Networking, message formats, rules and level data are unchanged.
+// app.js — Ink & Rubber (Pencil & Eraser) client.
+// TV: draws the shared simulation (game.js) as a hand-inked vintage stationery studio with
+// animated characters, paper foley, particles, camera motion and a procedural Switch-style score.
+// Phone: a draw pad (pencil) or rub pad (eraser) plus hold-to-move controls and a stationery
+// customisation catalogue. The phone UI always stays in English; language is a TV setting only.
 import { initState, step, starsFor, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
@@ -14,6 +14,8 @@ import { FX } from './fx.js';
 import { deskProps, levelTipKeys, boardFit } from './decor.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
+import { createAnimator, easeOutBack } from './animation-manager.js';
+import { drawCharacter, drawPortrait, PENCIL_FINISH, ERASER_SLEEVE } from './characters.js';
 
 const TAU = Math.PI * 2;
 const $ = (id) => document.getElementById(id);
@@ -35,7 +37,7 @@ const I18N = {
     roomCode: 'Room code', joinHint: 'Open the game on your phone and enter this code.',
     manette1: 'Controller 1', manette2: 'Controller 2',
     startWhen: 'The game starts when both controllers are connected.',
-    level: 'Level', time: 'Time', best: 'Best', stars: 'Stars',
+    level: 'Level', time: 'Time', best: 'Best', stars: 'Ink marks',
     draw: 'Draw', erase: 'Erase', pause: 'Pause', resume: 'Resume',
     briefTag: "Level",
     brief1: "The eraser rubs two paper walls; the pencil waits behind the first.", brief2: "Two spike pits: draw a bridge over each, 6 ink in total.",
@@ -57,13 +59,14 @@ const I18N = {
     lookPageTitle: 'Customize', readyBtn: 'Ready', readyTag: 'Ready', choosing: 'Choosing…', waitingPlayer: 'Waiting…',
     readyHint: 'Pick your look, then press Ready on your phone.', lookHintWait: 'Ready! Waiting for the other player…',
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
-    paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.', musicHint: 'Click the TV once to turn on the music.', dropTitle: 'A player dropped out', dropBody: 'The game is paused. On the missing phone, open Pencil & Eraser, type this code and tap Join. The character returns to its own place.', dropWaiting: 'Waiting for', dropBack: 'Back in the game:',
+    paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.', musicHint: 'Tap the TV once to start the soundtrack.', dropTitle: 'A player dropped out', dropBody: 'The game is paused. On the missing phone, open Ink & Rubber, type this code and tap Join. The character returns to its own place.', dropWaiting: 'Waiting for', dropBack: 'Back in the game:',
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
     tipScissors: 'Scissors: touch them and the level starts again.', tipBand: 'Rubber band: stand on it to spring up.',
     tipRuler: 'Ruler: a one-way ledge. Stand on it, or jump up through it from below.', tipClipGate: 'Paper clip: a gate that lifts when its button is pressed.',
     tipBinderClip: 'Binder clip: it opens and shuts on a timer.', tipNote: 'Sticky note: it drops a moment after you stand on it.',
     tipTape: 'Masking tape: a ledge you can stand on.', tipHole: 'Envelope: step into one to come out of its twin.',
-    tipButton: 'Ink pad: stand on it to open the gate it is linked to.', tipPaper: 'Paper card: the Eraser can rub it away.', tipGot: 'New',
+    tipButton: 'Ink stamp pad: stand on it to lift the paper clip linked to it.', tipTwinStamp: 'Twin stamps: both players must press their pads together to lift the clip long enough to cross.',
+    tipStamp: 'An ink stamp: both players can press it to open a path.', tipPaper: 'Paper card: the Eraser can rub it away.', tipGot: 'New',
     connect: 'Connected', join: 'Join', waitingTv: 'Waiting for TV...', enterCode: 'Enter the code shown on the TV.',
     tvGone: 'TV disappeared.', invalidCode: 'Invalid code', menuHint: 'Back to the level menu on the TV.', tryAgain: 'Too many tries. Wait a moment, then try again.', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
     emptyInk: 'Out of ink', emptyDust: 'Out of dust',
@@ -74,16 +77,17 @@ const I18N = {
     roomCode: 'Code de la salle', joinHint: 'Ouvre le jeu sur ton téléphone et entre ce code.',
     manette1: 'Manette 1', manette2: 'Manette 2',
     startWhen: 'La partie démarre quand les deux manettes sont connectées.',
-    level: 'Niveau', time: 'Temps', best: 'Meilleur', stars: 'Étoiles',
+    level: 'Niveau', time: 'Temps', best: 'Meilleur', stars: 'Tampons d’encre',
     draw: 'Dessiner', erase: 'Gommer', pause: 'Pause', resume: 'Reprendre',
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
-    paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.', musicHint: 'Clique une fois sur la TV pour activer la musique.', dropTitle: 'Un joueur s’est déconnecté', dropBody: 'Le jeu est en pause. Sur le téléphone manquant, ouvre Pencil & Eraser, entre ce code et touche Rejoindre. Le personnage revient à sa place.', dropWaiting: 'En attente de', dropBack: 'De retour :',
+    paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.', musicHint: 'Touche la TV une fois pour lancer la musique.', dropTitle: 'Un joueur s’est déconnecté', dropBody: 'Le jeu est en pause. Sur le téléphone manquant, ouvre Ink & Rubber, entre ce code et touche Rejoindre. Le personnage revient à sa place.', dropWaiting: 'En attente de', dropBack: 'De retour :',
     soundTitle: 'Son', soundMusic: 'Musique', soundSfx: 'Effets', soundUi: 'Interface', back: 'Retour',
     tipScissors: 'Ciseaux : si vous les touchez, le niveau recommence.', tipBand: 'Élastique : posez-vous dessus pour rebondir.',
     tipRuler: 'Règle : une marche à sens unique. Posez-vous dessus, ou sautez à travers par en dessous.', tipClipGate: 'Trombone : une porte qui se lève quand son bouton est pressé.',
     tipBinderClip: 'Pince à dossier : elle s\'ouvre et se ferme à intervalles.', tipNote: 'Post-it : il tombe peu après que vous vous êtes posé dessus.',
     tipTape: 'Scotch de masquage : une marche sur laquelle vous pouvez vous tenir.', tipHole: 'Enveloppe : entrez dans l\'une pour sortir de sa jumelle.',
-    tipButton: 'Tampon encreur : posez-vous dessus pour ouvrir la porte qui lui est liée.', tipPaper: 'Carte de papier : la Gomme peut l\'effacer.', tipGot: 'Nouveau',
+    tipButton: 'Tampon encreur : posez-vous dessus pour lever le trombone qui lui est lié.', tipTwinStamp: 'Tampons jumeaux : les deux joueurs doivent appuyer ensemble pour lever le trombone assez longtemps pour passer.',
+    tipStamp: 'Un tampon encreur : les deux joueurs peuvent l\'actionner pour ouvrir un passage.', tipPaper: 'Carte de papier : la Gomme peut l\'effacer.', tipGot: 'Nouveau',
     connect: 'Connecté', join: 'Rejoindre', waitingTv: 'En attente de la TV...', enterCode: 'Entre le code affiché sur la TV.',
     tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', menuHint: 'Retour au menu des niveaux sur la TV.', tryAgain: 'Trop d’essais. Attends un instant, puis réessaie.', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
@@ -130,7 +134,8 @@ const ICON = {
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 function setText(el, v) { if (el && el.textContent !== v) el.textContent = v; }
 function setStarHtml(el, n) { if (!el || el.dataset.key === String(n)) return; el.dataset.key = String(n); el.innerHTML = starsHtml(n); }
-function starsHtml(n, total = 3) { let s = ''; for (let i = 0; i < total; i++) s += `<span class="star ${i < n ? 'on' : ''}">★</span>`; return s; }
+// Ink-stamp marks instead of stars: three round blot marks that fill as the level is cleared faster.
+function starsHtml(n, total = 3) { let s = ''; for (let i = 0; i < total; i++) s += `<span class="mark ${i < n ? 'on' : ''}"></span>`; return s; }
 function genCode() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 4; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* not supported */ } }
 // Phone vibration: one short pattern per kind of event (ms on, off, on, ...). Phones buzz; the TV cannot.
@@ -191,11 +196,17 @@ function refreshMusicHint() {
   hint.hidden = !show;
   if (show) setText(hint, T('musicHint'));
 }
-setInterval(refreshMusicHint, 1000);
+setInterval(() => {
+  // Browsers silently block Web Audio until the first gesture on this page. As soon as the
+  // context is running, start the score even if the first press happened before the TV was ready.
+  if (mode === 'tv' && soundOn && audio.running && !audio.playing) audio.startMusic(currentTrack());
+  refreshMusicHint();
+}, 600);
 function armAudio() {
   const unlock = () => { audio.unlock(); ensureMusic(); };
   window.addEventListener('pointerdown', unlock, true);
   window.addEventListener('keydown', unlock, true);
+  window.addEventListener('touchstart', unlock, true);
 }
 
 /* ================= session state ================= */
@@ -222,15 +233,10 @@ let previewCache = null;
 const gateVis = new Map();   // "x,y" -> eased open amount 0..1
 const plateVis = new Map();  // "x,y" -> eased press amount 0..1
 let prevFallKeys = new Set();
-const charAnim = { pencil: newAnim('pencil'), eraser: newAnim('eraser') };
 let lastTime = performance.now();
 let frameDt = 1 / 60;
-
-function newAnim(kind) {
-  return { kind, ground: true, squash: 0, face: 1, walk: 0, tilt: 0, blink: 0, blinkAt: 0, blinkEnd: 0, moving: false };
-}
 function syncHooks() {
-  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, musicRunning: audio.running, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } } };
+  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, musicRunning: audio.running, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } }, start: (i) => startLevel(i) };
   window.gameState = gameState;
 }
 
@@ -240,12 +246,19 @@ function setOverlay(html, kind = '') { overlay.innerHTML = html; overlayKind = k
 function hideOverlay() { setOverlay('', ''); }
 
 function broadcast(payload) { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'broadcast', payload })); } catch (e) { /* ignore */ } }
-function broadcastLang() { broadcast({ type: 'lang', lang }); }
 
 function bindLangButtons() {
   const enb = $('langEnBtn'), frb = $('langFrBtn');
-  if (enb) enb.onclick = () => { lang = 'en'; saveLang(); broadcastLang(); showRoomCode(); };
-  if (frb) frb.onclick = () => { lang = 'fr'; saveLang(); broadcastLang(); showRoomCode(); };
+  const apply = (next) => {
+    lang = next;
+    saveLang();
+    audio.sfx('ui_select');
+    if (overlayKind === 'pause') showPaused();
+    else if (overlayKind === 'select') showLevelSelect();
+    else showRoomCode();
+  };
+  if (enb) enb.onclick = () => apply('en');
+  if (frb) frb.onclick = () => apply('fr');
 }
 // One character on the room screen: its look as the TV shows it, and whether its phone is ready.
 function castCard(kind, slot) {
@@ -260,11 +273,12 @@ function showRoomCode() {
   const tiles = roomCode.split('').map((ch, i) => `<span class="codeTile" style="--i:${i}">${ch}</span>`).join('');
   setOverlay(`
     <div class="panel roomPanel">
-      <div class="logo">Pencil <span class="amp">&amp;</span> Eraser</div>
       <div class="langRow">
         <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
         <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
       </div>
+      <div class="logo">Ink <span class="amp">&amp;</span> Rubber</div>
+      <div class="logoSub">A stationery co-op · pencil &amp; eraser</div>
       <div class="kicker">${T('roomCode')}</div>
       <div class="codeTiles">${tiles}</div>
       <p class="sub">${T('joinHint')}</p>
@@ -300,7 +314,7 @@ function showClear() {
       <div class="kicker">${T('stars')}</div>
       <h1>${T('clear')}</h1>
       <p class="lvlSub">${L.name}</p>
-      <div class="starsBig stars anim">${[0, 1, 2].map((i) => `<span class="star ${i < st ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.18}s">★</span>`).join('')}</div>
+      <div class="starsBig stars anim">${[0, 1, 2].map((i) => `<span class="mark ${i < st ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.18}s"></span>`).join('')}</div>
       <div class="resultRow">
         <div class="resultBox"><span>${T('time')}</span><b>${t.toFixed(1)}s</b></div>
         <div class="resultBox"><span>${T('best')}</span><b>${rec.after.bestTime.toFixed(1)}s</b></div>
@@ -356,6 +370,10 @@ function showLevelSelect() {
   clearScreen = false;
   setOverlay(`
     <div class="panel selectPanel">
+      <div class="langRow">
+        <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
+        <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
+      </div>
       <h2>${T('select')}</h2>
       <div id="levelGrid"></div>
       <div class="pillRow"><button class="btn ghost" id="closeSelect" type="button">${T('close')}</button></div>
@@ -375,13 +393,14 @@ function showLevelSelect() {
     card.innerHTML = `<canvas width="240" height="140"></canvas>
       <div class="lvlNum">${T('level')} ${i + 1}</div>
       <div class="lvlName">${open ? L.name : T('locked')}</div>
-      <div class="lvlStars">${'★'.repeat(st)}<span style="color:#D9C7A4">${'★'.repeat(3 - st)}</span></div>
+      <div class="lvlStars">${[0, 1, 2].map((i) => `<span class="mark ${i < st ? 'on' : ''}"></span>`).join('')}</div>
       <div class="lvlTime">${bt ? T('best') + ' ' + bt.toFixed(1) + 's' : ''}</div>`;
     drawThumb(card.querySelector('canvas'), L);
     card.onclick = () => { if (!open) return; levelSelect = false; audio.sfx('tap'); startLevel(i); };
     grid.appendChild(card);
   });
   const cb = $('closeSelect'); if (cb) cb.onclick = () => { levelSelect = false; hideOverlay(); };
+  bindLangButtons();
 }
 // Volume panel (TV). Changes apply live and are saved per device. `back` is 'room' or 'pause'.
 function showSound(back) {
@@ -412,6 +431,10 @@ function showPaused() {
       </div>` : '';
   setOverlay(`
     <div class="panel">
+      <div class="langRow">
+        <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
+        <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
+      </div>
       <h2>${T('paused')}</h2>
       <p class="sub">${T('pauseHint')}</p>${drop}
       <div class="pillRow">
@@ -423,6 +446,7 @@ function showPaused() {
   const rb = $('retryPausedBtn'); if (rb) rb.onclick = () => retryLevel();
   const sbp = $('selectPausedBtn'); if (sbp) sbp.onclick = () => showLevelSelect();
   const spb = $('soundPausedBtn'); if (spb) spb.onclick = () => showSound('pause');
+  bindLangButtons();
 }
 
 /* ================= network ================= */
@@ -476,7 +500,6 @@ function onPeerJoin() {
   if (peerCount >= 2) { pausedByDrop = false; if (overlayKind === 'pause' && !pausedByUser) hideOverlay(); }
   else if (pausedByDrop && overlayKind === 'pause') showPaused();
   if (!started) showRoomCode();
-  broadcastLang();
   broadcastLooks();
   maybeStartGame();
 }
@@ -495,11 +518,9 @@ function maybeStartGame() {
     }, 900);
   }, 400);
 }
-function setLangFromNet(l) { if (l) { lang = l; saveLang(); applyLangPhone(); } }
 function applyLevelInfo(m) {
   phoneLevel = m.level || phoneLevel;
   if (m.name) phoneLevelName = m.name;
-  if (m.lang) setLangFromNet(m.lang);
   if (m.pencilPos) phonePencilPos = m.pencilPos;
   if (m.eraserPos) phoneEraserPos = m.eraserPos;
   if (m.inkStrokes) phoneInkStrokes = m.inkStrokes;
@@ -513,17 +534,15 @@ function applyLevelInfo(m) {
 }
 function onPhoneSideMessage(msg, code) {
   switch (msg.type) {
-    case 'hud': applyPhoneHud(msg); if (msg.lang) setLangFromNet(msg.lang); break;
-    case 'lang': setLangFromNet(msg.lang); break;
-    // The server passes the TV's broadcast payload straight through, so `looks` arrives unwrapped.
+    case 'hud': applyPhoneHud(msg); break;
+        // The server passes the TV's broadcast payload straight through, so `looks` arrives unwrapped.
     case 'looks': teamLooks = { pencil: msg.pencil, eraser: msg.eraser }; drawPadPreview(performance.now()); break;
     case 'vibrate': vibrate(220); break;
     case 'broadcast': {
       const p = msg.payload || {};
       if (p.type === 'vibrate') vibrate(220);
-      else if (p.type === 'hud') { applyPhoneHud(p); if (p.lang) setLangFromNet(p.lang); }
-      else if (p.type === 'lang') setLangFromNet(p.lang);
-      else if (p.type === 'level') applyLevelInfo(p);
+      else if (p.type === 'hud') applyPhoneHud(p);
+            else if (p.type === 'level') applyLevelInfo(p);
       else if (p.type === 'paused') { phoneInputState.pause = !!p.user; syncPauseButton(); showPhoneMsg(p.paused ? T('paused') : ''); }
       break;
     }
@@ -665,7 +684,7 @@ function startLevel(i) {
   lastPhoneInput = { 0: null, 1: null };
   lastPhoneInputTime = { 0: 0, 1: 0 };
   gateVis.clear(); plateVis.clear(); prevFallKeys = new Set();
-  charAnim.pencil = newAnim('pencil'); charAnim.eraser = newAnim('eraser');
+  anim.startLevel();
   FX.reset();
   hideOverlay();
   boardDirty = true;
@@ -833,7 +852,7 @@ function rebuildBoard() {
   }
 
   // Desk props around the sheet: decoration only, kept outside the grid (decor.js).
-  for (const p of deskProps(L.id, L, t, ox, oy)) paintDeskProp(c, p);
+  for (const p of deskProps(L.id, L, t, ox, oy, W, H)) paintDeskProp(c, p);
 
   // Static blocks, paper cards, spikes.
   for (let y = 0; y < L.height; y++) {
@@ -1184,60 +1203,10 @@ function drawInk(V, ox, oy, t) {
 }
 
 /* ---------- characters ---------- */
-function eye(c, ox, oy, rx, ry, look, blink) {
-  // Friendly, Splatoon-style eyes: tall soft ovals in warm plum (never pure black), a big glint and a small one.
-  // A blink is a small happy arc.
-  const x = ox + look * 0.4;
-  if (blink > 0.5) {
-    c.beginPath(); c.moveTo(x - rx * 0.7, oy + 1); c.quadraticCurveTo(x, oy - ry * 0.45, x + rx * 0.7, oy + 1);
-    c.lineWidth = Math.max(1.6, rx * 0.34); c.lineCap = 'round'; c.strokeStyle = '#3A2A3F'; c.stroke();
-    return;
-  }
-  const r = Math.max(rx, ry) * 0.92;
-  const ew = r * 0.78, eh = r * 1.12;
-  const g = c.createLinearGradient(0, oy - eh, 0, oy + eh);
-  g.addColorStop(0, '#5B3F66'); g.addColorStop(0.55, '#3A2A4A'); g.addColorStop(1, '#2A1E36');
-  c.beginPath(); c.ellipse(x, oy, ew, eh, 0, 0, TAU); c.fillStyle = g; c.fill();
-  c.beginPath(); c.arc(x - ew * 0.34, oy - eh * 0.36, r * 0.42, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
-  c.beginPath(); c.arc(x + ew * 0.38, oy + eh * 0.34, r * 0.18, 0, TAU); c.fillStyle = 'rgba(255,255,255,.92)'; c.fill();
-}
-// A closed, gentle smile: one curve, no open mouth.
-function smile(c, mx, my, w, d) {
-  c.beginPath(); c.moveTo(mx - w, my); c.quadraticCurveTo(mx, my + d * 1.1, mx + w, my);
-  c.lineWidth = 2.4; c.lineCap = 'round'; c.strokeStyle = '#5A2A2E'; c.stroke();
-}
-function blush(c, x, y, r) {
-  c.beginPath(); c.ellipse(x, y, r * 1.35, r * 0.78, 0, 0, TAU);
-  c.fillStyle = 'rgba(255,120,150,.42)'; c.fill();
-}
-// Colour palettes. Keys match the options in LOOK_PARTS (protocol.js): pencils by finish, erasers by sleeve.
-const PALETTE = {
-  pencil: {
-    yellow: { body: ['#FFE08A', '#FFC24B', '#F5A23A', '#E08520'] },
-    cherry: { body: ['#FFB4A8', '#F25A4C', '#D63A30', '#A52A24'] },
-    forest: { body: ['#BDEFC9', '#4FBF73', '#2E9455', '#1D6B3C'] },
-    navy: { body: ['#B9D2F7', '#5F8FE0', '#3566B8', '#22447E'] },
-    lacquer: { body: ['#8C8796', '#4A4555', '#2B2735', '#17141E'] },
-    cedar: { body: ['#FBEBCB', '#EBC48A', '#CFA062', '#A7773F'] },
-  },
-  eraser: {
-    pearl: { body: ['#FBE6EE', '#F3B2C6', '#E58AA8', '#D06A8E'], band: ['#BDEBFF', '#8ED2FF', '#3C92D9'], cap: ['#F2BCCD', '#E58AA8', '#C9557E'] },
-    vinyl: { body: ['#FFFFFF', '#F6F6FA', '#E2E4EE', '#C7CAD9'], band: ['#FFD0E0', '#FF9CC0', '#E8609A'], cap: ['#FFFFFF', '#EDEFF6', '#C7CAD9'] },
-    monolith: { body: ['#E4F5FF', '#A9DCFF', '#5AAEF0', '#3576C8'], band: ['#FFD9E8', '#FFA7C9', '#EE6F9E'], cap: ['#E4F5FF', '#A9DCFF', '#3576C8'] },
-    sage: { body: ['#F4FBEF', '#D2EBC4', '#A6D394', '#7FB46F'], band: ['#FFF4D6', '#FFE08A', '#F2B94A'], cap: ['#E3F4D8', '#A6D394', '#7FB46F'] },
-    cream: { body: ['#FFFDF6', '#F7EBD0', '#E6CE9C', '#C8A767'], band: ['#D8F0FF', '#8ED2FF', '#3C92D9'], cap: ['#FFF7E3', '#E6CE9C', '#C8A767'] },
-  },
-};
-// The look each character wears on the TV: one option per layer (see cleanLook in protocol.js).
+// The cast is drawn by characters.js (pure canvas, shared with the phones and the preview script).
+// app.js only owns the look each player wears and the transform that places them in the world.
 const SKIN = { pencil: cleanLook('pencil', null), eraser: cleanLook('eraser', null) };
-function paletteKey(kind, look) { return kind === 'pencil' ? look.finish : look.sleeve; }
-// Pencil end caps (the eraser end at the bottom of the barrel): colours of the cap wedge.
-const CAP_COLOURS = {
-  none: ['#FFF0C8', '#FFD27A', '#E8A24A'], brass: ['#FFF0C8', '#FFD27A', '#E8A24A'],
-  pinkCap: ['#FFF4F8', '#F3B2C6', '#E58AA8'], whiteCap: ['#FFFFFF', '#EDEFF6', '#C7CAD9'],
-};
-// Lead darkness and the grade printed on the barrel.
-const LEAD = { HB: ['#5C5566', '#241F2A'], '2B': ['#4A4455', '#15121C'], '4H': ['#A29DB0', '#6B6578'], '6B': ['#2E2A36', '#070609'] };
+const anim = createAnimator();
 function applySkin(slot, msg) {
   const kind = slot === 0 ? 'pencil' : slot === 1 ? 'eraser' : null;
   if (!kind || !msg || msg.role !== kind) return;
@@ -1250,207 +1219,6 @@ function applySkin(slot, msg) {
 }
 // Both looks go to every phone, so each phone can draw its partner in the look the TV shows.
 function broadcastLooks() { broadcast({ type: 'looks', pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } }); }
-
-// Patterns printed on a barrel or sleeve. `x, y, w, h` is the rectangle; the caller clips to the outline.
-function starPath(c, x, y, r, ri) {
-  c.beginPath();
-  for (let i = 0; i < 10; i++) { const rr = i % 2 ? ri : r, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-  c.closePath();
-}
-function drawPattern(c, name, x, y, w, h) {
-  if (!name || name === 'none') return;
-  c.save();
-  c.beginPath(); c.rect(x, y, w, h); c.clip();
-  c.fillStyle = 'rgba(255,255,255,.6)'; c.strokeStyle = 'rgba(255,255,255,.6)';
-  if (name === 'stripes') {
-    c.lineWidth = 3;
-    for (let i = -h; i < w + h; i += 9) { c.beginPath(); c.moveTo(x + i, y + h); c.lineTo(x + i + h, y); c.stroke(); }
-  } else if (name === 'dots') {
-    for (let r = 0, yy = y + 5; yy < y + h + 4; yy += 9, r++) {
-      for (let xx = x + (r % 2 ? 5 : 1); xx < x + w + 4; xx += 9) { c.beginPath(); c.arc(xx, yy, 1.9, 0, TAU); c.fill(); }
-    }
-  } else if (name === 'stars') {
-    for (let r = 0, yy = y + 7; yy < y + h + 6; yy += 13, r++) {
-      for (let xx = x + (r % 2 ? 6 : 12); xx < x + w + 6; xx += 12) { starPath(c, xx, yy, 3.4, 1.4); c.fill(); }
-    }
-  } else if (name === 'checks') {
-    c.fillStyle = 'rgba(58,42,63,.12)';
-    for (let r = 0, yy = y; yy < y + h; yy += 8, r++) for (let k = 0, xx = x; xx < x + w; xx += 8, k++) if ((r + k) % 2) c.fillRect(xx, yy, 8, 8);
-  } else if (name === 'zigzag') {
-    c.lineWidth = 2.2; c.beginPath();
-    for (let k = 0, xx = x; xx <= x + w + 6; xx += 6, k++) { const yy = y + (k % 2 ? h * 0.25 : h * 0.75); if (k === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy); }
-    c.stroke();
-  }
-  c.restore();
-}
-function pencilBody(c, blink, look, skin) {
-  const top = -188;
-  let g = c.createLinearGradient(0, top, 0, top + 17); const lead = LEAD[skin.grade] || LEAD.HB;
-  g.addColorStop(0, lead[0]); g.addColorStop(1, lead[1]);
-  c.beginPath(); c.moveTo(0, top - 1); c.lineTo(8.5, top + 16); c.lineTo(-8.5, top + 16); c.closePath(); c.fillStyle = g; c.fill();
-  g = c.createLinearGradient(-24, top + 14, 24, top + 50); g.addColorStop(0, '#FFF0C8'); g.addColorStop(0.5, '#FFE08A'); g.addColorStop(1, '#F2B050');
-  c.beginPath(); c.moveTo(-7.5, top + 13); c.bezierCurveTo(-13, top + 26, -20, top + 37, -25, top + 49); c.lineTo(25, top + 49);
-  c.bezierCurveTo(20, top + 37, 13, top + 26, 7.5, top + 13); c.closePath(); c.fillStyle = g; c.fill();
-  // Eraser end: a metal ferrule (brass or steel), then the cap wedge in the chosen colour.
-  g = c.createLinearGradient(0, top + 176, 0, top + 190);
-  if (skin.cap === 'brass') { g.addColorStop(0, '#FFE49A'); g.addColorStop(1, '#B98A2E'); } else { g.addColorStop(0, '#6B6478'); g.addColorStop(1, '#2A2533'); }
-  c.beginPath(); c.moveTo(-10.5, top + 174); c.lineTo(10.5, top + 174); c.lineTo(0, top + 190); c.closePath(); c.fillStyle = g; c.fill();
-  const cap = CAP_COLOURS[skin.cap] || CAP_COLOURS.none;
-  g = c.createLinearGradient(-25, 0, 25, 0); g.addColorStop(0, cap[0]); g.addColorStop(0.42, cap[1]); g.addColorStop(1, cap[2]);
-  c.beginPath(); c.moveTo(-25, top + 150); c.lineTo(25, top + 150); c.lineTo(10.5, top + 176); c.quadraticCurveTo(0, top + 180, -10.5, top + 176); c.closePath(); c.fillStyle = g; c.fill();
-  // Barrel: the finish colour with the usual gloss.
-  const by = top + 46, bh = 113;
-  const PB = (PALETTE.pencil[skin.finish] || PALETTE.pencil.yellow).body;
-  const faceted = skin.barrel === 'hex' || skin.barrel === 'tri';
-  const br = faceted ? 3 : 10; // a faceted barrel has crisper corners than a round one
-  g = c.createLinearGradient(-25, 0, 25, 0);
-  g.addColorStop(0, PB[0]); g.addColorStop(0.2, PB[1]); g.addColorStop(0.6, PB[2]); g.addColorStop(1, PB[3]);
-  c.beginPath(); c.roundRect(-25, by, 50, bh, br); c.fillStyle = g; c.fill();
-  c.save(); c.beginPath(); c.roundRect(-25, by, 50, bh, br); c.clip();
-  if (skin.barrel === 'hex') barrelFacets(c, by, bh, [-25, -17, -8, 8, 17, 25]);
-  if (skin.barrel === 'tri') barrelFacets(c, by, bh, [-25, -8, 8, 25]);
-  c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(-20, by + 6, 6, bh - 14);
-  c.fillStyle = 'rgba(120,50,10,.18)'; c.fillRect(14, by, 11, bh);
-  c.fillStyle = '#F0F0F0'; c.fillRect(-25, by, 50, 6);
-  c.fillStyle = 'rgba(120,50,10,.25)'; c.fillRect(-25, by + bh - 14, 50, 14);
-  drawPattern(c, skin.pattern, -25, by, 50, bh);
-  // Wrap: none keeps the plain stripe; the other wraps sit above the face or below it.
-  if (skin.wrap === 'none') { c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.roundRect(-14, by + 58, 28, 3, 1.5); c.fill(); }
-  if (skin.wrap === 'band') { c.fillStyle = 'rgba(58,42,63,.55)'; c.fillRect(-25, by + 26, 50, 2.4); c.fillRect(-25, by + 31, 50, 2.4); }
-  if (skin.wrap === 'tape') {
-    c.fillStyle = 'rgba(255,156,192,.9)'; c.fillRect(-25, by + 13, 50, 11);
-    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.2;
-    for (let x = -30; x < 30; x += 8) { c.beginPath(); c.moveTo(x, by + 24); c.lineTo(x + 8, by + 13); c.stroke(); }
-  }
-  if (skin.wrap === 'label') { c.fillStyle = '#FFFBF0'; c.fillRect(-13, by + 80, 26, 17); c.fillStyle = 'rgba(58,42,63,.35)'; c.fillRect(-9, by + 85, 18, 1.4); c.fillRect(-9, by + 89, 14, 1.4); }
-  c.restore();
-  eye(c, -10.5, top + 93, 5.8, 7.4, look, blink);
-  eye(c, 10.5, top + 93, 5.8, 7.4, look, blink);
-  smile(c, 0, top + 104.5, 6.4, 10);
-  blush(c, -16.5, top + 103, 3.6); blush(c, 16.5, top + 103, 3.6);
-}
-// Eraser outline by shape: block (rounded square), round (pill), wedge (narrow top, wide foot).
-// Faces of a hexagonal or triangular barrel: light on the left, a darker side, and a thin ridge at each edge.
-function barrelFacets(c, by, bh, edges) {
-  for (let i = 0; i < edges.length - 1; i++) {
-    const shade = i % 2 === 0 ? 'rgba(255,255,255,.24)' : 'rgba(120,50,10,.24)';
-    c.fillStyle = shade; c.fillRect(edges[i], by, edges[i + 1] - edges[i], bh);
-  }
-  c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.2;
-  for (const x of edges.slice(1, -1)) { c.beginPath(); c.moveTo(x, by); c.lineTo(x, by + bh); c.stroke(); }
-}
-function eraserPath(c, shape, top, bh) {
-  c.beginPath();
-  if (shape === 'round') { c.roundRect(-28, top, 56, bh, 28); return; }
-  if (shape === 'heart') {
-    // A soft heart that fills the eraser box: two round lobes meeting in a point.
-    c.moveTo(0, top + bh * 0.3);
-    c.bezierCurveTo(-6, top - 2, -30, top + bh * 0.02, -28, top + bh * 0.4);
-    c.bezierCurveTo(-26, top + bh * 0.66, -10, top + bh * 0.8, 0, top + bh);
-    c.bezierCurveTo(10, top + bh * 0.8, 26, top + bh * 0.66, 28, top + bh * 0.4);
-    c.bezierCurveTo(30, top + bh * 0.02, 6, top - 2, 0, top + bh * 0.3);
-    c.closePath(); return;
-  }
-  if (shape === 'wedge') {
-    c.moveTo(-19, top); c.lineTo(19, top); c.quadraticCurveTo(22, top, 24, top + 8); c.lineTo(31, top + bh - 12);
-    c.quadraticCurveTo(31, top + bh, 22, top + bh); c.lineTo(-22, top + bh); c.quadraticCurveTo(-31, top + bh, -31, top + bh - 12);
-    c.lineTo(-24, top + 8); c.quadraticCurveTo(-22, top, -19, top); c.closePath(); return;
-  }
-  c.roundRect(-28, top, 56, bh, 19);
-}
-function eraserBody(c, blink, look, skin) {
-  const PE = PALETTE.eraser[skin.sleeve] || PALETTE.eraser.pearl;
-  const top = -94, bh = 82;
-  for (const s of [-1, 1]) {
-    const lx = s < 0 ? -18 : 8;
-    const g = c.createLinearGradient(lx, 0, lx + 10, 0); g.addColorStop(0, PE.cap[0]); g.addColorStop(0.55, PE.cap[1]); g.addColorStop(1, PE.cap[2]);
-    c.beginPath(); c.roundRect(lx, -17, 10, 19, 4.5); c.fillStyle = g; c.fill();
-  }
-  let g = c.createLinearGradient(-28, top - 2, 28, top + bh); g.addColorStop(0, PE.body[0]); g.addColorStop(0.3, PE.body[1]); g.addColorStop(0.68, PE.body[2]); g.addColorStop(1, PE.body[3]);
-  eraserPath(c, skin.shape, top, bh); c.fillStyle = g; c.fill();
-  c.save(); eraserPath(c, skin.shape, top, bh); c.clip();
-  const hg = c.createRadialGradient(-12, top + 11, 1, -12, top + 11, 26); hg.addColorStop(0, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = hg; c.fillRect(-30, top, 40, 38);
-  drawPattern(c, skin.pattern, -30, top, 60, 57);
-  // Collar: the sleeve band (default), a paper sleeve, or a metal ferrule.
-  if (skin.collar === 'paper') {
-    c.fillStyle = '#FFF7E3'; c.fillRect(-30, top + 57, 60, 16);
-    c.strokeStyle = 'rgba(120,90,50,.35)'; c.lineWidth = 0.8;
-    for (let y = top + 60; y < top + 73; y += 3) { c.beginPath(); c.moveTo(-30, y); c.lineTo(30, y); c.stroke(); }
-  } else if (skin.collar === 'silver' || skin.collar === 'copper') {
-    g = c.createLinearGradient(-28, 0, 28, 0);
-    if (skin.collar === 'silver') { g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.45, '#C9D0DA'); g.addColorStop(1, '#8C97A8'); }
-    else { g.addColorStop(0, '#FFD2B0'); g.addColorStop(0.45, '#D98A55'); g.addColorStop(1, '#9A5224'); }
-    c.fillStyle = g; c.fillRect(-30, top + 57, 60, 16);
-  } else {
-    g = c.createLinearGradient(-28, 0, 28, 0); g.addColorStop(0, PE.band[0]); g.addColorStop(0.45, PE.band[1]); g.addColorStop(1, PE.band[2]);
-    c.fillStyle = g; c.fillRect(-30, top + 57, 60, 16);
-  }
-  c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-30, top + 59.3, 60, 2.2);
-  // Stamp on the upper sleeve.
-  if (skin.stamp === 'ring') { c.beginPath(); c.arc(15, top + 14, 5, 0, TAU); c.lineWidth = 1.6; c.strokeStyle = 'rgba(196,74,58,.8)'; c.stroke(); }
-  if (skin.stamp === 'tag') {
-    c.beginPath(); c.roundRect(10, top + 20, 11, 7, 1.5); c.fillStyle = '#FFE97A'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#3A2A3F'; c.stroke();
-    c.beginPath(); c.arc(11.8, top + 23.5, 0.9, 0, TAU); c.fillStyle = '#3A2A3F'; c.fill();
-  }
-  c.restore();
-  eye(c, -10.5, top + 31, 5.9, 7.3, look, blink);
-  eye(c, 10.5, top + 31, 5.9, 7.3, look, blink);
-  smile(c, 0, top + 41.5, 4.9, 8.5);
-  blush(c, -18, top + 40, 3.4); blush(c, 18, top + 40, 3.4);
-  c.beginPath(); c.moveTo(-23, top + 25); c.quadraticCurveTo(-25.5, top + 38, -22.5, top + 51); c.lineWidth = 2.6; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke();
-}
-
-/* Animation state per character: landing squash, walking, blinking, tilt. */
-function updateCharAnim(kind, p, a, dt, now, activeTool) {
-  const landed = p.onGround && !a.ground;
-  a.ground = !!p.onGround;
-  if (landed) {
-    a.squash = 1;
-    if (kind === 'pencil') buzzPhones('land');
-    FX.worldBurst(p.x, p.y, { count: 6, speed: 2.2, life: 0.4, colors: ['#F1E2C2', '#FFF6E2', '#E9D2A6'], size: 2.2, grav: 12, lift: 0.4 });
-  }
-  a.squash *= Math.exp(-dt * 11);
-  const spd = Math.abs(p.vx || 0);
-  a.moving = spd > 0.2 && !!p.onGround;
-  if (spd > 0.2) a.face = p.vx > 0 ? 1 : -1;
-  if (a.moving) a.walk += dt * spd * 4;
-  if (now > a.blinkAt) { a.blinkEnd = now + 130; a.blinkAt = now + 2200 + Math.random() * 2400; }
-  a.blink = now < a.blinkEnd ? 1 : 0;
-  let target = 0;
-  if (activeTool) target = kind === 'pencil' ? -0.12 + Math.sin(now * 0.03) * 0.05 : Math.sin(now * 0.02) * 0.12;
-  else if (a.moving) target = Math.sin(a.walk) * 0.06;
-  a.tilt += (target - a.tilt) * Math.min(1, dt * 12);
-}
-// Bold cartoon outline: each character is drawn into a small offscreen sprite,
-// a plum silhouette copy is stamped around it, then the colored sprite goes on top.
-const SPR_W = 80, SPR_H = 200, SPR_S = 2, OUT_W = 1.8;
-const OUT_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.71, 0.71], [-0.71, 0.71], [0.71, -0.71], [-0.71, -0.71]];
-const SPR = {};
-function sprite(kind) {
-  if (!SPR[kind]) {
-    const c = document.createElement('canvas'); c.width = SPR_W * SPR_S; c.height = SPR_H * SPR_S;
-    const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
-    SPR[kind] = { c, cx: c.getContext('2d'), t, tx: t.getContext('2d') };
-  }
-  return SPR[kind];
-}
-function renderSprite(kind, blink, look) {
-  const s = sprite(kind), c = s.cx;
-  const skin = SKIN[kind];
-  const key = blink + ',' + look + ',' + JSON.stringify(skin);
-  if (s.key === key) return; // only re-render when the blink or facing state changes
-  s.key = key;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.c.width, s.c.height);
-  // Local units: x from -40..40, y from -197..3 (feet at y=3).
-  c.setTransform(SPR_S, 0, 0, SPR_S, 40 * SPR_S, 197 * SPR_S);
-  if (kind === 'pencil') pencilBody(c, blink, look, skin); else eraserBody(c, blink, look, skin);
-  const tx = s.tx;
-  tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'source-over';
-  tx.clearRect(0, 0, s.t.width, s.t.height); tx.drawImage(s.c, 0, 0);
-  tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3A2A3F'; tx.fillRect(0, 0, s.t.width, s.t.height);
-  tx.globalCompositeOperation = 'source-over';
-}
 // The grid the TV is drawing this frame, so shadows can look at the floor below a character.
 let currentGrid = null;
 // Vertical gap from the feet to the first floor tile below (0 when standing), or null if none is in reach.
@@ -1466,52 +1234,33 @@ function groundGap(p) {
   }
   return null;
 }
-// Scale for a character's entrance at the start of a level: a small overshoot, then it settles.
-function entrancePop(now, kind) {
-  const u = (now - introAt - (kind === 'pencil' ? 0 : 120)) / 480;
-  if (!introAt || u >= 1) return 1;
-  if (u <= 0) return 0.0001;
-  const c1 = 1.70158, c3 = c1 + 1;
-  return Math.max(0.0001, 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2));
-}
-function drawPlayer(kind, p, a, o, now, offX, active) {
+// Units of the character drawing per tile of the board. The pencil stands about 1.5 tiles tall.
+const CHAR_SCALE = 140;
+function drawPlayer(kind, p, o, now, offX) {
+  const a = anim.char[kind];
   const { x: ox, y: oy, t } = o;
-  const k = t / 126;
+  const k = t / CHAR_SCALE;
   const x = ox + (p.x + offX) * t, y = oy + p.y * t;
-  // Ground shadow: drawn on the floor below, strongest when standing and fading as the gap grows.
+  // Ground shadow: a stamped ellipse on the floor below, fading as the gap grows.
   const gap = groundGap(p);
   if (gap !== null) {
     const shade = Math.max(0, 1 - gap / 1.6);
     if (shade > 0.02) {
       ctx.save();
-      ctx.translate(x, oy + (p.y + gap) * t + t * 0.02); ctx.scale(1, 0.2);
-      const sr = t * 0.55 * (0.55 + 0.45 * shade) * (1 - a.squash * 0.15);
-      const sg = ctx.createRadialGradient(0, 0, sr * 0.1, 0, 0, sr);
-      sg.addColorStop(0, `rgba(58,42,63,${(0.42 * shade).toFixed(3)})`); sg.addColorStop(1, 'rgba(58,42,63,0)');
-      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sr, 0, TAU); ctx.fill();
+      ctx.translate(x, oy + (p.y + gap) * t + t * 0.02);
+      ctx.scale(1, 0.22);
+      const sr = t * 0.5 * (0.6 + 0.4 * shade) * (1 - a.squash * 0.15);
+      ctx.fillStyle = `rgba(29,22,25,${(0.3 * shade).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(0, 0, sr, 0, TAU); ctx.fill();
       ctx.restore();
     }
   }
-  // Body with breathing, squash and tilt.
-  const breathe = Math.sin(now * 0.0032 + (kind === 'pencil' ? 0 : 2)) * 0.012;
-  // A win is a little bounce; at the start of a level each character pops in with a small overshoot.
-  const cheer = gameState && gameState.won ? Math.abs(Math.sin(now * 0.009 + (kind === 'pencil' ? 0 : 1.2))) * t * 0.3 : 0;
-  const pop = entrancePop(now, kind);
-  const hop = (a.moving ? Math.abs(Math.sin(a.walk)) * t * 0.05 : 0) + cheer;
-  // While drawing or rubbing: the Pencil bobs as it writes, the Eraser scrubs side to side.
-  const work = active ? Math.abs(Math.sin(now * (kind === 'pencil' ? 0.03 : 0.02))) * t * 0.035 : 0;
-  const scrub = active && kind === 'eraser' ? Math.sin(now * 0.02) * t * 0.07 : 0;
+  const pop = Math.max(0.0001, easeOutBack(a.pop));
+  const bob = a.hop * t * 0.1 + a.cheer * t * 0.18;
   ctx.save();
-  ctx.translate(x + scrub, y - hop - work);
-  ctx.rotate(a.tilt);
-  ctx.scale(a.face * k * pop * (1 - a.squash * 0.12 + breathe), k * pop * (1 + a.squash * 0.16 - breathe));
-  // Eyes follow the way the character is going, and wander a little when it stands still.
-  // Quarter steps keep the sprite cache hitting, so the idle wander does not re-draw the character every frame.
-  const look = a.moving ? a.face * 1.0 : Math.round(Math.sin(now * 0.0011 + (kind === 'pencil' ? 0 : 2.1)) * 0.7 * 4) / 4;
-  renderSprite(kind, a.blink, look);
-  const sp = sprite(kind);
-  for (const [dx, dy] of OUT_DIRS) ctx.drawImage(sp.t, -40 + dx * OUT_W, -197 + dy * OUT_W, SPR_W, SPR_H);
-  ctx.drawImage(sp.c, -40, -197, SPR_W, SPR_H);
+  ctx.translate(x, y - bob);
+  ctx.scale(a.face * k * pop * (1 - a.squash * 0.12), k * pop * (1 + a.squash * 0.16));
+  drawCharacter(ctx, kind, SKIN[kind], a, { time: now / 1000 });
   ctx.restore();
 }
 
@@ -1549,12 +1298,25 @@ function drawIntroWipe(now, ox, oy, t, W, H) {
 
 /* Sketchbook parallax: faint doodles drift across the paper behind the tiles. */
 const DOODLES = [];
-for (let i = 0; i < 12; i++) DOODLES.push({ x: (i * 0.618) % 1, y: 0.08 + ((i * 0.377) % 0.84), s: 0.42 + ((i * 0.37) % 0.5), k: i % 3, v: 0.006 + (i % 4) * 0.003, a: 0.07 + (i % 3) * 0.03 });
+for (let i = 0; i < 12; i++) DOODLES.push({ x: (i * 0.618) % 1, y: 0.08 + ((i * 0.377) % 0.84), s: 0.42 + ((i * 0.37) % 0.5), k: i % 4, v: 0.006 + (i % 4) * 0.003, a: 0.07 + (i % 3) * 0.03 });
+// Faint motifs drifting across the sheet. Stationery only: a folded sheet, a strip of tape,
+// a pencil-shavings curl and a ruler. No stars, hearts or anything that is not on a desk.
 function doodlePath(c, k) {
   c.beginPath();
-  if (k === 0) { for (let j = 0; j < 10; j++) { const r = j % 2 ? 0.45 : 1; const an = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } c.closePath(); }
-  else if (k === 1) { c.moveTo(0, 0.35); c.bezierCurveTo(-1.1, -0.2, -0.4, -1.0, 0, -0.45); c.bezierCurveTo(0.4, -1.0, 1.1, -0.2, 0, 0.35); }
-  else { for (let j = 0; j <= 36; j++) { const an = j * 0.3, r = 0.05 + j * 0.02; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } }
+  if (k === 0) {
+    c.moveTo(-0.6, -0.7); c.lineTo(0.25, -0.7); c.lineTo(0.6, -0.35); c.lineTo(0.6, 0.7);
+    c.lineTo(-0.6, 0.7); c.closePath();
+    c.moveTo(0.25, -0.7); c.lineTo(0.25, -0.35); c.lineTo(0.6, -0.35);
+  } else if (k === 1) {
+    c.roundRect(-0.75, -0.28, 1.5, 0.56, 0.12);
+    c.moveTo(-0.52, -0.28); c.lineTo(-0.42, 0.28);
+    c.moveTo(0.52, -0.28); c.lineTo(0.42, 0.28);
+  } else if (k === 2) {
+    for (let j = 0; j <= 36; j++) { const an = j * 0.3, r = 0.05 + j * 0.02; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); }
+  } else {
+    c.moveTo(-0.7, 0.5); c.lineTo(-0.7, 0.28); c.lineTo(0.7, 0.28); c.lineTo(0.7, 0.5);
+    for (let j = 0; j < 5; j++) { const x = -0.6 + j * 0.3; c.moveTo(x, 0.28); c.lineTo(x, j % 2 ? 0.08 : -0.02); }
+  }
 }
 function drawParallax(now, ox, oy, t, W, H) {
   ctx.save();
@@ -1596,8 +1358,8 @@ function drawTv(now) {
   const overlap = Math.abs(pp.x - ep.x) < 0.75 && Math.abs(pp.y - ep.y) < 0.9;
   const pOff = overlap ? -0.28 : 0, eOff = overlap ? 0.28 : 0;
   if (!V.dead) {
-    drawPlayer('eraser', ep, charAnim.eraser, o, now, eOff, phoneInputs[1].rub && !!gameState);
-    drawPlayer('pencil', pp, charAnim.pencil, o, now, pOff, phoneInputs[0].draw && !!gameState);
+    drawPlayer('eraser', ep, o, now, eOff);
+    drawPlayer('pencil', pp, o, now, pOff);
   }
   drawIntroWipe(now, ox, oy, t, LV.width, LV.height);
   FX.drawWorld(ctx, ox, oy, t);
@@ -1628,72 +1390,43 @@ function renderTvHud() {
   $('hudPlayerP').classList.toggle('low', pP > 0 && pP < 0.2);
   $('hudPlayerE').classList.toggle('low', pE > 0 && pE < 0.2);
 }
-// Full-body preview for the phone's customize page and the TV's room screen: the sprite drawn in play, with its outline.
-const PREVIEWS = new Map();
-function characterSprite(kind, look) {
-  const key = kind + '|' + JSON.stringify(look);
-  if (PREVIEWS.has(key)) return PREVIEWS.get(key);
-  const c = document.createElement('canvas'); c.width = SPR_W * SPR_S; c.height = SPR_H * SPR_S;
-  const cx = c.getContext('2d');
-  cx.setTransform(SPR_S, 0, 0, SPR_S, 40 * SPR_S, 197 * SPR_S);
-  if (kind === 'pencil') pencilBody(cx, 0, 0, look); else eraserBody(cx, 0, 0, look);
-  const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
-  const tx = t.getContext('2d'); tx.drawImage(c, 0, 0);
-  tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#3A2A3F'; tx.fillRect(0, 0, t.width, t.height);
-  const sp = { c, t }; PREVIEWS.set(key, sp); return sp;
-}
+// Full-body preview for the phone's customize page and the TV's room screen.
 function drawCharacterPreview(cv, kind, look) {
   if (!cv) return;
-  const sp = characterSprite(kind, cleanLook(kind, look));
   const c = cv.getContext('2d');
-  c.clearRect(0, 0, cv.width, cv.height);
-  const k = (cv.height - 16) / SPR_H;
-  const w = SPR_W * k, h = SPR_H * k, x = (cv.width - w) / 2, y = cv.height - 8 - h;
-  for (const [dx, dy] of OUT_DIRS) c.drawImage(sp.t, x + dx * OUT_W * k, y + dy * OUT_W * k, w, h);
-  c.drawImage(sp.c, x, y, w, h);
+  const w = cv.width, h = cv.height;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, w, h);
+  drawPortrait(c, kind, cleanLook(kind, look), w, h, { expression: 'idle' }, { time: performance.now() / 1000 });
 }
 function drawAllAvatars() {
   for (const [id, kind] of [['hudAvatarP', 'pencil'], ['hudAvatarE', 'eraser']]) {
     const cv = $(id);
-    if (cv) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); drawAvatar(c, kind, cv.width / 2, cv.height / 2, cv.width / 2 - 3, SKIN[kind]); }
+    if (cv) drawAvatar(cv.getContext('2d'), kind, cv.width / 2, cv.height / 2, cv.width / 2 - 2, SKIN[kind]);
   }
 }
-
-/* Round character portrait used by the TV HUD, the phone role icon and the pad. */
+/* Round head-and-shoulders portrait used by the TV HUD, the phone role icon and the pad.
+   The circle is a printed button; the character's head fills it, cropped at the shoulders. */
 function drawAvatar(c, kind, cx, cy, r, look) {
-  // The look picks the colours from PALETTE; an unknown look falls back to the default.
-  const pal = PALETTE[kind][paletteKey(kind, cleanLook(kind, look))];
+  const clean = cleanLook(kind, look);
   c.save();
-  c.beginPath(); c.arc(cx, cy, r, 0, TAU);
-  const g = c.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.05, cx, cy, r);
-  g.addColorStop(0, pal.body[0]); g.addColorStop(0.5, pal.body[1]); g.addColorStop(1, pal.body[3]);
-  c.fillStyle = g; c.fill();
-  c.lineWidth = Math.max(2.2, r * 0.13); c.strokeStyle = '#3A2A3F'; c.stroke();
-  c.beginPath(); c.arc(cx, cy, r - r * 0.07, 0, TAU);
-  c.lineWidth = Math.max(1, r * 0.04); c.strokeStyle = 'rgba(255,251,240,.9)'; c.stroke();
-  c.beginPath(); c.arc(cx, cy, r - c.lineWidth, 0, TAU); c.clip();
-  c.translate(cx, cy);
-  const s = r / 23; c.scale(s, s);
-  if (kind === 'pencil') {
-    c.translate(0, 1);
-    c.beginPath(); c.moveTo(-2.7, 19); c.lineTo(2.7, 19); c.lineTo(0, 25); c.closePath(); c.fillStyle = '#3A2A3F'; c.fill();
-    c.beginPath(); c.moveTo(-5.2, 9); c.lineTo(5.2, 9); c.lineTo(2.8, 17); c.lineTo(-2.8, 17); c.closePath(); c.fillStyle = '#FFE7B5'; c.fill();
-    const b = c.createLinearGradient(-6, 0, 6, 0); b.addColorStop(0, pal.body[0]); b.addColorStop(0.55, pal.body[1]); b.addColorStop(1, pal.body[2]);
-    c.fillStyle = b; c.beginPath(); c.roundRect(-5.4, -15, 10.8, 25, 2.5); c.fill();
-    c.fillStyle = 'rgba(110,55,15,.2)'; c.fillRect(1.9, -14, 1.4, 23);
-    c.fillStyle = pal.body[2]; c.fillRect(-5.2, -15, 10.4, 4);
-  } else {
-    c.translate(0, 1.5);
-    c.fillStyle = '#FFF4F8';
-    c.beginPath(); c.roundRect(-5, 9, 4.6, 8, 2); c.fill(); c.beginPath(); c.roundRect(1, 9, 4.6, 8, 2); c.fill();
-    const b = c.createLinearGradient(-9, -11, 9, 11); b.addColorStop(0, pal.body[0]); b.addColorStop(0.55, pal.body[1]); b.addColorStop(1, pal.body[2]);
-    c.fillStyle = b; c.beginPath(); c.roundRect(-10, -11, 20, 22, 6); c.fill();
-    c.save(); c.beginPath(); c.roundRect(-10, -11, 20, 22, 6); c.clip();
-    const band = c.createLinearGradient(-10, 0, 10, 0); band.addColorStop(0, pal.band[0]); band.addColorStop(1, pal.band[2]);
-    c.fillStyle = band; c.fillRect(-11, 3, 22, 6.5);
-    c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-11, 4.2, 22, 1.4);
-    c.restore();
-  }
+  c.beginPath();
+  c.arc(cx, cy, r, 0, TAU);
+  c.fillStyle = kind === 'pencil' ? '#FBE6B4' : '#F7C9D1';
+  c.fill();
+  c.lineWidth = Math.max(2, r * 0.12);
+  c.strokeStyle = '#1D1619';
+  c.stroke();
+  c.save();
+  c.beginPath();
+  c.arc(cx, cy, r - c.lineWidth * 0.5, 0, TAU);
+  c.clip();
+  const s = (r * 1.85) / (kind === 'pencil' ? 214 : 152);
+  const headY = kind === 'pencil' ? -170 : -108;
+  c.translate(cx, cy - headY * s);
+  c.scale(s, s);
+  drawCharacter(c, kind, clean, { expression: 'idle', look: 0 }, { time: 1.1 });
+  c.restore();
   c.restore();
 }
 
@@ -1748,7 +1481,7 @@ function handleSimEvents(now) {
       for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y, { count: 22, speed: 5, colors: ['#FF8FB1', '#FFC24B', '#FFFFFF', '#8ED2FF'], life: 0.9, shape: 'star', size: 3, grav: 14, lift: 3 });
     }
     else if (ev === 'clear') {
-      for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y, { count: 26, speed: 4.5, colors: ['#FFC24B', '#FF8FB1', '#8ED2FF', '#FFFFFF'], life: 1.1, shape: 'heart', size: 3.2, grav: 4, lift: 3 });
+      for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y, { count: 26, speed: 4.5, colors: ['#FFC24B', '#FF8FB1', '#8ED2FF', '#FFFFFF'], life: 1.1, shape: 'crumb', size: 3.2, grav: 4, lift: 3 });
     }
     else if (ev === 'empty_ink' || ev === 'empty_dust') {
       if (now - lastEmptySfx > 600) { lastEmptySfx = now; audio.sfx('empty'); vibrate(120); }
@@ -1798,11 +1531,19 @@ function tvLoop(now) {
 
   runSimulation(now, realDt);
 
-  // Character and world animation.
-  if (!gameState || (!pausedByUser && !pausedByDrop)) {
+  // Character and world animation: one director drives every moving part of the scene.
+  {
     const V = currentView();
-    updateCharAnim('pencil', V.players.pencil, charAnim.pencil, dt, now, phoneInputs[0].draw && !!gameState);
-    updateCharAnim('eraser', V.players.eraser, charAnim.eraser, dt, now, phoneInputs[1].rub && !!gameState);
+    const live = !!gameState && !pausedByUser && !pausedByDrop;
+    const tools = {
+      pencil: live && phoneInputs[0].draw,
+      eraser: live && phoneInputs[1].rub,
+    };
+    anim.update(dt, V.players, tools, {
+      won: !!(gameState && gameState.won),
+      dead: !!(gameState && gameState.dead),
+      transition: clearScreen,
+    });
   }
   FX.update(dt);
   renderTvHud();
@@ -1939,8 +1680,8 @@ function renderLookPanel() {
       b.style.background = INK_COLOURS[part];
     } else if (phoneLayer === swatchLayer) {
       b.className = 'swatch';
-      const stops = PALETTE[role][part].body;
-      b.style.background = `linear-gradient(160deg, ${stops[0]}, ${stops[2]})`;
+      const pal = role === 'pencil' ? PENCIL_FINISH[part] : ERASER_SLEEVE[part];
+      b.style.background = `linear-gradient(160deg, ${pal.hi}, ${pal.mid} 55%, ${pal.lo})`;
     } else {
       b.className = 'lookChip'; b.textContent = label;
     }
@@ -1963,7 +1704,6 @@ function refreshPhoneTexts() {
   $('btnMenuPhone').innerHTML = ICON.menu;
   $('btnLeft').innerHTML = ICON.left;
   $('btnRight').innerHTML = ICON.right;
-  document.querySelectorAll('.langChip').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
   if (!ws && !phoneChar) showPhoneMsg(T('enterCode'));
   updatePadLabels();
 }
@@ -1972,6 +1712,7 @@ function updatePadLabels() {
   setText($('padActionLabel'), isP ? T('draw') : T('erase'));
   setText($('padLevelName'), `${T('level')} ${phoneLevel}${phoneLevelName ? ' · ' + phoneLevelName : ''}`);
 }
+// Phone strings are fixed in English; language is selected on the TV only.
 function applyLangPhone() { refreshPhoneTexts(); }
 function syncPauseButton() { $('btnPause').innerHTML = phoneInputState.pause ? ICON.play : ICON.pause; }
 function applyPhoneHud(m) {
@@ -2248,7 +1989,6 @@ function initPhone() {
     showPhoneMsg(T('waitingTv'));
   });
   $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('joinBtn').click(); });
-  document.querySelectorAll('.langChip').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; saveLang(); applyLangPhone(); }));
   bindHold('btnLeft', () => { phoneInputState.left = true; }, () => { phoneInputState.left = false; });
   bindHold('btnRight', () => { phoneInputState.right = true; }, () => { phoneInputState.right = false; });
   $('btnSound').addEventListener('click', () => { setSound(!soundOn); audio.sfx('tap'); });

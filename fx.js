@@ -11,7 +11,7 @@ export const FX = (() => {
   const MAX_WORLD = 360;
   const MAX_SCREEN = 160;
   function capArray(arr, max) { if (arr.length > max) arr.splice(0, arr.length - max); }
-  const COLORS = ['#FF8FB1', '#FFD36A', '#8FE3F0', '#B6F0A8', '#C9A8FF', '#FFB27A', '#FFFFFF'];
+  const COLORS = ['#D84B34', '#E3A83B', '#2E7A76', '#74455F', '#F5E7C9', '#78996B', '#1D1619'];
 
   function drawStar(ctx, cx, cy, Ro, ri, n) {
     ctx.beginPath();
@@ -113,8 +113,13 @@ export const FX = (() => {
       ctx.translate(x, y);
       ctx.rotate(p.rot || 0);
       if (p.shape === 'star') {
-        drawStar(ctx, 0, 0, p.size * 1.5, p.size * 0.6, 5);
+        // A crisp four-point ink spark, not a childish star.
+        drawStar(ctx, 0, 0, p.size * 1.5, p.size * 0.32, 4);
         ctx.fillStyle = p.color; ctx.fill();
+      } else if (p.shape === 'crumb') {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size * 0.7, -p.size * 0.45, p.size * 1.4, p.size * 0.9);
+        ctx.strokeStyle = '#1D1619'; ctx.lineWidth = 0.8; ctx.strokeRect(-p.size * 0.7, -p.size * 0.45, p.size * 1.4, p.size * 0.9);
       } else if (p.shape === 'heart') {
         drawHeart(ctx, 0, 0, p.size);
         ctx.fillStyle = p.color; ctx.fill();
