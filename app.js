@@ -258,20 +258,25 @@ function drawRoomCast() {
   document.querySelectorAll('.castCv').forEach((cv) => drawCharacterPreview(cv, cv.dataset.kind, SKIN[cv.dataset.kind]));
 }
 function showRoomCode() {
+  // Home: top to bottom. Title and language, then the room code, then the two characters, then one row of shortcuts.
   const tiles = roomCode.split('').map((ch, i) => `<span class="codeTile" style="--i:${i}">${ch}</span>`).join('');
   setOverlay(`
-    <div class="panel roomPanel">
-      <div class="logo">Pencil <span class="amp">&amp;</span> Eraser</div>
-      <div class="langRow">
-        <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
-        <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
+    <div class="panel homePanel">
+      <div class="homeTop">
+        <div class="logo">Pencil <span class="amp">&amp;</span> Eraser</div>
+        <div class="langRow">
+          <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
+          <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
+        </div>
       </div>
-      <div class="kicker">${T('roomCode')}</div>
-      <div class="codeTiles">${tiles}</div>
-      <p class="sub">${T('joinHint')}</p>
-      <div class="castRow">${castCard('pencil', 0)}${castCard('eraser', 1)}</div>
+      <section class="homeCode">
+        <div class="kicker">${T('roomCode')}</div>
+        <div class="codeTiles">${tiles}</div>
+        <p class="sub">${T('joinHint')}</p>
+      </section>
+      <section class="homeCast"><div class="castRow">${castCard('pencil', 0)}${castCard('eraser', 1)}</div></section>
       <p class="small">${T('readyHint')}</p>
-      <div class="pillRow"><button class="btn ghost" id="roomSelectBtn" type="button">${T('select')}</button><button class="btn ghost" id="roomSoundBtn" type="button">${T('soundTitle')}</button></div>
+      <div class="homeBar"><button class="btn ghost" id="roomSelectBtn" type="button">${T('select')}</button><button class="btn ghost" id="roomSoundBtn" type="button">${T('soundTitle')}</button></div>
     </div>`, 'room');
   drawRoomCast();
   const rsb = $('roomSelectBtn'); if (rsb) rsb.onclick = () => showLevelSelect();

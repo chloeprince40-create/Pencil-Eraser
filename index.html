@@ -114,6 +114,17 @@
   .codeTiles{display:flex;gap:14px;justify-content:center;margin:6px 0 0}
   .musicHint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;padding:8px 16px;border-radius:999px;background:#FFFDF6;color:#3A2A3F;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.18);pointer-events:none}
   .musicHint[hidden]{display:none}
+  /* Home screen (stage 1 of the redesign): one column, top to bottom, one row of shortcuts. */
+  .homePanel{width:min(960px,94%);padding:18px 30px 22px;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .homeTop{display:flex;justify-content:space-between;align-items:center;width:100%}
+  .homeTop .logo{font-size:40px;margin:0;text-align:left}
+  .homeTop .langRow{margin:0}
+  .homeCode{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .homeCode .codeTiles{margin:0;gap:10px}
+  .homeCode .codeTile{width:76px;height:94px;font-size:52px;transform:none}
+  .homeCode .codeTile:nth-child(n){transform:none}
+  .homeCast .castRow{gap:18px}
+  .homeBar{display:flex;gap:14px;justify-content:center;width:100%;padding-top:12px;border-top:3px solid rgba(58,42,63,.12)}
   .dropBox{margin-top:14px;padding-top:12px;border-top:2px dashed rgba(0,0,0,.12)}
   .codeTile{width:104px;height:124px;display:flex;align-items:center;justify-content:center;background:#fff;border:4px solid var(--plum);border-radius:24px;font-size:84px;font-weight:700;box-shadow:0 7px 0 var(--plum);animation:tileIn .6s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i) * .08s + .15s)}
   .codeTile:nth-child(odd){transform:rotate(-2deg)}
