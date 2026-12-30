@@ -309,11 +309,12 @@ function moveSubstep(state, p, input, dt) {
       p.onGround = false;
     }
   }
-  // Landing this step (falling speed was positive, now stopped) on a pad's top edge.
-  if (!p.dead && vyIn > 0 && p.vy === 0) {
+  // A bounce pad throws a body that lands on it, or simply walks onto it, straight up.
+  p.padCool = Math.max(0, (p.padCool || 0) - dt);
+  if (!p.dead && p.onGround && p.padCool <= 0) {
     const bRow = Math.floor(p.y + 0.05), bCol = Math.floor(p.x);
     if (bRow >= 0 && bRow < state.height && bCol >= 0 && bCol < state.width && state.grid[bRow][bCol] === "b" && Math.abs(p.y - bRow) <= 0.1) {
-      p.vy = -10; p.onGround = false;
+      p.vy = -10; p.onGround = false; p.padCool = 0.4;
       state.events.push("bounce");
     }
   }
@@ -434,6 +435,10 @@ export function handleFallingPlatforms(state, dt) {
 }
 
 export function handleSwitches(state) {
+  // A gate cell opens only when every switch wired to it is held. A gate wired to one plate behaves
+  // as a simple lever; a gate wired to two plates is a twin stamp that both players must hold at
+  // once, which is the co-operative move several levels are built on.
+  const gateWiring = new Map();
   for (const sw of state.switches) {
     const p = state.players[sw.owner];
     // A switch may name several plate tiles (sw.plates); standing on any one of them counts.
@@ -442,24 +447,31 @@ export function handleSwitches(state) {
     const wasOpen = sw.open;
     sw.open = standing;
     if (standing && !wasOpen) state.events.push("plate");
-    if (sw.open && !wasOpen) {
-      state.events.push("gate");
-      for (const g of sw.gates) state.openGates.add(g[0] + "," + g[1]);
+    if (sw.open && !wasOpen) state.events.push("gate");
+    for (const g of sw.gates) {
+      const key = g[0] + "," + g[1];
+      if (!gateWiring.has(key)) gateWiring.set(key, []);
+      gateWiring.get(key).push(sw);
     }
-    if (!sw.open && wasOpen) {
-      let canClose = true;
-      for (const g of sw.gates) {
-        for (const key of ["pencil", "eraser"]) {
-          const pl = state.players[key];
-          if (Math.floor(pl.x) === g[0] && Math.floor(pl.y) === g[1]) canClose = false;
-        }
-      }
-      if (canClose) {
-        for (const g of sw.gates) state.openGates.delete(g[0] + "," + g[1]);
-      } else {
-        sw.open = true;
-      }
-    }
+  }
+  // Re-seat every gate from the wiring: open when all of its switches are held.
+  const open = state.openGates;
+  for (const [key, switches] of gateWiring) {
+    const wanted = switches.every((sw) => sw.open);
+    // A gate never shuts on a body: check the whole body box, not just its centre, or a player
+    // leaning out of the clip would be trapped inside it.
+    const [gx, gy] = key.split(",").map(Number);
+    const occupied = ["pencil", "eraser"].some((who) => {
+      const pl = state.players[who];
+      if (!pl || pl.dead) return false;
+      return gx >= Math.floor(pl.x - 0.29) && gx <= Math.floor(pl.x + 0.29)
+        && gy >= Math.floor(pl.y - 0.89) && gy <= Math.floor(pl.y - 0.15);
+    });
+    if (wanted || occupied) open.add(key); else open.delete(key);
+  }
+  // Gates with no switch are never open (validateLevel warns about them).
+  for (const key of [...open]) {
+    if (!gateWiring.has(key)) open.delete(key);
   }
 }
 

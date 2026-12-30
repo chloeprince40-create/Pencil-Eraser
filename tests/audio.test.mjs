@@ -16,8 +16,8 @@ test("every track has four chords, a 32-step melody and sane tempo, lowpass and 
     const t = trackDefinition(n);
     assert.ok(t.bpm >= 60 && t.bpm <= 160, `${n} bpm ${t.bpm}`);
     assert.ok(t.lp >= 800 && t.lp <= 4000, `${n} lp ${t.lp}`);
-    assert.ok(["bell", "epiano", "pluck", "marimba", "warm"].includes(t.voice), `${n} voice ${t.voice}`);
-    assert.ok(["none", "soft", "stone", "hat"].includes(t.perc), `${n} perc ${t.perc}`);
+    assert.ok(["bell", "epiano", "pluck", "marimba", "warm", "brass"].includes(t.voice), `${n} voice ${t.voice}`);
+    assert.ok(["none", "soft", "stone", "hat", "brush", "pop", "tom", "shaker"].includes(t.perc), `${n} perc ${t.perc}`);
     assert.equal(t.pads.length, 4, `${n} has four chords`);
     for (const c of t.pads) {
       assert.ok(c.length >= 3, `${n} chord has at least three notes`);

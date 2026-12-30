@@ -135,8 +135,9 @@ test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitte
 });
 
 test("skin messages accept only listed layer options for the role", () => {
-  const pencil = { finish: "cherry", pattern: "stars", barrel: "hex", ink: "blue", grade: "2B", cap: "brass", wrap: "tape" };
-  const eraser = { sleeve: "sage", pattern: "dots", shape: "wedge", collar: "copper", stamp: "tag" };
+  // A skin message carries a complete look: every layer of the role must be one of its options.
+  const pencil = { ...DEFAULT_LOOK.pencil, finish: "honey", pattern: "dots", cap: "brass", wrap: "tape" };
+  const eraser = { ...DEFAULT_LOOK.eraser, sleeve: "sage", pattern: "dots", shape: "wedge", collar: "copper", stamp: "tag" };
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: pencil }).ok, true);
   assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: eraser }).ok, true);
   // A finish is not an eraser sleeve, and a part from another layer is not allowed.
@@ -170,7 +171,7 @@ test("cleanLook fills missing or unknown layers with the defaults", () => {
   assert.deepEqual(cleanLook("pencil", { body: "pink", accessory: "bow" }), DEFAULT_LOOK.pencil);
   assert.deepEqual(cleanLook("eraser", { sleeve: "monolith", shape: "neon" }), { ...DEFAULT_LOOK.eraser, sleeve: "monolith" });
   assert.equal(cleanLook("tv", null), null);
-  assert.equal(cleanLook("pencil", { finish: "navy", pattern: "stars" }).pattern, "stars");
+  assert.equal(cleanLook("pencil", { finish: "midnight", pattern: "zigzag" }).pattern, "zigzag");
   assert.equal(DEFAULT_LOOK.eraser.pattern, "none");
   assert.equal(isLookPart("eraser", "cap", "brass"), false);
 });

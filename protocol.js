@@ -75,27 +75,39 @@ const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", 
 
 // Customisation layers (Splatoon-style): each role picks one option per layer. Options are stationery
 // finishes and parts only. The TV never draws a value that is not in these lists.
+// Rich stationery-only customisation. Every option is a real pencil or eraser detail:
+// wood finishes, barrel sections, lead grades, ferrules, washi wraps, nib wear, animal erasers,
+// paper sleeves and stamped marks. No crowns, stars or human accessories.
 export const LOOK_PARTS = Object.freeze({
   pencil: Object.freeze({
-    finish: Object.freeze(["yellow", "cherry", "forest", "navy", "lacquer", "cedar"]),
-    pattern: Object.freeze(["none", "stripes", "dots", "stars", "checks", "zigzag"]),
-    barrel: Object.freeze(["round", "hex", "tri"]),
-    ink: Object.freeze(["graphite", "blue", "red", "green", "violet"]),
+    finish: Object.freeze(["honey", "vermilion", "pine", "midnight", "ebony", "cedar", "cobalt", "burgundy"]),
+    length: Object.freeze(["full", "short", "stub"]),
+    bite: Object.freeze(["none", "nibbled", "chewed"]),
+    tip: Object.freeze(["sharp", "worn", "broken"]),
+    barrel: Object.freeze(["round", "hex", "tri", "fluted"]),
+    pattern: Object.freeze(["none", "stripes", "dots", "checks", "zigzag", "marble", "blueprint"]),
     grade: Object.freeze(["HB", "2B", "4H", "6B"]),
-    cap: Object.freeze(["none", "brass", "pinkCap", "whiteCap"]),
-    wrap: Object.freeze(["none", "band", "tape", "label"]),
+    cap: Object.freeze(["none", "brass", "pinkCap", "whiteCap", "cork", "gunmetal"]),
+    wrap: Object.freeze(["none", "band", "washi", "label", "tape"]),
+    ink: Object.freeze(["graphite", "blue", "red", "green", "violet", "sepia"]),
   }),
   eraser: Object.freeze({
-    sleeve: Object.freeze(["pearl", "vinyl", "monolith", "sage", "cream"]),
-    pattern: Object.freeze(["none", "stripes", "dots", "stars", "checks", "zigzag"]),
-    shape: Object.freeze(["block", "wedge", "round", "heart"]),
-    collar: Object.freeze(["none", "paper", "silver", "copper"]),
-    stamp: Object.freeze(["none", "ring", "tag"]),
+    sleeve: Object.freeze(["pearl", "vinyl", "monolith", "sage", "cream", "charcoal", "kraft"]),
+    shape: Object.freeze(["block", "wedge", "round", "heart", "bear", "cat", "bunny", "fox"]),
+    worn: Object.freeze(["crisp", "chipped", "crumbly"]),
+    collar: Object.freeze(["none", "paper", "silver", "copper", "washi"]),
+    stamp: Object.freeze(["none", "ring", "tag", "postmark", "monogram"]),
+    pattern: Object.freeze(["none", "stripes", "dots", "checks", "zigzag", "marble"]),
   }),
 });
 export const DEFAULT_LOOK = Object.freeze({
-  pencil: Object.freeze({ finish: "yellow", pattern: "none", barrel: "round", ink: "graphite", grade: "HB", cap: "none", wrap: "none" }),
-  eraser: Object.freeze({ sleeve: "pearl", pattern: "none", shape: "block", collar: "none", stamp: "none" }),
+  pencil: Object.freeze({
+    finish: "honey", length: "full", bite: "none", tip: "sharp", barrel: "hex",
+    pattern: "none", grade: "HB", cap: "none", wrap: "none", ink: "graphite",
+  }),
+  eraser: Object.freeze({
+    sleeve: "pearl", shape: "block", worn: "crisp", collar: "none", stamp: "none", pattern: "none",
+  }),
 });
 // True when `value` is an option of the role's layer.
 export function isLookPart(role, layer, value) {
