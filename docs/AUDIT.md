@@ -19,14 +19,14 @@ are kept below for reference, newest first.
 - **Levels 16–30 redone (points 5, 6).** 16×9 grids, par 60, and each level needs the Eraser to win. Level 30 (the boss) is built from two columns, a portal, an ink bridge over a spike pit, and a last paper wall at the door. Each redone level is in `tests/plans.mjs` and checked by the solvability tests.
 
 ### Not done
-- **Effects and decoration (point 9).** Not started. The levels use the existing tiles only, with no new decoration.
 - **Ink budgets on levels 16–30.** Each level sets its own budget (3–5 tiles). They have not been tuned in a browser.
-- **Effects and decoration (point 9)**: the original wording of point 9 is not in the repo; only the label is. Needs the user's wording before work.
 - **Looks in storage.** Looks are kept in localStorage (`pe_look_pencil`, `pe_look_eraser`), not in `save-manager.js`. Accessories are not drawn on the HUD portraits.
 - **Looks stay in localStorage (decision).** Looks are a device preference (`pe_look_pencil`, `pe_look_eraser`), not level progress, so they are not in `save-manager.js` and need no save migration.
 - **Ground shadow under overhangs (`drawShadowBand`).** Left as terrain shading. The character shadow already follows position (`groundGap`).
 
 - **A stroke that starts below the floor counts once it enters the level.** `applyStrokeToState` (game.js) skips leading points outside the level instead of stopping at the first one; once a stroke has started, leaving the level still ends it. Tests in `tests/mechanics.test.mjs`. The change alters the physics digest for 16 entries (seeded plays of levels 4, 9, 10, 15, 16, 20, 21, 22, 23, 24, 25, 28, 29); all 30 plans still win in the test suite. The digest was regenerated. Browser: a rub that starts below the floor spends dust (4 → 3.19), and the rub and reload checks still pass.
+
+- **Desk props (point 9, decoration).** The repo has only the label "effects and decoration", not the wording of point 9. I took it as the earlier standard "levels must be more decorated": each level gets two stationery props (clip, pencil stub, sticky note, coffee ring, rubber band, tape) on the desk at two sheet corners, chosen by the level id. Drawn once into the cached board, behind the tiles. Their positions are kept outside the grid (`decor.js`, `tests/decor.test.mjs` for all 30 levels at four screen sizes). Physics and the digest are unchanged. Limit: the board fills about 92% of the width, so the desk margin is 36–50 px at 1280×720 and the props are small. Bigger props need a smaller board fit, a layout decision that was not made. No new effects were added.
 
 ### Browser (stage 8 final, `tests/plans.mjs` at `f1082d4`, two phones, copy on port 8806)
 - Levels 1–11 (seeded from nothing): all won. Attempts: L4 needed 2 (first attempt failed at 18.8 s). Pause on phone 0, resume on phone 1: passed. No page errors.

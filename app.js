@@ -11,6 +11,7 @@ import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
+import { deskProps } from './decor.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
 
@@ -604,6 +605,43 @@ function currentView() {
 const SOLID = new Set(['#', 'p', 'f', 'i', 'o', '=', 'g']);
 const isSolid = (ch) => SOLID.has(ch);
 
+/* ---------- desk props: stationery around the sheet (decoration only) ---------- */
+function paintDeskProp(c, p) {
+  const s = p.side;
+  c.save();
+  c.translate(p.x, p.y); c.rotate(p.rot);
+  c.shadowColor = 'rgba(40,19,5,.35)'; c.shadowBlur = s * 0.12; c.shadowOffsetY = s * 0.06;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  if (p.kind === 'clip') {
+    c.strokeStyle = '#9AA4AE'; c.lineWidth = s * 0.08;
+    c.beginPath(); c.roundRect(-0.3 * s, -0.42 * s, 0.6 * s, 0.84 * s, 0.3 * s); c.stroke();
+    c.beginPath(); c.roundRect(-0.17 * s, -0.27 * s, 0.34 * s, 0.54 * s, 0.17 * s); c.stroke();
+  } else if (p.kind === 'stub') {
+    c.fillStyle = '#F2C14E'; c.fillRect(-0.42 * s, -0.1 * s, 0.62 * s, 0.2 * s);
+    c.fillStyle = '#F4A7C0'; c.fillRect(-0.5 * s, -0.1 * s, 0.1 * s, 0.2 * s);
+    c.fillStyle = '#E8C9A0'; c.beginPath(); c.moveTo(0.2 * s, -0.1 * s); c.lineTo(0.46 * s, 0); c.lineTo(0.2 * s, 0.1 * s); c.fill();
+    c.fillStyle = '#3A2A3F'; c.beginPath(); c.arc(0.44 * s, 0, 0.035 * s, 0, TAU); c.fill();
+  } else if (p.kind === 'note') {
+    c.fillStyle = '#FFF0A0'; c.fillRect(-0.4 * s, -0.4 * s, 0.8 * s, 0.8 * s);
+    c.shadowColor = 'transparent';
+    c.strokeStyle = 'rgba(58,42,63,.35)'; c.lineWidth = s * 0.04;
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-0.26 * s, (-0.16 + i * 0.16) * s); c.lineTo((0.22 - i * 0.08) * s, (-0.16 + i * 0.16) * s); c.stroke(); }
+  } else if (p.kind === 'ring') {
+    c.strokeStyle = 'rgba(110,60,25,.38)'; c.lineWidth = s * 0.08;
+    c.beginPath(); c.arc(0, 0, 0.36 * s, 0, TAU); c.stroke();
+    c.fillStyle = 'rgba(110,60,25,.07)'; c.beginPath(); c.arc(0, 0, 0.36 * s, 0, TAU); c.fill();
+  } else if (p.kind === 'band') {
+    c.strokeStyle = '#F08CA8'; c.lineWidth = s * 0.12;
+    c.beginPath(); c.ellipse(0, 0, 0.4 * s, 0.2 * s, 0.3, 0, TAU); c.stroke();
+  } else { // tape
+    c.fillStyle = 'rgba(255,255,255,.62)'; c.fillRect(-0.46 * s, -0.13 * s, 0.92 * s, 0.26 * s);
+    c.shadowColor = 'transparent';
+    c.strokeStyle = 'rgba(160,140,110,.3)'; c.lineWidth = s * 0.03;
+    c.strokeRect(-0.46 * s, -0.13 * s, 0.92 * s, 0.26 * s);
+  }
+  c.restore();
+}
+
 /* ---------- cached board: desk, paper sheet, blocks, doors, spikes ---------- */
 function rebuildBoard() {
   const L = LEVELS[currentLevel];
@@ -649,6 +687,9 @@ function rebuildBoard() {
   for (let x = ox + t / 2; x < ox + L.width * t; x += t / 2) for (let y = oy + t / 2; y < oy + L.height * t; y += t / 2) {
     c.beginPath(); c.arc(x, y, Math.max(1, t * 0.016), 0, TAU); c.fill();
   }
+
+  // Desk props around the sheet: decoration only, kept outside the grid (decor.js).
+  for (const p of deskProps(L.id, L, t, ox, oy)) paintDeskProp(c, p);
 
   // Static blocks, paper cards, spikes.
   for (let y = 0; y < L.height; y++) {
