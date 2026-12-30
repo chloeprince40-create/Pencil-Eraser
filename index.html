@@ -261,6 +261,25 @@
   .castCard{display:flex;flex-direction:column;align-items:center;gap:4px}
   .castCv{width:74px;height:auto;aspect-ratio:180/210}
   .castName{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:16px}
+  /* Motion: panels spring in, buttons lift and press, swatches pop when chosen. */
+  @keyframes panelIn{from{opacity:0;transform:translateY(18px) scale(.93)}to{opacity:1;transform:none}}
+  @keyframes wobbleIn{0%{transform:scale(.6) rotate(-4deg)}60%{transform:scale(1.06) rotate(1.5deg)}100%{transform:none}}
+  #tvOverlay .panel{animation:panelIn .42s cubic-bezier(.2,1.25,.4,1) both}
+  .btn{transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
+  .btn:hover{transform:translateY(-2px)}
+  .iconBtn{transition:transform .14s ease,box-shadow .14s ease}
+  .iconBtn:hover{transform:translateY(-2px) rotate(-6deg)}
+  .swatch{transition:transform .16s cubic-bezier(.2,1.4,.4,1)}
+  .swatch:hover{transform:scale(1.08)}
+  .swatch:active{transform:scale(.9)}
+  .swatch[aria-pressed="true"]{animation:wobbleIn .3s cubic-bezier(.2,1.4,.4,1)}
+  .lookChip{transition:transform .14s ease}
+  .lookChip:active{transform:scale(.94)}
+  .pill{transition:transform .2s ease}
+  @media (prefers-reduced-motion: reduce){
+    #tvOverlay .panel,.swatch[aria-pressed="true"]{animation:none}
+    .btn,.iconBtn,.swatch,.lookChip,.pill{transition:none}
+  }
 </style>
 </head>
 <body>

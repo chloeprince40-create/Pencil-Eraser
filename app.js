@@ -216,6 +216,8 @@ let overlayKind = '';
 let lastHudAt = 0, lastStepAt = 0, lastRubSfx = 0, lastEmptySfx = 0;
 let gameState = null;
 let currentLevel = 0, levelStart = 0, clearScreen = false, levelSelect = false;
+let introAt = 0; // when the current level was entered: the page reveal and entrance pops count from here
+let inkBorn = []; // time each ink stroke first appeared on the TV, by stroke index (for the draw-on)
 let previewCache = null;
 const gateVis = new Map();   // "x,y" -> eased open amount 0..1
 const plateVis = new Map();  // "x,y" -> eased press amount 0..1
@@ -653,7 +655,7 @@ function startLevel(i) {
   gameState = initState(LEVELS[i]);
   hideTips();
   showNewTips(LEVELS[i]);
-  levelStart = performance.now();
+  levelStart = performance.now(); introAt = levelStart; inkBorn = [];
   clearScreen = false;
   levelSelect = false;
   pausedByUser = false;
@@ -1165,11 +1167,18 @@ function drawInk(V, ox, oy, t) {
     c.strokeStyle = col; c.lineWidth = lw; c.stroke();
   };
   const main = INK_COLOURS[SKIN.pencil.ink] || INK_COLOURS.graphite;
-  for (const s of V.inkStrokes) {
+  const nowMs = performance.now();
+  if (inkBorn.length > V.inkStrokes.length) inkBorn.length = V.inkStrokes.length;
+  for (let i = 0; i < V.inkStrokes.length; i++) {
+    const s = V.inkStrokes[i];
     if (!s || !s.length) continue;
-    pass(s, t * 0.36, 'rgba(40,30,50,.2)', 0, t * 0.07);
-    pass(s, t * 0.29, main, 0, 0);
-    pass(s, t * 0.08, 'rgba(255,255,255,.3)', -t * 0.035, -t * 0.05);
+    if (inkBorn[i] === undefined) inkBorn[i] = nowMs;
+    // A new stroke grows out from the pencil tip over about 0.2 s, so ink looks written rather than stamped.
+    const age = Math.min(1, (nowMs - inkBorn[i]) / 200);
+    const pts = age < 1 ? s.slice(0, Math.max(2, Math.ceil(s.length * (1 - (1 - age) * (1 - age))))) : s;
+    pass(pts, t * 0.36, 'rgba(40,30,50,.2)', 0, t * 0.07);
+    pass(pts, t * 0.29, main, 0, 0);
+    pass(pts, t * 0.08, 'rgba(255,255,255,.3)', -t * 0.035, -t * 0.05);
   }
   c.lineCap = 'butt'; c.lineJoin = 'miter';
 }
@@ -1457,6 +1466,14 @@ function groundGap(p) {
   }
   return null;
 }
+// Scale for a character's entrance at the start of a level: a small overshoot, then it settles.
+function entrancePop(now, kind) {
+  const u = (now - introAt - (kind === 'pencil' ? 0 : 120)) / 480;
+  if (!introAt || u >= 1) return 1;
+  if (u <= 0) return 0.0001;
+  const c1 = 1.70158, c3 = c1 + 1;
+  return Math.max(0.0001, 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2));
+}
 function drawPlayer(kind, p, a, o, now, offX, active) {
   const { x: ox, y: oy, t } = o;
   const k = t / 126;
@@ -1477,19 +1494,56 @@ function drawPlayer(kind, p, a, o, now, offX, active) {
   }
   // Body with breathing, squash and tilt.
   const breathe = Math.sin(now * 0.0032 + (kind === 'pencil' ? 0 : 2)) * 0.012;
-  const hop = a.moving ? Math.abs(Math.sin(a.walk)) * t * 0.05 : 0;
+  // A win is a little bounce; at the start of a level each character pops in with a small overshoot.
+  const cheer = gameState && gameState.won ? Math.abs(Math.sin(now * 0.009 + (kind === 'pencil' ? 0 : 1.2))) * t * 0.3 : 0;
+  const pop = entrancePop(now, kind);
+  const hop = (a.moving ? Math.abs(Math.sin(a.walk)) * t * 0.05 : 0) + cheer;
   // While drawing or rubbing: the Pencil bobs as it writes, the Eraser scrubs side to side.
   const work = active ? Math.abs(Math.sin(now * (kind === 'pencil' ? 0.03 : 0.02))) * t * 0.035 : 0;
   const scrub = active && kind === 'eraser' ? Math.sin(now * 0.02) * t * 0.07 : 0;
   ctx.save();
   ctx.translate(x + scrub, y - hop - work);
   ctx.rotate(a.tilt);
-  ctx.scale(a.face * k * (1 - a.squash * 0.12 + breathe), k * (1 + a.squash * 0.16 - breathe));
-  const look = a.moving ? a.face * 1.0 : 0;
+  ctx.scale(a.face * k * pop * (1 - a.squash * 0.12 + breathe), k * pop * (1 + a.squash * 0.16 - breathe));
+  // Eyes follow the way the character is going, and wander a little when it stands still.
+  // Quarter steps keep the sprite cache hitting, so the idle wander does not re-draw the character every frame.
+  const look = a.moving ? a.face * 1.0 : Math.round(Math.sin(now * 0.0011 + (kind === 'pencil' ? 0 : 2.1)) * 0.7 * 4) / 4;
   renderSprite(kind, a.blink, look);
   const sp = sprite(kind);
   for (const [dx, dy] of OUT_DIRS) ctx.drawImage(sp.t, -40 + dx * OUT_W, -197 + dy * OUT_W, SPR_W, SPR_H);
   ctx.drawImage(sp.c, -40, -197, SPR_W, SPR_H);
+  ctx.restore();
+}
+
+/* Dust motes: warm specks that drift and shimmer over the board, so the page never sits still. */
+const MOTES = [];
+for (let i = 0; i < 34; i++) MOTES.push({ x: (i * 0.7547) % 1, y: (i * 0.5698) % 1, r: 0.03 + (i % 4) * 0.012, v: 0.012 + (i % 5) * 0.006, ph: i * 1.7 });
+function drawMotes(now, ox, oy, t, W, H) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(ox, oy, W * t, H * t); ctx.clip();
+  for (const m of MOTES) {
+    const sec = now / 1000;
+    const px = ((m.x + Math.sin(sec * 0.4 + m.ph) * 0.02) % 1 + 1) % 1;
+    const py = ((m.y - sec * m.v) % 1 + 1) % 1;
+    const a = 0.28 + 0.22 * Math.sin(sec * 2.1 + m.ph);
+    ctx.globalAlpha = Math.max(0.05, a);
+    ctx.fillStyle = '#FFF6D8';
+    ctx.beginPath(); ctx.arc(ox + px * W * t, oy + py * H * t, m.r * t, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+// The page reveal: when a level opens, a sheet of paper slides off the board from left to right.
+function drawIntroWipe(now, ox, oy, t, W, H) {
+  if (!introAt) return;
+  const p = (now - introAt) / 900;
+  if (p >= 1) return;
+  const e = 1 - Math.pow(1 - Math.max(0, p), 3);
+  const x = ox + e * W * t;
+  ctx.save();
+  ctx.fillStyle = '#FBF3DE';
+  ctx.fillRect(x, oy, ox + W * t - x + 2, H * t);
+  ctx.strokeStyle = 'rgba(58,42,63,.35)'; ctx.lineWidth = Math.max(1.5, t * 0.04);
+  ctx.beginPath(); ctx.moveTo(x, oy); ctx.lineTo(x, oy + H * t); ctx.stroke();
   ctx.restore();
 }
 
@@ -1536,6 +1590,8 @@ function drawTv(now) {
   ctx.translate(sx, sy);
   drawDynamicTiles(V, now, ox, oy, t);
   drawInk(V, ox, oy, t);
+  const LV = LEVELS[currentLevel];
+  drawMotes(now, ox, oy, t, LV.width, LV.height);
   const pp = V.players.pencil, ep = V.players.eraser;
   const overlap = Math.abs(pp.x - ep.x) < 0.75 && Math.abs(pp.y - ep.y) < 0.9;
   const pOff = overlap ? -0.28 : 0, eOff = overlap ? 0.28 : 0;
@@ -1543,6 +1599,7 @@ function drawTv(now) {
     drawPlayer('eraser', ep, charAnim.eraser, o, now, eOff, phoneInputs[1].rub && !!gameState);
     drawPlayer('pencil', pp, charAnim.pencil, o, now, pOff, phoneInputs[0].draw && !!gameState);
   }
+  drawIntroWipe(now, ox, oy, t, LV.width, LV.height);
   FX.drawWorld(ctx, ox, oy, t);
   ctx.restore();
   // Screen-space confetti.
