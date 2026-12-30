@@ -1,0 +1,31 @@
+# Progress
+
+Last updated: 2026-12-30 (overnight run, branch `arena/3b7e219f-pencil-eraser`).
+Baseline: `8028bb5` (PR #25 merged into `main`).
+
+## Verified on this branch
+- `npm test`: 212 pass, 0 fail (run on the baseline, before the README edit).
+- `npm run validate:levels`: 12 levels, 0 errors, 0 warnings.
+- Phone controller at Level 2 (Eraser) looks correct in a real Android Chrome screenshot (uploaded by the user).
+
+## Not verified
+- Full playthrough of every level with two phone pages (not run).
+- 30-minute frame-time and memory measurement (not run).
+- Input delay measurement (not run).
+- TV slowness reported by the user on a real TV: not reproduced here; the sandbox cannot measure a TV.
+- Death spin-out and pop-up on a real death: code merged, not confirmed in a browser.
+- Live tests (`npm run test:live`) against `npx wrangler dev`: not run in this session yet.
+
+## Done in this run
+- README level count corrected (12 built, 30 planned).
+- Added this file, `docs/DECISIONS.md` and `MORNING_REPORT.md`.
+
+## Next, in priority order (from the overnight brief)
+1. Priority 1: fix what fails. Start with the user-reported items: TV slowness, death recovery, the eye look, and the pencil artefact. Then run the live tests and a full two-phone playthrough.
+2. Priority 1: audit `docs/AUDIT.md` against the code (it describes an older 30-level build).
+3. Priority 2: game feel and restart time under two seconds.
+4. Priority 3: levels. Chapters III to VI and the Red Pen boss are not built.
+
+## Blocked
+- Chapters III to VI: not started. The brief asks for quality over count, so each chapter needs design time, not just layout entry.
+- Real TV and real phone checks need a human with the hardware.
