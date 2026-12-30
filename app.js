@@ -65,7 +65,7 @@ const I18N = {
     tipTape: 'Masking tape: a ledge you can stand on.', tipHole: 'Envelope: step into one to come out of its twin.',
     tipButton: 'Ink pad: stand on it to open the gate it is linked to.', tipPaper: 'Paper card: the Eraser can rub it away.', tipGot: 'New',
     connect: 'Connected', join: 'Join', waitingTv: 'Waiting for TV...', enterCode: 'Enter the code shown on the TV.',
-    tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
+    tvGone: 'TV disappeared.', invalidCode: 'Invalid code', menuHint: 'Back to the level menu on the TV.', tryAgain: 'Too many tries. Wait a moment, then try again.', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
     emptyInk: 'Out of ink', emptyDust: 'Out of dust',
     charPencil: 'Pencil', charEraser: 'Eraser', ink: 'Ink', dust: 'Dust',
     padHint: 'Drag on the pad', locked: 'Locked',
@@ -85,7 +85,7 @@ const I18N = {
     tipTape: 'Scotch de masquage : une marche sur laquelle vous pouvez vous tenir.', tipHole: 'Enveloppe : entrez dans l\'une pour sortir de sa jumelle.',
     tipButton: 'Tampon encreur : posez-vous dessus pour ouvrir la porte qui lui est liée.', tipPaper: 'Carte de papier : la Gomme peut l\'effacer.', tipGot: 'Nouveau',
     connect: 'Connecté', join: 'Rejoindre', waitingTv: 'En attente de la TV...', enterCode: 'Entre le code affiché sur la TV.',
-    tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
+    tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', menuHint: 'Retour au menu des niveaux sur la TV.', tryAgain: 'Trop d’essais. Attends un instant, puis réessaie.', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
     charPencil: 'Crayon', charEraser: 'Gomme', ink: 'Encre', dust: 'Poussière',
     padHint: 'Glisse sur la feuille', locked: 'Verrouillé',
@@ -118,6 +118,7 @@ const ICON = {
   soundOn: SVG('<path d="M4 9.5h3.6L12 5.8v12.4L7.6 14.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
   soundOff: SVG('<path d="M4 9.5h3.6L12 5.8v12.4L7.6 14.5H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
   look: SVG('<path d=\"M4 20l1.2-4.4L15.8 4.9a2 2 0 0 1 2.8 0l.5.5a2 2 0 0 1 0 2.8L8.4 18.8z\" fill=\"currentColor\"/><path d=\"M13.5 7.2l3.3 3.3\" stroke=\"#FFFBF0\" stroke-width=\"1.6\"/>'),
+  menu: SVG('<rect x="4" y="4.5" width="6.5" height="6.5" rx="1.6" fill="currentColor"/><rect x="13.5" y="4.5" width="6.5" height="6.5" rx="1.6" fill="currentColor"/><rect x="4" y="13" width="6.5" height="6.5" rx="1.6" fill="currentColor"/><rect x="13.5" y="13" width="6.5" height="6.5" rx="1.6" fill="currentColor"/>'),
   retry: SVG('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M19.5 4.5v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
   pause: SVG('<rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/>'),
   play: SVG('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z" fill="currentColor"/>'),
@@ -132,6 +133,16 @@ function setStarHtml(el, n) { if (!el || el.dataset.key === String(n)) return; e
 function starsHtml(n, total = 3) { let s = ''; for (let i = 0; i < total; i++) s += `<span class="star ${i < n ? 'on' : ''}">★</span>`; return s; }
 function genCode() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 4; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* not supported */ } }
+// Phone vibration: one short pattern per kind of event (ms on, off, on, ...). Phones buzz; the TV cannot.
+const BUZZ = {
+  tap: 8, stroke: 12, ready: [18, 50, 18], join: [14, 40, 14], error: [60, 50, 60], menu: 15, pause: 20,
+  land: 7, hop: [10, 30, 16], bounce: [30, 25, 30], plate: 14, gate: [20, 40, 20], portal: [12, 30, 12, 30, 12],
+  pop: 18, empty: [40, 80, 40], death: [150, 80, 150], fall: [120, 60, 120], clear: [30, 50, 30, 50, 90, 60, 150],
+};
+function buzz(kind) { if (BUZZ[kind] !== undefined) vibrate(BUZZ[kind]); }
+// TV side: tell every phone to play the pattern for an event that just happened in the level.
+function buzzPhones(kind) { broadcast({ type: 'buzz', kind }); }
+const BUZZ_FOR_EVENT = { hop: 'hop', bounce: 'bounce', plate: 'plate', gate: 'gate', portal: 'portal', pop: 'pop', death: 'death', fall: 'fall', clear: 'clear', empty_ink: 'empty', empty_dust: 'empty' };
 function blankInput() { return { left: false, right: false, draw: false, rub: false, pause: false, drawStroke: [], rubStroke: [] }; }
 
 /* ================= audio controls ================= */
@@ -426,7 +437,7 @@ function onMessage(msg, code) {
     }
     return;
   }
-  if (mode === 'phone') { onPhoneSideMessage(msg); return; }
+  if (mode === 'phone') { onPhoneSideMessage(msg, code); return; }
   // ----- TV side -----
   if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(); }
   if (msg.type === 'peer_drop') {
@@ -476,7 +487,7 @@ function applyLevelInfo(m) {
   showPhoneMsg('');
   drawPadPreview(performance.now());
 }
-function onPhoneSideMessage(msg) {
+function onPhoneSideMessage(msg, code) {
   switch (msg.type) {
     case 'hud': applyPhoneHud(msg); if (msg.lang) setLangFromNet(msg.lang); break;
     case 'lang': setLangFromNet(msg.lang); break;
@@ -496,9 +507,16 @@ function onPhoneSideMessage(msg) {
     case 'paused': phoneInputState.pause = !!msg.user; syncPauseButton(); showPhoneMsg(msg.paused ? T('paused') : ''); break;
     // The TV may have reloaded and lost the looks: send this phone's look again.
     case 'tv_ready': showPhoneMsg(''); sendLook(); if (phoneReady) sendReady(); break;
+    case 'buzz': buzz(msg.kind); break;
     case 'waiting_tv': showPhoneMsg(T('noTv')); break;
     case 'tv_gone': showPhoneMsg(T('tvGone')); break;
-    case 'error': ws.onclose = null; showPhoneMsg(msg.code === 'room_full' ? T('roomFull') : T('invalidCode') + ' : ' + msg.code); break;
+    case 'error':
+      if (msg.reason === 'bad_player_id') { // a stored ID from an older build: forget it and join again
+        playerId = null; try { localStorage.removeItem('pe_pid'); } catch (e) { /* storage off */ }
+        ws.onclose = null; try { ws.close(); } catch (e) { /* already closed */ } connect(code); break;
+      }
+      if (msg.reason === 'rate_limited') { showPhoneMsg(T('tryAgain')); break; }
+      ws.onclose = null; showPhoneMsg(msg.code === 'room_full' ? T('roomFull') : T('invalidCode')); break;
     default: break;
   }
 }
@@ -543,9 +561,10 @@ function handlePhoneMsg(msg, fromSlot) {
     if (msg.id != null) appliedStrokeIds.add(key);
     applyStrokeToState(gameState, s, msg.stroke);
   }
-  if (msg.type === 'pauseToggle') userPause = !userPause;
+  if (msg.type === 'pauseToggle') { userPause = !userPause; }
   if (msg.type === 'next') { if (clearScreen) nextLevel(); }
   if (msg.type === 'retry') { if (!clearScreen && !levelSelect && started) startLevel(currentLevel); }
+  if (msg.type === 'menu') { if (!levelSelect) showLevelSelect(); }
   // `select` carries a 1-based level ID, the same numbering as the level messages; startLevel checks the range and the lock.
   if (msg.type === 'select' && Number.isInteger(msg.level)) startLevel(msg.level - 1);
 }
@@ -1132,14 +1151,17 @@ function drawInk(V, ox, oy, t) {
 
 /* ---------- characters ---------- */
 function eye(c, ox, oy, rx, ry, look, blink) {
-  // Dot eye: a soft plum oval with two sparkles. No white ring and no heavy lid, so the face reads friendly.
-  const h = Math.max(0.6, ry * 0.8 * (1 - blink * 0.92));
-  c.beginPath(); c.ellipse(ox + look * 0.5, oy, rx * 0.8, h, 0, 0, TAU);
-  c.fillStyle = '#3A2A3F'; c.fill();
-  if (blink < 0.5) {
-    c.beginPath(); c.arc(ox + look * 0.5 - rx * 0.25, oy - h * 0.3, rx * 0.3, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
-    c.beginPath(); c.arc(ox + look * 0.5 + rx * 0.22, oy + h * 0.32, rx * 0.13, 0, TAU); c.fillStyle = 'rgba(255,255,255,.85)'; c.fill();
+  // Round, friendly eyes: a dark dot with two sparkles. A blink is a small happy arc.
+  const x = ox + look * 0.5;
+  if (blink > 0.5) {
+    c.beginPath(); c.moveTo(x - rx * 0.7, oy + 1); c.quadraticCurveTo(x, oy - ry * 0.45, x + rx * 0.7, oy + 1);
+    c.lineWidth = Math.max(1.6, rx * 0.34); c.lineCap = 'round'; c.strokeStyle = '#3A2A3F'; c.stroke();
+    return;
   }
+  const r = Math.max(rx, ry) * 0.9;
+  c.beginPath(); c.ellipse(x, oy, r * 0.9, r * 1.02, 0, 0, TAU); c.fillStyle = '#3A2A3F'; c.fill();
+  c.beginPath(); c.arc(x - r * 0.3, oy - r * 0.36, r * 0.36, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
+  c.beginPath(); c.arc(x + r * 0.32, oy + r * 0.38, r * 0.16, 0, TAU); c.fillStyle = 'rgba(255,255,255,.9)'; c.fill();
 }
 // A closed, gentle smile: one curve, no open mouth.
 function smile(c, mx, my, w, d) {
@@ -1191,6 +1213,38 @@ function applySkin(slot, msg) {
 // Both looks go to every phone, so each phone can draw its partner in the look the TV shows.
 function broadcastLooks() { broadcast({ type: 'looks', pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } }); }
 
+// Patterns printed on a barrel or sleeve. `x, y, w, h` is the rectangle; the caller clips to the outline.
+function starPath(c, x, y, r, ri) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) { const rr = i % 2 ? ri : r, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  c.closePath();
+}
+function drawPattern(c, name, x, y, w, h) {
+  if (!name || name === 'none') return;
+  c.save();
+  c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.strokeStyle = 'rgba(255,255,255,.6)';
+  if (name === 'stripes') {
+    c.lineWidth = 3;
+    for (let i = -h; i < w + h; i += 9) { c.beginPath(); c.moveTo(x + i, y + h); c.lineTo(x + i + h, y); c.stroke(); }
+  } else if (name === 'dots') {
+    for (let r = 0, yy = y + 5; yy < y + h + 4; yy += 9, r++) {
+      for (let xx = x + (r % 2 ? 5 : 1); xx < x + w + 4; xx += 9) { c.beginPath(); c.arc(xx, yy, 1.9, 0, TAU); c.fill(); }
+    }
+  } else if (name === 'stars') {
+    for (let r = 0, yy = y + 7; yy < y + h + 6; yy += 13, r++) {
+      for (let xx = x + (r % 2 ? 6 : 12); xx < x + w + 6; xx += 12) { starPath(c, xx, yy, 3.4, 1.4); c.fill(); }
+    }
+  } else if (name === 'checks') {
+    c.fillStyle = 'rgba(58,42,63,.12)';
+    for (let r = 0, yy = y; yy < y + h; yy += 8, r++) for (let k = 0, xx = x; xx < x + w; xx += 8, k++) if ((r + k) % 2) c.fillRect(xx, yy, 8, 8);
+  } else if (name === 'zigzag') {
+    c.lineWidth = 2.2; c.beginPath();
+    for (let k = 0, xx = x; xx <= x + w + 6; xx += 6, k++) { const yy = y + (k % 2 ? h * 0.25 : h * 0.75); if (k === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy); }
+    c.stroke();
+  }
+  c.restore();
+}
 function pencilBody(c, blink, look, skin) {
   const top = -188;
   let g = c.createLinearGradient(0, top, 0, top + 17); const lead = LEAD[skin.grade] || LEAD.HB;
@@ -1217,6 +1271,7 @@ function pencilBody(c, blink, look, skin) {
   c.fillStyle = 'rgba(120,50,10,.18)'; c.fillRect(14, by, 11, bh);
   c.fillStyle = '#F0F0F0'; c.fillRect(-25, by, 50, 6);
   c.fillStyle = 'rgba(120,50,10,.25)'; c.fillRect(-25, by + bh - 14, 50, 14);
+  drawPattern(c, skin.pattern, -25, by, 50, bh);
   // Wrap: none keeps the plain stripe; the other wraps sit above the face or below it.
   if (skin.wrap === 'none') { c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.roundRect(-14, by + 58, 28, 3, 1.5); c.fill(); }
   if (skin.wrap === 'band') { c.fillStyle = 'rgba(58,42,63,.55)'; c.fillRect(-25, by + 26, 50, 2.4); c.fillRect(-25, by + 31, 50, 2.4); }
@@ -1227,12 +1282,8 @@ function pencilBody(c, blink, look, skin) {
   }
   if (skin.wrap === 'label') { c.fillStyle = '#FFFBF0'; c.fillRect(-13, by + 80, 26, 17); c.fillStyle = 'rgba(58,42,63,.35)'; c.fillRect(-9, by + 85, 18, 1.4); c.fillRect(-9, by + 89, 14, 1.4); }
   c.restore();
-  // The grade, printed near the foot of the barrel.
-  c.fillStyle = 'rgba(58,42,63,.75)'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-  c.fillText(skin.grade, 0, by + 106);
   eye(c, -10.5, top + 93, 5.8, 7.4, look, blink);
   eye(c, 10.5, top + 93, 5.8, 7.4, look, blink);
-  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 6, top + 78); c.quadraticCurveTo(s * 10.5, top + 74, s * 10.5 + 6, top + 78); c.lineWidth = 2.3; c.lineCap = 'round'; c.strokeStyle = 'rgba(123,55,13,.6)'; c.stroke(); }
   smile(c, 0, top + 104.5, 6.4, 10);
   blush(c, -16.5, top + 103, 3.6); blush(c, 16.5, top + 103, 3.6);
 }
@@ -1260,6 +1311,7 @@ function eraserBody(c, blink, look, skin) {
   c.save(); eraserPath(c, skin.shape, top, bh); c.clip();
   const hg = c.createRadialGradient(-12, top + 11, 1, -12, top + 11, 26); hg.addColorStop(0, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = hg; c.fillRect(-30, top, 40, 38);
+  drawPattern(c, skin.pattern, -30, top, 60, 57);
   // Collar: the sleeve band (default), a paper sleeve, or a metal ferrule.
   if (skin.collar === 'paper') {
     c.fillStyle = '#FFF7E3'; c.fillRect(-30, top + 57, 60, 16);
@@ -1284,7 +1336,6 @@ function eraserBody(c, blink, look, skin) {
   c.restore();
   eye(c, -10.5, top + 31, 5.9, 7.3, look, blink);
   eye(c, 10.5, top + 31, 5.9, 7.3, look, blink);
-  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 5.6, top + 17.5); c.quadraticCurveTo(s * 10.5, top + 14, s * 10.5 + 5.6, top + 17.5); c.lineWidth = 2.1; c.lineCap = 'round'; c.strokeStyle = 'rgba(132,45,76,.6)'; c.stroke(); }
   smile(c, 0, top + 41.5, 4.9, 8.5);
   blush(c, -18, top + 40, 3.4); blush(c, 18, top + 40, 3.4);
   c.beginPath(); c.moveTo(-23, top + 25); c.quadraticCurveTo(-25.5, top + 38, -22.5, top + 51); c.lineWidth = 2.6; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke();
@@ -1296,6 +1347,7 @@ function updateCharAnim(kind, p, a, dt, now, activeTool) {
   a.ground = !!p.onGround;
   if (landed) {
     a.squash = 1;
+    if (kind === 'pencil') buzzPhones('land');
     FX.worldBurst(p.x, p.y, { count: 6, speed: 2.2, life: 0.4, colors: ['#F1E2C2', '#FFF6E2', '#E9D2A6'], size: 2.2, grav: 12, lift: 0.4 });
   }
   a.squash *= Math.exp(-dt * 11);
@@ -1570,6 +1622,7 @@ function handleSimEvents(now) {
   const s = gameState;
   const P = s.players.pencil, E = s.players.eraser;
   for (const ev of s.events) {
+    if (BUZZ_FOR_EVENT[ev]) buzzPhones(BUZZ_FOR_EVENT[ev]);
     if (ev === 'draw') { /* sparkles come from the stroke itself */ }
     else if (ev === 'rub') {
       if (now - lastRubSfx > 110) { lastRubSfx = now; audio.sfx('rub'); }
@@ -1581,7 +1634,7 @@ function handleSimEvents(now) {
     else if (ev === 'plate') { audio.sfx('plate'); FX.worldBurst(P.x, P.y, { count: 8, speed: 2, colors: ['#FFE08A', '#FFFFFF'], life: 0.5, shape: 'star', size: 2.4, grav: 5 }); }
     else if (ev === 'gate') { audio.sfx('gate'); boardDirty = true; FX.worldBurst(E.x, E.y, { count: 10, speed: 2.4, colors: ['#8ED2FF', '#FFFFFF'], life: 0.6, shape: 'star', size: 2.4, grav: 4 }); }
     else if (ev === 'death') {
-      audio.sfx('death'); vibrate(220); FX.setShake(0.7);
+      audio.sfx('death'); FX.setShake(0.7);
       for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y, { count: 22, speed: 5, colors: ['#FF8FB1', '#FFC24B', '#FFFFFF', '#8ED2FF'], life: 0.9, shape: 'star', size: 3, grav: 14, lift: 3 });
     }
     else if (ev === 'clear') {
@@ -1691,6 +1744,7 @@ function showLookPage(on) {
 }
 function pressReady() {
   phoneReady = true;
+  buzz('ready');
   sendLook(); // the final look goes first, so the TV has it even if quick taps were rate-limited
   sendReady();
   showLookPage(false);
@@ -1703,7 +1757,7 @@ function sendReady() {
    shape, collar, stamp). The phone shows one layer at a time with the character above. The choice is kept per
    role on this device and sent to the TV when the phone joins or reconnects. */
 const PART_LABELS = {
-  finish: { en: 'Finish', fr: 'Finition' }, grade: { en: 'Lead', fr: 'Mine' }, cap: { en: 'Cap', fr: 'Embout' }, wrap: { en: 'Wrap', fr: 'Bande' },
+  finish: { en: 'Finish', fr: 'Finition' }, pattern: { en: 'Pattern', fr: 'Motif' }, grade: { en: 'Lead', fr: 'Mine' }, cap: { en: 'Cap', fr: 'Embout' }, wrap: { en: 'Wrap', fr: 'Bande' },
   sleeve: { en: 'Sleeve', fr: 'Gaine' }, shape: { en: 'Shape', fr: 'Forme' }, collar: { en: 'Collar', fr: 'Virole' }, stamp: { en: 'Stamp', fr: 'Tampon' },
 };
 const OPT_LABELS = {
@@ -1718,6 +1772,8 @@ const OPT_LABELS = {
   block: { en: 'Block', fr: 'Bloc' }, wedge: { en: 'Wedge', fr: 'Biseau' }, round: { en: 'Round', fr: 'Rond' },
   paper: { en: 'Paper sleeve', fr: 'Manchon papier' }, silver: { en: 'Steel ferrule', fr: 'Virole acier' }, copper: { en: 'Copper ferrule', fr: 'Virole cuivre' },
   ring: { en: 'Ring stamp', fr: 'Tampon rond' }, tag: { en: 'Price tag', fr: 'Étiquette prix' },
+  stripes: { en: 'Stripes', fr: 'Rayures' }, dots: { en: 'Polka dots', fr: 'Pois' }, stars: { en: 'Stars', fr: 'Étoiles' },
+  checks: { en: 'Checks', fr: 'Carreaux' }, zigzag: { en: 'Zigzag', fr: 'Zigzag' },
 };
 function labelOf(map, key) { const m = map[key]; return m ? (m[lang] || m.en) : key; }
 let phoneLook = null;
@@ -1785,6 +1841,7 @@ function refreshPhoneTexts() {
   setText($('nextBtn'), T('next'));
   $('btnPause').innerHTML = phoneInputState.pause ? ICON.play : ICON.pause;
   $('btnRetryPhone').innerHTML = ICON.retry;
+  $('btnMenuPhone').innerHTML = ICON.menu;
   $('btnLeft').innerHTML = ICON.left;
   $('btnRight').innerHTML = ICON.right;
   document.querySelectorAll('.langChip').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
@@ -1925,7 +1982,7 @@ function setupPad() {
     if (s.length >= 2 && ws && ws.readyState === 1) {
       const type = phoneChar === 'pencil' ? 'draw' : 'rub';
       ws.send(JSON.stringify({ type, slot: phoneSlot, id: ++strokeId, stroke: s }));
-      vibrate(12);
+      buzz('stroke');
     }
     stroke = [];
     livePadStroke = stroke;
@@ -2064,7 +2121,7 @@ function initPhone() {
   if (jb) jb.addEventListener('click', () => {
     audio.sfx('tap');
     const code = $('codeInput').value.trim().toUpperCase();
-    if (code.length !== 4) { showPhoneMsg(T('invalidCode')); return; }
+    if (code.length !== 4) { buzz('error'); showPhoneMsg(T('invalidCode')); return; }
     if (ws) { ws.onclose = null; ws.close(); }
     connect(code);
     showPhoneMsg(T('waitingTv'));
@@ -2077,7 +2134,8 @@ function initPhone() {
   bindTap('btnPause', () => {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pauseToggle' }));
   });
-  bindTap('btnRetryPhone', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' })); });
+  bindTap('btnRetryPhone', () => { buzz('menu'); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' })); });
+  bindTap('btnMenuPhone', () => { buzz('menu'); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'menu' })); showPhoneMsg(T('menuHint')); });
   bindTap('lookDone', () => pressReady());
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
   setInterval(sendPhoneInput, 80);
@@ -2098,6 +2156,8 @@ function initTv() {
   $('phone').hidden = true;
   $('tvSoundBtn').addEventListener('click', () => setSound(!soundOn));
   $('tvRetryBtn').addEventListener('click', () => retryLevel());
+  $('tvMenuBtn').innerHTML = ICON.menu;
+  $('tvMenuBtn').addEventListener('click', () => { buzzPhones('menu'); showLevelSelect(); });
   $('tvRetryBtn').innerHTML = ICON.retry;
   roomCode = sessionStorage.getItem('pe_room') || genCode();
   sessionStorage.setItem('pe_room', roomCode);

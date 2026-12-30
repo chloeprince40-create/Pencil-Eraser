@@ -135,13 +135,14 @@ test("reconnect delay backs off from 1.2 s, caps at 10 s, and adds bounded jitte
 });
 
 test("skin messages accept only listed layer options for the role", () => {
-  const pencil = { finish: "cherry", grade: "2B", cap: "brass", wrap: "tape" };
-  const eraser = { sleeve: "sage", shape: "wedge", collar: "copper", stamp: "tag" };
+  const pencil = { finish: "cherry", pattern: "stars", grade: "2B", cap: "brass", wrap: "tape" };
+  const eraser = { sleeve: "sage", pattern: "dots", shape: "wedge", collar: "copper", stamp: "tag" };
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: pencil }).ok, true);
   assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: eraser }).ok, true);
   // A finish is not an eraser sleeve, and a part from another layer is not allowed.
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, finish: "pearl" } }).reason, "bad_part");
   assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, stamp: "crown" } }).reason, "bad_part");
+  assert.equal(validatePhoneMessage({ type: "skin", role: "eraser", look: { ...eraser, pattern: "hearts" } }).reason, "bad_part");
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil", look: { ...pencil, cap: undefined } }).reason, "bad_part");
   assert.equal(validatePhoneMessage({ type: "skin", role: "tv", look: pencil }).reason, "bad_role");
   assert.equal(validatePhoneMessage({ type: "skin", role: "pencil" }).reason, "bad_look");
@@ -165,6 +166,8 @@ test("cleanLook fills missing or unknown layers with the defaults", () => {
   assert.deepEqual(cleanLook("pencil", { body: "pink", accessory: "bow" }), DEFAULT_LOOK.pencil);
   assert.deepEqual(cleanLook("eraser", { sleeve: "monolith", shape: "neon" }), { ...DEFAULT_LOOK.eraser, sleeve: "monolith" });
   assert.equal(cleanLook("tv", null), null);
+  assert.equal(cleanLook("pencil", { finish: "navy", pattern: "stars" }).pattern, "stars");
+  assert.equal(DEFAULT_LOOK.eraser.pattern, "none");
   assert.equal(isLookPart("eraser", "cap", "brass"), false);
 });
 
@@ -185,4 +188,9 @@ test("the pad pointer maps to the same 10-tile span that the pad draws", () => {
   // worldToPadPixel is the inverse of padPointToWorld.
   const px = worldToPadPixel(9, 3, rect, me);
   assert.ok(Math.abs(px.px - 600) < 1e-9 && Math.abs(px.py - 300) < 1e-9, "inverse maps back to the edge");
+});
+
+test("the phone's menu command is a known phone message", () => {
+  assert.equal(validatePhoneMessage({ type: "menu" }).ok, true);
+  assert.equal(rateClassFor("menu", "phone"), "control");
 });
