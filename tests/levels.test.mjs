@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LEVELS } from "../levels.js";
-import { runLevel } from "./harness.mjs";
+import { runLevel, withoutRubs, withoutStrokes } from "./harness.mjs";
 import { PLANS } from "./plans.mjs";
 
 export const dt = 1/60;
@@ -18,6 +18,26 @@ for (const L of LEVELS) {
   test(`level ${L.id} (${L.name}) is solvable with the planned ink and dust`, () => {
     const r = runLevel(L, PLANS[L.id] || []);
     assert.equal(r.won, true, JSON.stringify(r));
+  });
+}
+
+// Co-op, proved rather than claimed: no level may be won by one role alone. Re-play every plan with
+// the eraser's rubbing removed, then with the pencil's ink removed; both must fail to win.
+for (const L of LEVELS) {
+  test(`level ${L.id} (${L.name}) cannot be finished by the pencil alone`, () => {
+    const plan = PLANS[L.id] || [];
+    assert.ok(plan.some((st) => st.rub || st.rubV || st.rubLine), "the plan rubs something");
+    const r = runLevel(L, withoutRubs(plan));
+    assert.equal(r.won, false, `won without the eraser: ${JSON.stringify(r)}`);
+  });
+}
+
+for (const L of LEVELS) {
+  test(`level ${L.id} (${L.name}) cannot be finished by the eraser alone`, () => {
+    const plan = PLANS[L.id] || [];
+    assert.ok(plan.some((st) => st.stroke || st.draw), "the plan draws something");
+    const r = runLevel(L, withoutStrokes(plan));
+    assert.equal(r.won, false, `won without the pencil: ${JSON.stringify(r)}`);
   });
 }
 

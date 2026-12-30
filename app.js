@@ -1298,12 +1298,25 @@ function drawIntroWipe(now, ox, oy, t, W, H) {
 
 /* Sketchbook parallax: faint doodles drift across the paper behind the tiles. */
 const DOODLES = [];
-for (let i = 0; i < 12; i++) DOODLES.push({ x: (i * 0.618) % 1, y: 0.08 + ((i * 0.377) % 0.84), s: 0.42 + ((i * 0.37) % 0.5), k: i % 3, v: 0.006 + (i % 4) * 0.003, a: 0.07 + (i % 3) * 0.03 });
+for (let i = 0; i < 12; i++) DOODLES.push({ x: (i * 0.618) % 1, y: 0.08 + ((i * 0.377) % 0.84), s: 0.42 + ((i * 0.37) % 0.5), k: i % 4, v: 0.006 + (i % 4) * 0.003, a: 0.07 + (i % 3) * 0.03 });
+// Faint motifs drifting across the sheet. Stationery only: a folded sheet, a strip of tape,
+// a pencil-shavings curl and a ruler. No stars, hearts or anything that is not on a desk.
 function doodlePath(c, k) {
   c.beginPath();
-  if (k === 0) { for (let j = 0; j < 10; j++) { const r = j % 2 ? 0.45 : 1; const an = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } c.closePath(); }
-  else if (k === 1) { c.moveTo(0, 0.35); c.bezierCurveTo(-1.1, -0.2, -0.4, -1.0, 0, -0.45); c.bezierCurveTo(0.4, -1.0, 1.1, -0.2, 0, 0.35); }
-  else { for (let j = 0; j <= 36; j++) { const an = j * 0.3, r = 0.05 + j * 0.02; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } }
+  if (k === 0) {
+    c.moveTo(-0.6, -0.7); c.lineTo(0.25, -0.7); c.lineTo(0.6, -0.35); c.lineTo(0.6, 0.7);
+    c.lineTo(-0.6, 0.7); c.closePath();
+    c.moveTo(0.25, -0.7); c.lineTo(0.25, -0.35); c.lineTo(0.6, -0.35);
+  } else if (k === 1) {
+    c.roundRect(-0.75, -0.28, 1.5, 0.56, 0.12);
+    c.moveTo(-0.52, -0.28); c.lineTo(-0.42, 0.28);
+    c.moveTo(0.52, -0.28); c.lineTo(0.42, 0.28);
+  } else if (k === 2) {
+    for (let j = 0; j <= 36; j++) { const an = j * 0.3, r = 0.05 + j * 0.02; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); }
+  } else {
+    c.moveTo(-0.7, 0.5); c.lineTo(-0.7, 0.28); c.lineTo(0.7, 0.28); c.lineTo(0.7, 0.5);
+    for (let j = 0; j < 5; j++) { const x = -0.6 + j * 0.3; c.moveTo(x, 0.28); c.lineTo(x, j % 2 ? 0.08 : -0.02); }
+  }
 }
 function drawParallax(now, ox, oy, t, W, H) {
   ctx.save();
@@ -1468,7 +1481,7 @@ function handleSimEvents(now) {
       for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y, { count: 22, speed: 5, colors: ['#FF8FB1', '#FFC24B', '#FFFFFF', '#8ED2FF'], life: 0.9, shape: 'star', size: 3, grav: 14, lift: 3 });
     }
     else if (ev === 'clear') {
-      for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y, { count: 26, speed: 4.5, colors: ['#FFC24B', '#FF8FB1', '#8ED2FF', '#FFFFFF'], life: 1.1, shape: 'heart', size: 3.2, grav: 4, lift: 3 });
+      for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y, { count: 26, speed: 4.5, colors: ['#FFC24B', '#FF8FB1', '#8ED2FF', '#FFFFFF'], life: 1.1, shape: 'crumb', size: 3.2, grav: 4, lift: 3 });
     }
     else if (ev === 'empty_ink' || ev === 'empty_dust') {
       if (now - lastEmptySfx > 600) { lastEmptySfx = now; audio.sfx('empty'); vibrate(120); }
@@ -1691,7 +1704,6 @@ function refreshPhoneTexts() {
   $('btnMenuPhone').innerHTML = ICON.menu;
   $('btnLeft').innerHTML = ICON.left;
   $('btnRight').innerHTML = ICON.right;
-  document.querySelectorAll('.langChip').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
   if (!ws && !phoneChar) showPhoneMsg(T('enterCode'));
   updatePadLabels();
 }
@@ -1977,7 +1989,6 @@ function initPhone() {
     showPhoneMsg(T('waitingTv'));
   });
   $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('joinBtn').click(); });
-  document.querySelectorAll('.langChip').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; saveLang(); applyLangPhone(); }));
   bindHold('btnLeft', () => { phoneInputState.left = true; }, () => { phoneInputState.left = false; });
   bindHold('btnRight', () => { phoneInputState.right = true; }, () => { phoneInputState.right = false; });
   $('btnSound').addEventListener('click', () => { setSound(!soundOn); audio.sfx('tap'); });
