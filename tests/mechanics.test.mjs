@@ -198,3 +198,23 @@ test("one stroke is cut at MAX_STROKE_INK tiles of line", () => {
   assert.ok(kept > MAX_STROKE_INK - 0.25, "the stroke is kept up to the cap");
   assert.ok(Math.abs(s.meters.pencil - (6 - kept)) < 1e-6, "ink is charged for the kept line only");
 });
+
+test("a rub that starts below the floor counts once it enters the level", () => {
+  const lvl = level(["################", "#..............#", "#..............#", "################"], { ink: 6, pencilStart: [2, 3], eraserStart: [1, 3], pencilDoor: [13, 3], eraserDoor: [12, 3] });
+  const s = initState(lvl);
+  // Starts in the paper under the floor (y > 4), then drags up into the level.
+  const pts = [{ x: 1.5, y: 4.6 }, { x: 1.5, y: 4.3 }, { x: 1.5, y: 3.9 }, { x: 1.5, y: 3.6 }, { x: 1.5, y: 3.3 }];
+  const r = applyStrokeToState(s, 1, pts);
+  assert.equal(r.ok, true);
+  assert.equal(r.points, 3, "the three points inside the level are used; the two below the floor are skipped");
+  assert.ok(r.dust > 0, "dust is spent");
+});
+
+test("a stroke that leaves the level after starting ends there", () => {
+  const lvl = level(["################", "#..............#", "#..............#", "################"], { ink: 6, pencilStart: [2, 3], eraserStart: [1, 3], pencilDoor: [13, 3], eraserDoor: [12, 3] });
+  const s = initState(lvl);
+  const pts = [{ x: 1.5, y: 3.3 }, { x: 1.5, y: 3.6 }, { x: 1.5, y: 4.5 }, { x: 1.5, y: 3.9 }];
+  const r = applyStrokeToState(s, 1, pts);
+  assert.equal(r.ok, true);
+  assert.equal(r.points, 2, "points after the stroke leaves the level are not used");
+});

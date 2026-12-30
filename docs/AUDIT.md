@@ -21,15 +21,21 @@ are kept below for reference, newest first.
 ### Not done
 - **Effects and decoration (point 9).** Not started. The levels use the existing tiles only, with no new decoration.
 - **Ink budgets on levels 16–30.** Each level sets its own budget (3–5 tiles). They have not been tuned in a browser.
+- **Effects and decoration (point 9)**: the original wording of point 9 is not in the repo; only the label is. Needs the user's wording before work.
 - **Looks in storage.** Looks are kept in localStorage (`pe_look_pencil`, `pe_look_eraser`), not in `save-manager.js`. Accessories are not drawn on the HUD portraits.
 - **Looks stay in localStorage (decision).** Looks are a device preference (`pe_look_pencil`, `pe_look_eraser`), not level progress, so they are not in `save-manager.js` and need no save migration.
 - **Ground shadow under overhangs (`drawShadowBand`).** Left as terrain shading. The character shadow already follows position (`groundGap`).
+
+- **A stroke that starts below the floor counts once it enters the level.** `applyStrokeToState` (game.js) skips leading points outside the level instead of stopping at the first one; once a stroke has started, leaving the level still ends it. Tests in `tests/mechanics.test.mjs`. The change alters the physics digest for 16 entries (seeded plays of levels 4, 9, 10, 15, 16, 20, 21, 22, 23, 24, 25, 28, 29); all 30 plans still win in the test suite. The digest was regenerated. Browser: a rub that starts below the floor spends dust (4 → 3.19), and the rub and reload checks still pass.
 
 ### Browser (stage 8 final, `tests/plans.mjs` at `f1082d4`, two phones, copy on port 8806)
 - Levels 1–11 (seeded from nothing): all won. Attempts: L4 needed 2 (first attempt failed at 18.8 s). Pause on phone 0, resume on phone 1: passed. No page errors.
 - Levels 12–30 (levels 1–11 seeded as cleared): all won within 4 attempts, no page errors. First-attempt failures: L14 (117.5 s), L16 (51.5 s and 10.2 s), L18 (7.5 s), L29 (98.9 s), L30 (106.2 s), and L20 (34.3 s, old timed-gate layout, then the new layout). Causes not found. Later attempts won.
 - Level 20 had a timed-gate layout that failed all four attempts in the browser (sim passed). It was replaced by a four-tile spike pit crossed in two ink strokes. The browser then won on attempt 2 with the default tolerance, and levels 21–30 ran with `TOL=0.45`, the setting of the final stage 8 run.
-- Not re-run after the `skin` rate class (the browser copy predates it). Protocol tests pass.
+- Looks, two phones and a TV (`/tmp/browser/look_check.mjs`, not in the repo): Pencil picks Graphite with Bow; the TV shows it; the TV is reloaded and shows it again (the room code survives). No page errors.
+- Rub and phone reload (`/tmp/browser/rub_reload_check.mjs`, not in the repo): the Eraser's rub spends dust on the TV (4 to 1.66). The Eraser's phone is reloaded and rejoins as the eraser on the same slot; the TV sees two phones; no pause overlay is left; a second rub spends dust again. No page errors.
+- Level 3 plate: not widened. Level 3 won on the first browser attempt (87.6 s), so there is no evidence it needs it.
+- Partner look: the TV now broadcasts a `looks` message (both characters' looks) after a change and when a phone joins. The Eraser's pad draws the Pencil in the look the TV shows. Before this, the pad drew the partner in the default look. Fixed and checked in the browser.
 
 ### Browser (earlier, levels 1–15 on `cffbe55`)
 - Two-phone playthrough of levels 1–15 on a copy of the tree (`/tmp/pe-v13`, not committed), with plans from `tests/plans.mjs` and the browser script `playthrough_v13.mjs` (kept outside the repo). Final run: levels 1–15 all won on attempt 1 (L1 63 s, L2 78 s, L3 89 s, L4 64 s, L5 101 s, L6–10 31–38 s, L11 33 s, L12 42 s, L13 78 s, L14 33 s, L15 33 s). Pause from one phone and resume from the other passed.
