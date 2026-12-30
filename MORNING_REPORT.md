@@ -8,13 +8,14 @@ Branch: `arena/3b7e219f-pencil-eraser`. Baseline: `8028bb5`.
 - PR #25 (death spin-out, stage 1 home layout, merged onto `main`'s characters and TV presentation) was merged to `main` as `8028bb5` on your approval.
 
 ## 2. What was tested, and the results
-- `npm test`: 212 pass, 0 fail.
+- `npm test`: 221 pass, 0 fail (212 before; 9 more from three test files that were missing from the script).
+- `npm run test:live` against a local `wrangler dev`: 207 pass, 0 fail, 0 skipped.
 - `npm run validate:levels`: 12 levels, 0 errors, 0 warnings.
 - A real Android Chrome screenshot (yours) shows the Eraser controller on Level 2. It looks correct.
 
 ## 3. What is unfinished, broken or not verified
 - Not built: chapters III–VI, the Red Pen boss, the collectibles and the 18 remaining levels.
-- Not verified: a full two-phone playthrough, the 30-minute frame and memory test, input delay, live tests against `wrangler dev`.
+- Not verified: a full two-phone playthrough, the 30-minute frame and memory test, input delay, (live tests now pass, see above).
 - Reported but not reproduced here: the slow TV; the death recovery visual; the black eyes and the pencil artefact on the new art.
 
 ## 4. What needs a real TV, real phones or human ears

@@ -4,7 +4,8 @@ Last updated: 2026-12-30 (overnight run, branch `arena/3b7e219f-pencil-eraser`).
 Baseline: `8028bb5` (PR #25 merged into `main`).
 
 ## Verified on this branch
-- `npm test`: 212 pass, 0 fail (run on the baseline, before the README edit).
+- `npm test`: 221 pass, 0 fail. Three test files (`events`, `audio-chain`, `audit`) were not in the `test` script before; they are now, and all pass.
+- `npm run test:live` against a local `npx wrangler dev` on port 8812: 207 pass, 0 fail, 0 skipped (includes 13 WebSocket integration tests).
 - `npm run validate:levels`: 12 levels, 0 errors, 0 warnings.
 - Phone controller at Level 2 (Eraser) looks correct in a real Android Chrome screenshot (uploaded by the user).
 
@@ -14,7 +15,6 @@ Baseline: `8028bb5` (PR #25 merged into `main`).
 - Input delay measurement (not run).
 - TV slowness reported by the user on a real TV: not reproduced here; the sandbox cannot measure a TV.
 - Death spin-out and pop-up on a real death: code merged, not confirmed in a browser.
-- Live tests (`npm run test:live`) against `npx wrangler dev`: not run in this session yet.
 
 ## Done in this run
 - README level count corrected (12 built, 30 planned).
