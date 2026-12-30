@@ -1,16 +1,15 @@
 // Desk props: decoration only. They must stay on the desk, outside the level grid, for every level.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deskProps, PROP_KINDS, PROP_SIDE } from "../decor.js";
+import { deskProps, PROP_KINDS, PROP_SIDE, boardFit } from "../decor.js";
 import { LEVELS } from "../levels.js";
 
 // The same fit the board uses (app.js origin()).
-function fit(L, w, h) {
-  const t = Math.min((w * 0.92) / L.width, (h * 0.9) / L.height);
-  return { t, ox: (w - L.width * t) / 2, oy: (h - L.height * t) / 2 };
-}
+const fit = (L, w, h) => boardFit(L, w, h);
 
-const SIZES = [[1280, 720], [1920, 1080], [640, 360], [390, 844]];
+// Canvas sizes measured on the TV (the play canvas is smaller than the window: the HUD takes the top),
+// plus the window sizes they come from.
+const SIZES = [[1248, 596], [1888, 956], [358, 720], [640, 360], [390, 844]];
 
 test("desk props stay outside the grid and inside the canvas, for every level and screen", () => {
   for (const L of LEVELS) {
@@ -34,7 +33,7 @@ test("desk props are deterministic and use known kinds", () => {
   assert.deepEqual(a, b);
   assert.equal(a.length, 2);
   for (const p of a) assert.ok(PROP_KINDS.includes(p.kind));
-  assert.equal(PROP_SIDE, 0.26);
+  assert.equal(PROP_SIDE, 0.5);
 });
 
 test("levels get different props (not all the same)", () => {

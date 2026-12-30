@@ -3,9 +3,16 @@
 export const PROP_KINDS = ['clip', 'stub', 'note', 'ring', 'band', 'tape'];
 
 // Size of each prop as a fraction of a tile. A prop is drawn in a square of this side, centred on a
-// point 0.2 tile outside a grid corner. Half the diagonal is 0.184 tile, so even a rotated prop stays
-// clear of the grid (the test checks this for every level).
-export const PROP_SIDE = 0.26;
+// point 0.3 tile outside a grid corner. Half the diagonal is 0.354 tile, and the centre is 0.42 tile
+// from the grid, so even a rotated prop stays clear of the grid (the test checks this for every level).
+export const PROP_SIDE = 0.5;
+
+// Where the board sits on the TV: 92% of the canvas width and 76% of its height, centred. The height
+// is the tighter limit, so the board leaves a band of desk all round for the props.
+export function boardFit(L, w, h) {
+  const t = Math.min((w * 0.92) / L.width, (h * 0.76) / L.height);
+  return { t, ox: (w - L.width * t) / 2, oy: (h - L.height * t) / 2 };
+}
 
 // Two props per level, on two different sheet corners. The level id picks the corners and the kinds,
 // so the same level always looks the same.
@@ -13,7 +20,7 @@ export function deskProps(levelId, L, t, ox, oy) {
   const gw = L.width * t, gh = L.height * t;
   let s = ((levelId * 7919 + 17) % 2147483647) || 1;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const off = 0.2 * t;
+  const off = 0.3 * t;
   const corners = [
     [ox - off, oy - off], [ox + gw + off, oy - off],
     [ox - off, oy + gh + off], [ox + gw + off, oy + gh + off],

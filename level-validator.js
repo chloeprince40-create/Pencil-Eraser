@@ -155,6 +155,14 @@ export function validateLevel(level) {
     if (sw.owner !== 'pencil' && sw.owner !== 'eraser') err(`switch ${sw.id} owner must be 'pencil' or 'eraser'`);
     if (!Array.isArray(sw.plate) || !inBounds(level, sw.plate[0], sw.plate[1])) { err(`switch ${sw.id} plate is outside the grid`); }
     else if (!['=', 'o'].includes(tileAt(sw.plate[0], sw.plate[1]))) err(`switch ${sw.id} plate at ${JSON.stringify(sw.plate)} is not a plate tile`);
+    // Optional wider plate: every tile in `plates` must be a plate tile, and `plate` must be one of them.
+    if (Array.isArray(sw.plates)) {
+      for (const q of sw.plates) {
+        if (!Array.isArray(q) || !inBounds(level, q[0], q[1])) err(`switch ${sw.id} plates ${JSON.stringify(q)} is outside the grid`);
+        else if (!['=', 'o'].includes(tileAt(q[0], q[1]))) err(`switch ${sw.id} plates ${JSON.stringify(q)} is not a plate tile`);
+      }
+      if (!sw.plates.some((q) => Array.isArray(q) && Array.isArray(sw.plate) && q[0] === sw.plate[0] && q[1] === sw.plate[1])) err(`switch ${sw.id} plate must be one of its plates`);
+    }
     if (!Array.isArray(sw.gates) || sw.gates.length === 0) err(`switch ${sw.id} has no gates`);
     for (const g of sw.gates || []) {
       if (!inBounds(level, g[0], g[1])) err(`switch ${sw.id} gate ${JSON.stringify(g)} is outside the grid`);
