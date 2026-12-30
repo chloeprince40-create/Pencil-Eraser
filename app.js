@@ -11,7 +11,7 @@ import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
-import { deskProps } from './decor.js';
+import { deskProps, levelTipKeys } from './decor.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
 
@@ -41,6 +41,11 @@ const I18N = {
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.',
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
+    tipScissors: 'Scissors: touch them and the level starts again.', tipBand: 'Rubber band: stand on it to spring up.',
+    tipRuler: 'Ruler: a one-way ledge. Stand on it, or jump up through it from below.', tipClipGate: 'Paper clip: a gate that lifts when its button is pressed.',
+    tipBinderClip: 'Binder clip: it opens and shuts on a timer.', tipNote: 'Sticky note: it drops a moment after you stand on it.',
+    tipTape: 'Masking tape: a ledge you can stand on.', tipHole: 'Binder hole: step into one to come out of its partner.',
+    tipButton: 'Button: stand on it to open the gate it is linked to.', tipPaper: 'Paper card: the Eraser can rub it away.', tipGot: 'New',
     connect: 'Connected', join: 'Join', waitingTv: 'Waiting for TV...', enterCode: 'Enter the code shown on the TV.',
     tvGone: 'TV disappeared.', invalidCode: 'Invalid code', roomFull: 'Room full', noTv: 'No TV with this code. Reload and check it.',
     emptyInk: 'Out of ink', emptyDust: 'Out of dust',
@@ -56,6 +61,11 @@ const I18N = {
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
     paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.',
     soundTitle: 'Son', soundMusic: 'Musique', soundSfx: 'Effets', soundUi: 'Interface', back: 'Retour',
+    tipScissors: 'Ciseaux : si vous les touchez, le niveau recommence.', tipBand: 'Élastique : posez-vous dessus pour rebondir.',
+    tipRuler: 'Règle : une marche à sens unique. Posez-vous dessus, ou sautez à travers par en dessous.', tipClipGate: 'Trombone : une porte qui se lève quand son bouton est pressé.',
+    tipBinderClip: 'Pince à dossier : elle s\'ouvre et se ferme à intervalles.', tipNote: 'Post-it : il tombe peu après que vous vous êtes posé dessus.',
+    tipTape: 'Scotch de masquage : une marche sur laquelle vous pouvez vous tenir.', tipHole: 'Trou de classeur : entrez dans l\'un pour sortir de son jumeau.',
+    tipButton: 'Bouton : posez-vous dessus pour ouvrir la porte qui lui est liée.', tipPaper: 'Carte de papier : la Gomme peut l\'effacer.', tipGot: 'Nouveau',
     connect: 'Connecté', join: 'Rejoindre', waitingTv: 'En attente de la TV...', enterCode: 'Entre le code affiché sur la TV.',
     tvGone: 'La TV a disparu.', invalidCode: 'Code invalide', roomFull: 'Salle pleine', noTv: 'Aucune TV avec ce code. Recharge la page et vérifie-le.',
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
@@ -499,6 +509,30 @@ function levelIsValid(L) {
   return levelChecks.get(L.id);
 }
 
+/* Tutorial cards: the first time a level brings in an element, a short card says what it does.
+   Seen kinds are kept on this device. The card does not pause the level. */
+const TIP_SEEN_KEY = 'pe_tips_seen';
+let tipQueue = [], tipTimer = 0;
+function showNextTip() {
+  const card = $('tipCard');
+  if (!card) return;
+  const key = tipQueue.shift();
+  if (!key) { card.hidden = true; return; }
+  setText($('tipText'), T(key));
+  setText($('tipTag'), T('tipGot'));
+  card.hidden = false;
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(showNextTip, 4200);
+}
+function showNewTips(L) {
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(TIP_SEEN_KEY) || '[]'); } catch (e) { seen = []; }
+  const fresh = levelTipKeys(L).filter((k) => !seen.includes(k));
+  if (!fresh.length) return;
+  try { localStorage.setItem(TIP_SEEN_KEY, JSON.stringify([...seen, ...fresh])); } catch (e) { /* storage off: the card may show again */ }
+  tipQueue.push(...fresh);
+  if ($('tipCard').hidden) showNextTip();
+}
 function startLevel(i) {
   // Locked levels never start, whether the TV asks (level select) or a phone sends `select`.
   if (!LEVELS[i] || !progress.isUnlocked(LEVELS[i].id)) return;
@@ -510,6 +544,8 @@ function startLevel(i) {
   audio.setTrack(trackForLevel(i));
   appliedStrokeIds.clear();
   gameState = initState(LEVELS[i]);
+  tipQueue = []; clearTimeout(tipTimer); if ($('tipCard')) $('tipCard').hidden = true;
+  showNewTips(LEVELS[i]);
   levelStart = performance.now();
   clearScreen = false;
   levelSelect = false;
@@ -730,23 +766,29 @@ function archPath(c, cx, top, base, w) {
   c.lineTo(cx + r, base); c.closePath();
 }
 // Bounce pad: a coral cushion with a coiled spring on top.
+// Rubber band stretched between two pins: it springs you up.
 function paintBounce(c, px, py, t) {
-  const r = Math.max(4, t * 0.12);
-  c.fillStyle = '#D9644C'; c.beginPath(); c.roundRect(px + t * 0.05, py + t * 0.5, t * 0.9, t * 0.46, r); c.fill();
-  c.fillStyle = '#FF9B82'; c.beginPath(); c.roundRect(px + t * 0.1, py + t * 0.5, t * 0.8, t * 0.12, [r, r, 0, 0]); c.fill();
-  c.strokeStyle = '#7A2F22'; c.lineWidth = Math.max(1.5, t * 0.04); c.lineCap = 'round';
-  for (let k = 0; k < 3; k++) {
-    const yy = py + t * (0.14 + k * 0.12);
-    c.beginPath(); c.moveTo(px + t * 0.22, yy); c.quadraticCurveTo(px + t * 0.5, yy - t * 0.05, px + t * 0.78, yy); c.stroke();
-  }
+  c.save();
+  const y0 = py + t * 0.72;
+  c.fillStyle = '#6B7280';
+  for (const x of [0.12, 0.88]) { c.beginPath(); c.arc(px + t * x, y0, t * 0.06, 0, TAU); c.fill(); }
+  c.lineCap = 'round';
+  c.strokeStyle = '#D9644C'; c.lineWidth = Math.max(3, t * 0.12);
+  c.beginPath(); c.moveTo(px + t * 0.12, y0); c.quadraticCurveTo(px + t * 0.5, py + t * 0.25, px + t * 0.88, y0); c.stroke();
+  c.strokeStyle = '#FF9B82'; c.lineWidth = Math.max(1.5, t * 0.035);
+  c.beginPath(); c.moveTo(px + t * 0.2, y0 - t * 0.02); c.quadraticCurveTo(px + t * 0.5, py + t * 0.3, px + t * 0.8, y0 - t * 0.02); c.stroke();
+  c.restore();
 }
 // One-way ledge: a thin wooden plank that you can stand on or rise through.
+// One-way ledge: a wooden ruler laid flat. You can stand on it or rise through it from below.
 function paintLedge1(c, px, py, t) {
   const r = Math.max(2, t * 0.05);
-  c.fillStyle = '#C9A36B'; c.beginPath(); c.roundRect(px + t * 0.02, py + t * 0.02, t * 0.96, t * 0.16, r); c.fill();
-  c.fillStyle = '#E9CD9C'; c.fillRect(px + t * 0.08, py + t * 0.05, t * 0.84, t * 0.04);
-  c.strokeStyle = 'rgba(122,88,44,.55)'; c.lineWidth = 1.2; c.setLineDash([t * 0.08, t * 0.06]);
-  c.beginPath(); c.moveTo(px + t * 0.04, py + t * 0.22); c.lineTo(px + t * 0.96, py + t * 0.22); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#E9CD9C'; c.beginPath(); c.roundRect(px + t * 0.02, py + t * 0.04, t * 0.96, t * 0.2, r); c.fill();
+  c.strokeStyle = 'rgba(122,88,44,.6)'; c.lineWidth = Math.max(1, t * 0.012);
+  for (let k = 1; k < 10; k++) {
+    const x = px + t * (0.02 + k * 0.096);
+    c.beginPath(); c.moveTo(x, py + t * 0.04); c.lineTo(x, py + t * (k % 5 ? 0.11 : 0.15)); c.stroke();
+  }
 }
 // Portal: a swirling ring. 'n' is violet, 'm' is mint, both spin slowly.
 function drawPortal(c, px, py, t, code, now) {
@@ -763,11 +805,15 @@ function drawPortal(c, px, py, t, code, now) {
   }
 }
 // Timed gate: barred while shut, a faint dashed frame while open.
+// Timed gate: a binder clip while shut (its wire handles hold the sheet), a dashed frame while open.
 function drawTimedGate(c, px, py, t, shut) {
   if (shut) {
-    c.fillStyle = '#5C4B7A'; c.beginPath(); c.roundRect(px + t * 0.08, py + t * 0.12, t * 0.84, t * 0.76, t * 0.1); c.fill();
-    c.strokeStyle = '#B7A6E0'; c.lineWidth = Math.max(2, t * 0.05);
-    for (let k = 1; k < 4; k++) { const xx = px + t * (0.08 + k * 0.21); c.beginPath(); c.moveTo(xx, py + t * 0.16); c.lineTo(xx, py + t * 0.84); c.stroke(); }
+    c.save();
+    c.fillStyle = '#3A3F4B'; c.beginPath(); c.roundRect(px + t * 0.12, py + t * 0.3, t * 0.76, t * 0.6, t * 0.1); c.fill();
+    c.strokeStyle = '#A9B2BD'; c.lineWidth = Math.max(2, t * 0.05); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(px + t * 0.28, py + t * 0.32); c.lineTo(px + t * 0.28, py + t * 0.08); c.lineTo(px + t * 0.72, py + t * 0.08); c.lineTo(px + t * 0.72, py + t * 0.32); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(px + t * 0.2, py + t * 0.4, t * 0.6, t * 0.07);
+    c.restore();
   } else {
     c.setLineDash([t * 0.1, t * 0.08]); c.strokeStyle = 'rgba(92,75,122,.7)'; c.lineWidth = 2;
     c.strokeRect(px + t * 0.1, py + t * 0.14, t * 0.8, t * 0.72); c.setLineDash([]);
@@ -829,23 +875,24 @@ function paintInkTile(c, px, py, t) {
   c.stroke();
   c.restore();
 }
+// Scissors standing open: three pairs of blades, points up, with a ring handle at each base.
 function paintSpikes(c, px, py, t) {
   c.save();
+  c.lineJoin = 'round';
   for (let k = 0; k < 3; k++) {
     const cx = px + (k + 0.5) * t / 3;
-    c.beginPath();
-    c.moveTo(cx - t * 0.15, py + t); c.lineTo(cx, py + t * 0.38); c.lineTo(cx + t * 0.15, py + t);
-    c.closePath();
-    const g = c.createLinearGradient(0, py + t * 0.38, 0, py + t);
-    g.addColorStop(0, '#FFB3A3'); g.addColorStop(1, '#FF8F7A');
-    c.fillStyle = g; c.fill();
-    c.lineWidth = Math.max(1.5, t * 0.022); c.strokeStyle = '#3A2A3F'; c.lineJoin = 'round'; c.stroke();
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(cx - side * t * 0.02, py + t * 0.9);
+      c.lineTo(cx + side * t * 0.12, py + t * 0.1);
+      c.lineTo(cx + side * t * 0.04, py + t * 0.92);
+      c.closePath();
+      c.fillStyle = side < 0 ? '#D5DEE8' : '#B3C2D4';
+      c.fill(); c.strokeStyle = '#3A2A3F'; c.lineWidth = Math.max(1.2, t * 0.02); c.stroke();
+    }
+    c.beginPath(); c.arc(cx, py + t * 0.93, t * 0.05, 0, TAU);
+    c.strokeStyle = '#3A2A3F'; c.lineWidth = Math.max(1.2, t * 0.025); c.stroke();
   }
-  // A grumpy little face on the middle spike.
-  const fx = px + t / 2, fy = py + t * 0.82;
-  c.fillStyle = '#3A2A3F';
-  c.beginPath(); c.arc(fx - t * 0.05, fy, t * 0.025, 0, TAU); c.fill();
-  c.beginPath(); c.arc(fx + t * 0.05, fy, t * 0.025, 0, TAU); c.fill();
   c.restore();
 }
 function drawDoor(c, cx, top, t, cs) {
@@ -886,14 +933,12 @@ function drawDoor(c, cx, top, t, cs) {
 }
 
 /* ---------- dynamic tiles: plates, gates, falling paper, shadows ---------- */
+// Ledge: a strip of masking tape with torn ends. You can stand on it.
 function drawLedge(c, px, py, t) {
   c.save();
-  c.fillStyle = '#B86F34';
-  c.beginPath(); c.roundRect(px + 1, py + t * 0.8, t - 2, t * 0.2, [0, 0, t * 0.14, t * 0.14]); c.fill();
-  const g = c.createLinearGradient(0, py, 0, py + t);
-  g.addColorStop(0, '#FFE8A8'); g.addColorStop(0.5, '#FFC24B'); g.addColorStop(1, '#E8921F');
-  c.fillStyle = g; c.beginPath(); c.roundRect(px, py, t, t * 0.82, [t * 0.14, t * 0.14, 0, 0]); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.roundRect(px + t * 0.1, py + t * 0.07, t * 0.8, t * 0.1, t * 0.05); c.fill();
+  c.fillStyle = 'rgba(242,228,190,.94)';
+  c.beginPath(); c.moveTo(px, py + t * 0.1); c.lineTo(px + t, py + t * 0.06); c.lineTo(px + t - 1, py + t * 0.34); c.lineTo(px + 1, py + t * 0.38); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(122,88,44,.35)'; c.lineWidth = 1; c.stroke();
   c.restore();
 }
 function drawPlate(c, px, py, t, owner, v) {
@@ -909,38 +954,34 @@ function drawPlate(c, px, py, t, owner, v) {
   c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(cx - t * 0.1, cy - ry * 0.3, t * 0.1, ry * 0.3, 0, 0, TAU); c.fill();
   c.restore();
 }
+// Gate: a paper clip standing up. It lifts out of the way when its plate is pressed.
 function drawGate(c, px, py, t, v) {
-  const cx = px + t / 2, w = t * 0.62;
-  const top = py + t * 0.06, base = py + t;
-  const lift = v * t * 0.9;
+  const cx = px + t / 2, w = t * 0.3;
+  const top = py + t * 0.06 - v * t * 0.9, base = py + t - v * t * 0.9;
   c.save();
   c.globalAlpha = 1 - v * 0.7;
   c.shadowColor = 'rgba(46,22,8,.3)'; c.shadowBlur = t * 0.08; c.shadowOffsetY = t * 0.04;
-  archPath(c, cx, top - lift, base - lift, w);
-  const g = c.createLinearGradient(cx - w / 2, top, cx + w / 2, base);
-  g.addColorStop(0, '#FFE8A8'); g.addColorStop(1, '#C88A3F');
-  c.fillStyle = g; c.fill();
+  c.fillStyle = 'rgba(154,163,174,.35)'; c.beginPath(); c.roundRect(cx - w, top, 2 * w, base - top, w); c.fill();
   c.shadowColor = 'transparent';
-  archPath(c, cx, top + t * 0.08 - lift, base - lift, w - t * 0.18);
-  c.fillStyle = '#3A2A3F'; c.fill();
-  c.fillStyle = '#FFD86B';
-  for (const bx of [cx - w * 0.2, cx, cx + w * 0.2]) c.fillRect(bx - t * 0.025, top + t * 0.1 - lift, t * 0.05, t * 0.8);
+  c.strokeStyle = '#8D97A3'; c.lineWidth = Math.max(2, t * 0.07); c.lineCap = 'round';
+  c.beginPath(); c.roundRect(cx - w, top, 2 * w, base - top, w); c.stroke();
+  c.beginPath(); c.roundRect(cx - w + t * 0.14, top + t * 0.14, 2 * w - t * 0.28, base - top - t * 0.14, w * 0.6); c.stroke();
   c.restore();
 }
+// Falling tile: a sticky note with a curled corner. It shakes just before it drops.
 function drawFallTile(c, px, py, t, amp, now) {
   const sh = amp > 0 ? Math.sin(now * 0.09) * amp * t * 0.05 : 0;
   c.save();
   c.translate(sh, 0);
-  const g = c.createLinearGradient(0, py, 0, py + t);
-  g.addColorStop(0, '#F7E2B4'); g.addColorStop(1, '#D9B06E');
-  c.fillStyle = g; c.beginPath(); c.roundRect(px + 2, py + 2, t - 4, t - 4, t * 0.14); c.fill();
-  c.setLineDash([t * 0.09, t * 0.06]); c.strokeStyle = '#8A6A3C'; c.lineWidth = Math.max(1.5, t * 0.02);
-  c.beginPath(); c.roundRect(px + 5, py + 5, t - 10, t - 10, t * 0.1); c.stroke();
-  c.setLineDash([]);
+  c.fillStyle = '#FFE97A'; c.shadowColor = 'rgba(46,22,8,.25)'; c.shadowBlur = t * 0.06; c.shadowOffsetY = t * 0.03;
+  c.beginPath(); c.moveTo(px + 2, py + 2); c.lineTo(px + t - 2, py + 2); c.lineTo(px + t - 2, py + t * 0.78); c.lineTo(px + t * 0.78, py + t - 2); c.lineTo(px + 2, py + t - 2); c.closePath(); c.fill();
+  c.shadowColor = 'transparent';
+  c.fillStyle = '#F2D24F'; c.beginPath(); c.moveTo(px + t - 2, py + t * 0.78); c.lineTo(px + t * 0.78, py + t - 2); c.lineTo(px + t * 0.78, py + t * 0.78); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(58,42,63,.3)'; c.lineWidth = Math.max(1, t * 0.02);
+  for (let k = 1; k <= 3; k++) { c.beginPath(); c.moveTo(px + t * 0.16, py + t * (0.26 + k * 0.16)); c.lineTo(px + t * 0.84, py + t * (0.26 + k * 0.16)); c.stroke(); }
   if (amp > 0.35) {
     c.strokeStyle = '#7A5A30'; c.lineWidth = Math.max(1.5, t * 0.022);
     c.beginPath(); c.moveTo(px + t * 0.25, py + t * 0.2); c.lineTo(px + t * 0.45, py + t * 0.5); c.lineTo(px + t * 0.35, py + t * 0.8); c.stroke();
-    c.beginPath(); c.moveTo(px + t * 0.7, py + t * 0.15); c.lineTo(px + t * 0.6, py + t * 0.45); c.stroke();
   }
   c.restore();
 }
@@ -1015,18 +1056,14 @@ function drawInk(V, ox, oy, t) {
 
 /* ---------- characters ---------- */
 function eye(c, ox, oy, rx, ry, look, blink) {
-  const h = Math.max(0.6, ry * (1 - blink * 0.92));
-  c.beginPath(); c.ellipse(ox, oy, rx, h, 0, 0, TAU);
-  c.fillStyle = '#FFFCF2'; c.fill(); c.strokeStyle = 'rgba(58,42,63,.35)'; c.lineWidth = 1.1; c.stroke();
-  c.beginPath(); c.ellipse(ox + look, oy + 0.8, rx * 0.56, h * 0.52, 0, 0, TAU);
-  c.fillStyle = '#2A1F30'; c.fill();
+  // Dot eye: a soft plum oval with two sparkles. No white ring and no heavy lid, so the face reads friendly.
+  const h = Math.max(0.6, ry * 0.8 * (1 - blink * 0.92));
+  c.beginPath(); c.ellipse(ox + look * 0.5, oy, rx * 0.8, h, 0, 0, TAU);
+  c.fillStyle = '#3A2A3F'; c.fill();
   if (blink < 0.5) {
-    c.beginPath(); c.arc(ox + look - rx * 0.2, oy - h * 0.26, rx * 0.22, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
-    c.beginPath(); c.arc(ox + look + rx * 0.2, oy + h * 0.22, rx * 0.1, 0, TAU); c.fillStyle = 'rgba(255,250,242,.8)'; c.fill();
+    c.beginPath(); c.arc(ox + look * 0.5 - rx * 0.25, oy - h * 0.3, rx * 0.3, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill();
+    c.beginPath(); c.arc(ox + look * 0.5 + rx * 0.22, oy + h * 0.32, rx * 0.13, 0, TAU); c.fillStyle = 'rgba(255,255,255,.85)'; c.fill();
   }
-  // Soft upper lid: a calmer, less wide-eyed expression.
-  c.beginPath(); c.moveTo(ox - rx * 1.05, oy - h * 0.35); c.quadraticCurveTo(ox, oy - h * 1.25, ox + rx * 1.05, oy - h * 0.35);
-  c.lineWidth = 1.8; c.lineCap = 'round'; c.strokeStyle = 'rgba(42,31,48,.75)'; c.stroke();
 }
 // A closed, gentle smile: one curve, no open mouth.
 function smile(c, mx, my, w, d) {
@@ -1165,7 +1202,7 @@ function updateCharAnim(kind, p, a, dt, now, activeTool) {
   if (now > a.blinkAt) { a.blinkEnd = now + 130; a.blinkAt = now + 2200 + Math.random() * 2400; }
   a.blink = now < a.blinkEnd ? 1 : 0;
   let target = 0;
-  if (activeTool) target = kind === 'pencil' ? -0.1 : Math.sin(now * 0.025) * 0.16;
+  if (activeTool) target = kind === 'pencil' ? -0.12 + Math.sin(now * 0.03) * 0.05 : Math.sin(now * 0.02) * 0.12;
   else if (a.moving) target = Math.sin(a.walk) * 0.06;
   a.tilt += (target - a.tilt) * Math.min(1, dt * 12);
 }
@@ -1234,8 +1271,11 @@ function drawPlayer(kind, p, a, o, now, offX, active) {
   // Body with breathing, squash and tilt.
   const breathe = Math.sin(now * 0.0032 + (kind === 'pencil' ? 0 : 2)) * 0.012;
   const hop = a.moving ? Math.abs(Math.sin(a.walk)) * t * 0.05 : 0;
+  // While drawing or rubbing: the Pencil bobs as it writes, the Eraser scrubs side to side.
+  const work = active ? Math.abs(Math.sin(now * (kind === 'pencil' ? 0.03 : 0.02))) * t * 0.035 : 0;
+  const scrub = active && kind === 'eraser' ? Math.sin(now * 0.02) * t * 0.07 : 0;
   ctx.save();
-  ctx.translate(x, y - hop);
+  ctx.translate(x + scrub, y - hop - work);
   ctx.rotate(a.tilt);
   ctx.scale(a.face * k * (1 - a.squash * 0.12 + breathe), k * (1 + a.squash * 0.16 - breathe));
   const look = a.moving ? a.face * 1.0 : 0;
@@ -1692,6 +1732,7 @@ function setupPad() {
   const start = (e) => {
     if (active) return;
     active = true;
+    if (phoneChar === 'pencil') phoneInputState.draw = true; else phoneInputState.rub = true;
     if (e.cancelable) e.preventDefault();
     try { if (e.pointerId !== undefined) pad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     padOrigin = myPos();
@@ -1714,6 +1755,7 @@ function setupPad() {
   const end = (e) => {
     if (!active) return;
     active = false;
+    phoneInputState.draw = false; phoneInputState.rub = false;
     if (e && e.cancelable) e.preventDefault();
     padOrigin = null;
     const s = stroke.slice();

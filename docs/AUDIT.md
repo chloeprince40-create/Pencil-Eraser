@@ -5,6 +5,16 @@ are kept below for reference, newest first.
 
 ## Stage 8: playtest feedback (nine points, released build)
 
+### Round 2 playtest feedback (seven points): status
+- **2. Creepy characters.** Done in part: the eyes are plain dot eyes with sparkles (no white ring, no heavy lid). Checked in a screenshot at normal size only; a zoomed review is still needed.
+- **3. Animation while drawing and rubbing.** Done, not browser-verified: the phone reports the pad as held (`draw` for the Pencil, `rub` for the Eraser). The TV bobs the Pencil while it writes and scrubs the Eraser side to side. These flags are visual only; the physics reads left, right and the strokes.
+- **6. Tutorial cards for new elements.** Done: the first time a level uses an element (or a button), a card shows on the TV for about 4 seconds, in English and French. Seen kinds are kept in `pe_tips_seen` on this device. Checked in the browser (card shown on level 2 for scissors). Tests in `tests/decor.test.mjs`.
+- **7. Stationery elements.** Done for spikes (open scissors), bounce pads (rubber band), one-way ledges (ruler), timed gates (binder clip), gates (paper clip), falling tiles (sticky note) and ledges (masking tape). Still abstract: portals, doors and plates. The scissors read as spikes; the blades could be wider with a pivot.
+- **1. Music.** Not done. Needs a composition pass on the procedural tracks in `audio-manager.js`, and a listening check by a person.
+- **4. Stuck between ink and blocks.** Not done. Not yet reproduced.
+- **5. Looks on the main menu.** Not done. The look dialog is still inside the level, and must move to the join page before it is removed there. Look is still per role (`pe_look_pencil`, `pe_look_eraser`).
+
+
 ### Done
 - **Ink no longer traps characters (point 3).** Strokes are refused when they cross a character's body zone, and the test checks every segment, not only the points. Regression test in `tests/collision.test.mjs` (test 20). The `physics-digest.json` golden file changed for 87 of 90 entries: seeded random input drew strokes that cross the bodies, and those are now refused. Movement itself did not change.
 - **Closed smile (point 4).** Both characters use a closed curve; the open mouth is gone.

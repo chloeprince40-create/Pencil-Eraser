@@ -45,3 +45,28 @@ test("levels get different props (not all the same)", () => {
   }
   assert.ok(kinds.size >= 4, `only ${kinds.size} kinds used across the levels`);
 });
+
+// Tutorial cards: the keys a level brings in, and a text in both languages for every key.
+import { levelTipKeys, TIP_FOR } from "../decor.js";
+import { readFileSync } from "node:fs";
+
+test("a level's tutorial keys match the elements it uses", () => {
+  assert.deepEqual(levelTipKeys({ tiles: ["#.^.b"], switches: [] }).sort(), ["tipBand", "tipScissors"]);
+  assert.deepEqual(levelTipKeys({ tiles: ["#...."], switches: [{ id: 1 }] }), ["tipButton"]);
+  assert.deepEqual(levelTipKeys({ tiles: ["#...."], switches: [] }), []);
+  assert.equal(levelTipKeys({ tiles: ["p"], switches: [] })[0], TIP_FOR.p);
+});
+
+test("every tutorial key has an English and a French text in app.js", () => {
+  const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const keys = new Set([...Object.values(TIP_FOR), "tipButton", "tipGot"]);
+  for (const k of keys) {
+    const n = src.split(new RegExp(`\\b${k}:`)).length - 1;
+    assert.ok(n >= 2, `${k} has ${n} text(s), needs one per language`);
+  }
+});
+
+test("every level's tutorial keys are known", () => {
+  const known = new Set([...Object.values(TIP_FOR), "tipButton"]);
+  for (const L of LEVELS) for (const k of levelTipKeys(L)) assert.ok(known.has(k), `level ${L.id}: ${k}`);
+});
