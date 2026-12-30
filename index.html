@@ -128,7 +128,11 @@
   .resultBox b{font-family:var(--mono);font-size:26px;font-variant-numeric:tabular-nums}
   .dropBox{margin-top:12px;padding-top:10px;border-top:2px dashed rgba(29,22,25,.25)}
   .selectPanel{width:min(1060px,95%)}
-  #levelGrid{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:9px;margin-top:8px}
+  #levelGrid{display:flex;flex-direction:column;gap:12px;margin-top:8px;max-height:54vh;overflow-y:auto;padding-right:6px}
+  .chapterHead{display:flex;align-items:baseline;gap:10px;margin:0 0 6px;font-family:var(--mono);font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+  .chapterHead::after{content:"";flex:1;height:2px;background:currentColor;opacity:.35}
+  .chapterNum{font-family:var(--font);font-size:20px;letter-spacing:.04em;color:var(--ink)}
+  .chapterGrid{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:9px}
   .lvlCard{position:relative;text-align:left;border:3px solid var(--ink);border-radius:2px;padding:6px 6px 8px;background:var(--paper);box-shadow:3px 3px 0 var(--ink);transition:transform .12s ease,box-shadow .12s ease;animation:tileIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i) * .025s)}
   .lvlCard:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
   .lvlCard:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}

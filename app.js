@@ -390,7 +390,19 @@ function showLevelSelect() {
       <div class="pillRow"><button class="btn ghost" id="closeSelect" type="button">${T('close')}</button></div>
     </div>`, 'select');
   const grid = $('levelGrid');
+  // The select is grouped by draft, not by number: each chapter is a state of the page, so the
+  // heading is the chapter's number and name (docs/THEME.md §7).
   LEVELS.forEach((L, i) => {
+    const w = worldOfLevel(L.id, WORLDS);
+    const key = w ? w.id : 0;
+    let group = grid.querySelector(`[data-world="${key}"]`);
+    if (!group) {
+      group = document.createElement('section');
+      group.className = 'chapterGroup';
+      group.dataset.world = String(key);
+      group.innerHTML = `<h3 class="chapterHead"><span class="chapterNum">${w ? w.chapter : '—'}</span><span class="chapterName">${w ? w.name.toUpperCase() : ''}</span></h3><div class="chapterGrid"></div>`;
+      grid.appendChild(group);
+    }
     const rec = progress.get(L.id);
     const cleared = rec.cleared;
     const open = progress.isUnlocked(L.id);
@@ -399,7 +411,7 @@ function showLevelSelect() {
     const card = document.createElement('button');
     card.type = 'button';
     card.disabled = !open;
-    card.className = 'lvlCard w' + Math.floor(i / 5) + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '') + (open ? '' : ' locked');
+    card.className = 'lvlCard' + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '') + (open ? '' : ' locked');
     card.style.setProperty('--i', i);
     card.innerHTML = `<canvas width="240" height="140"></canvas>
       <div class="lvlNum">${T('level')} ${i + 1}</div>
@@ -408,7 +420,7 @@ function showLevelSelect() {
       <div class="lvlTime">${bt ? T('best') + ' ' + bt.toFixed(1) + 's' : ''}</div>`;
     drawThumb(card.querySelector('canvas'), L);
     card.onclick = () => { if (!open) return; levelSelect = false; audio.sfx('tap'); startLevel(i); };
-    grid.appendChild(card);
+    group.querySelector('.chapterGrid').appendChild(card);
   });
   const cb = $('closeSelect'); if (cb) cb.onclick = () => { levelSelect = false; hideOverlay(); };
   bindLangButtons();
