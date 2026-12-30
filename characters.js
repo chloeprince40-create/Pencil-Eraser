@@ -268,7 +268,8 @@ function mouth(c, x, y, s, mode) {
 
 /* ------------------------------------------------------------------ limbs */
 
-// Paper-clip arm: a bent wire with a folded paper mitt. `phase` swings it for the walk cycle.
+// Paper-clip arm: a bent wire with a folded paper mitt. `phase` swings it; `lift` raises it;
+// a high lift opens the fingers (wave / cheer), a scribble pose pinches them around a stroke.
 function paperArm(c, shoulderX, shoulderY, dir, len, phase, lift, colour = PAPER_HI) {
   const swing = Math.sin(phase) * 0.35;
   const hx = shoulderX + dir * (len * 0.62 + Math.sin(phase) * len * 0.08);
@@ -284,19 +285,24 @@ function paperArm(c, shoulderX, shoulderY, dir, len, phase, lift, colour = PAPER
   c.strokeStyle = 'rgba(255,248,230,.5)';
   c.lineWidth = 1.2;
   c.stroke();
-  // The mitt: a small folded paper packet with a printed crease.
   c.save();
   c.translate(hx, hy);
-  c.rotate(dir * (0.2 + swing * 0.6));
-  // A folded paper mitt with a printed cuff and a thumb fold.
+  c.rotate(dir * (0.2 + swing * 0.6 + lift * 0.25));
+  const open = Math.min(1, lift);
   inked(c, (p) => roundedBox(p, -8, -7.5, 16, 15, 4.5), colour, 2.6);
   c.beginPath();
   c.moveTo(-5, -2.5); c.lineTo(5, -2.5);
   inkPen(c, 1.6);
   c.stroke();
+  // Thumb and two fingers: they open on a wave and pinch on a scribble.
   c.beginPath();
-  c.arc(dir * 5.5, 3.5, 2.6, -0.6, 1.9);
+  c.arc(dir * (5.5 + open * 1.4), 3.5, 2.6, -0.6, 1.9);
   inkPen(c, 1.4);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(-3, 6); c.quadraticCurveTo(-1, 9 + open * 4, 2, 7 + open * 2);
+  c.moveTo(3, 6); c.quadraticCurveTo(5, 9 + open * 3, 7, 6);
+  inkPen(c, 1.5);
   c.stroke();
   c.restore();
 }

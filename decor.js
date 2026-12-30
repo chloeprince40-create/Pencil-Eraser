@@ -1,6 +1,7 @@
 // Desk props: small stationery pieces on the desk around the paper sheet. The board paints them
 // behind everything else. Their positions are kept outside the level grid, so they never change play.
-export const PROP_KINDS = ['clip', 'stub', 'note', 'ring', 'band', 'tape'];
+// Manuscript furniture only: editorial marks that sit in the blotter around the page, never toys.
+export const PROP_KINDS = ['caret', 'stet', 'folio', 'seal', 'fold', 'query'];
 export const PROP_SIDE = 0.5;
 
 // Where the board sits on the TV: full-bleed canvas, 97% of the width and 92% of the height,

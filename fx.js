@@ -63,12 +63,16 @@ export const FX = (() => {
     capArray(world, MAX_WORLD);
   }
 
-  // Paper scraps falling across the screen on a clear. Not confetti: torn pages.
+  // Celebration: manuscript materials, never toys. Torn paper, red correction slashes,
+  // graphite grains and a few fibres — the page throwing a party in its own language.
   function confettiBurst(n = 150) {
     n = Math.min(n, MAX_SCREEN);
     const w = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 1280;
-    const colors = MATERIALS.scrap.colors;
+    const palettes = [MATERIALS.scrap.colors, MATERIALS.red.colors, MATERIALS.graphite.colors, MATERIALS.paper.colors];
+    const shapes = ['scrap', 'sliver', 'grain', 'fibre'];
     for (let i = 0; i < n; i++) {
+      const kind = i % 4;
+      const colors = palettes[kind];
       screen.push({
         x: Math.random() * w,
         y: -20 - Math.random() * 160,
@@ -81,6 +85,7 @@ export const FX = (() => {
         rot: Math.random() * Math.PI,
         vr: (Math.random() * 2 - 1) * 8,
         sway: Math.random() * Math.PI * 2,
+        shape: shapes[kind],
       });
     }
     capArray(screen, MAX_SCREEN);
@@ -185,18 +190,28 @@ export const FX = (() => {
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
       ctx.fillStyle = p.color;
+      ctx.strokeStyle = p.color;
       const s = p.size;
-      // A torn slip: two corners, not a rectangle.
-      ctx.beginPath();
-      ctx.moveTo(-s / 2, -s / 3);
-      ctx.lineTo(s / 2, -s / 2);
-      ctx.lineTo(s / 2.2, s / 3);
-      ctx.lineTo(-s / 2.4, s / 2.2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(42,42,48,.25)';
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
+      if (p.shape === 'sliver') {
+        ctx.lineWidth = Math.max(1.4, s * 0.28);
+        ctx.beginPath(); ctx.moveTo(-s, -s * 0.2); ctx.lineTo(s, s * 0.25); ctx.stroke();
+      } else if (p.shape === 'fibre') {
+        ctx.lineWidth = Math.max(0.8, s * 0.18);
+        ctx.beginPath(); ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * 0.6, s, s * 0.15); ctx.stroke();
+      } else if (p.shape === 'grain') {
+        ctx.beginPath(); ctx.ellipse(0, 0, s * 0.35, s * 0.22, 0.4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-s / 2, -s / 3);
+        ctx.lineTo(s / 2, -s / 2);
+        ctx.lineTo(s / 2.2, s / 3);
+        ctx.lineTo(-s / 2.4, s / 2.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(42,42,48,.25)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
       ctx.restore();
     }
     ctx.globalAlpha = 1;

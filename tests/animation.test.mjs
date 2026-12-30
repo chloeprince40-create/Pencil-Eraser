@@ -3,7 +3,7 @@
 // decay rules the TV view relies on for a scene that settles instead of jittering forever.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createAnimator, freshChar, easeOutBack, BLINK_MIN, BLINK_DUR } from "../animation-manager.js";
+import { createAnimator, freshChar, easeOutBack, BLINK_MIN, BLINK_DUR, STATES } from "../animation-manager.js";
 
 const players = { pencil: { x: 2, y: 8, vx: 0, onGround: true }, eraser: { x: 3, y: 8, vx: 0, onGround: true } };
 const tools = { pencil: false, eraser: false };
@@ -57,6 +57,25 @@ test("walking leans and bobs the character, standing still settles it", () => {
   for (let i = 0; i < 120; i++) a.update(1 / 60, players, tools, {});
   assert.ok(walk > 0, "walk cycle advanced while moving");
   assert.ok(Math.abs(a.char.pencil.lean) <= leanWhileMoving + 1e-9, "lean eases back when standing");
+});
+
+test("idle acting cycles into looking at the partner", () => {
+  const a = createAnimator();
+  a.char.pencil.idleTimer = 0;
+  a.char.pencil.idleVar = 1;
+  a.update(1 / 60, players, tools, {});
+  assert.equal(a.char.pencil.state, STATES.LOOK_PARTNER);
+  assert.equal(a.char.pencil.expression, "curious");
+});
+
+test("the camera widens when the pair split and tightens when they reunite", () => {
+  const a = createAnimator();
+  const split = { pencil: { x: 1, y: 8, vx: 0, onGround: true }, eraser: { x: 14, y: 8, vx: 0, onGround: true } };
+  for (let i = 0; i < 90; i++) a.update(1 / 60, split, tools, {});
+  const wide = a.camera.zoom;
+  const close = { pencil: { x: 8, y: 8, vx: 0, onGround: true }, eraser: { x: 8.4, y: 8, vx: 0, onGround: true } };
+  for (let i = 0; i < 90; i++) a.update(1 / 60, close, tools, {});
+  assert.ok(wide < a.camera.zoom, `split ${wide} vs together ${a.camera.zoom}`);
 });
 
 test("freshChar starts every channel at rest and easeOutBack lands on 1", () => {
