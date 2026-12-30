@@ -66,3 +66,17 @@ test("calls are safe with no AudioContext (Node)", () => {
   audio.setTrack("world9");
   assert.equal(audio.track, "menu", "an unknown track falls back to the menu track");
 });
+
+// Melody shape: each loop is a 32-step line in a singable range, and it has rests to breathe.
+test("every track has a 32-step singable melody that rests between phrases", () => {
+  for (const n of TRACK_NAMES) {
+    const t = trackDefinition(n);
+    assert.equal(t.mel.length, 32, `${n} melody length`);
+    const notes = t.mel.filter(Boolean);
+    assert.ok(notes.length >= 12, `${n} has enough notes`);
+    assert.ok(Math.min(...notes) >= 55 && Math.max(...notes) <= 84, `${n} stays in a singable range`);
+    assert.ok(t.mel.some((m) => m === 0), `${n} has rests`);
+    const top = Math.max(...notes), bottom = Math.min(...notes);
+    assert.ok(top - bottom <= 19, `${n} spans no more than an octave and a half`);
+  }
+});
