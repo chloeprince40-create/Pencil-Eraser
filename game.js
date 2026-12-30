@@ -15,6 +15,32 @@ export const STROKE_POINT_LIMIT = 400;   // matches protocol LIMITS.strokePoints
 export const DRAW_REACH = 3;             // a stroke only counts within this distance of its character
 export const ERASE_RADIUS = 1.5;
 export const ERASER_DAB_COST = 0.25;     // dust charged for each rub, however short
+export const INK_REFUND = 0.5;           // share of a rubbed-out pencil line that returns as ink
+export const DEFAULT_INK = 4;            // ink budget for a level that does not set its own
+export const DEFAULT_DUST = 4;           // eraser dust for a level that does not set its own
+// Half-size of a character's body plus the ink radius: ink must stay out of this zone.
+const BODY_HALF_W = 0.29, BODY_TOP = 0.89, BODY_FEET = 0.02, ZONE_PAD = 0.2;
+
+// True when a straight segment passes through a character's body zone (sampled every 0.05 tile).
+export function segmentHitsBody(state, a, b) {
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.05));
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    if (inBodyZone(state, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return true;
+  }
+  return false;
+}
+
+// True when (x, y) is inside a character's body zone, above its feet. Ink on the floor
+// under the feet is still allowed, because that is how a body walks up a ramp.
+export function inBodyZone(state, x, y) {
+  for (const key of ['pencil', 'eraser']) {
+    const p = state.players[key];
+    if (!p || p.dead) continue;
+    if (Math.abs(x - p.x) <= BODY_HALF_W + ZONE_PAD && y >= p.y - BODY_TOP - ZONE_PAD && y <= p.y - BODY_FEET) return true;
+  }
+  return false;
+}
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -41,21 +67,28 @@ export function applyStrokeToState(state, slot, stroke) {
   if (usable.length === 0) return none;
 
   if (slot === 0) {
-    // Pencil: a line of at least two points, paying ink for its length.
+    // Pencil: lines of at least two points, paying ink for their length. Ink never goes inside
+    // either character (a line through a body would trap it), so the stroke is cut at the bodies.
     let ink = state.meters.pencil;
-    const line = [usable[0]];
-    for (let i = 1; i < usable.length; i++) {
-      const prev = line[line.length - 1], p = usable[i];
+    const lines = [];
+    let line = null;
+    for (const p of usable) {
+      if (inBodyZone(state, p.x, p.y)) { line = null; continue; }
+      if (!line) { line = [p]; lines.push(line); continue; }
+      const prev = line[line.length - 1];
       const seg = Math.hypot(p.x - prev.x, p.y - prev.y);
       if (seg < 1e-9) continue;
       if (seg > ink + 1e-9) break;
+      // The segment itself must stay clear of the bodies, not just its end points.
+      if (segmentHitsBody(state, prev, p)) { line = null; continue; }
       ink -= seg; line.push(p);
     }
-    if (line.length < 2) return none;
-    state.inkStrokes.push(line);
+    const kept = lines.filter((l) => l.length >= 2);
+    if (kept.length === 0) return none;
+    for (const l of kept) state.inkStrokes.push(l);
     const spent = state.meters.pencil - ink;
     state.meters.pencil = Math.max(0, ink);
-    return { ok: true, points: line.length, ink: spent, dust: 0 };
+    return { ok: true, points: kept.reduce((n, l) => n + l.length, 0), ink: spent, dust: 0 };
   }
 
   // Eraser: every rub pays a fixed dab cost, then the length of the stroke.
@@ -69,13 +102,16 @@ export function applyStrokeToState(state, slot, stroke) {
     if (seg > dust) break;
     dust -= seg; rubbed.push(p);
   }
+  let refund = 0;
   for (const p of rubbed) {
-    eraseInkCircle(state, p.x, p.y, ERASE_RADIUS);
+    refund += eraseInkCircle(state, p.x, p.y, ERASE_RADIUS);
     erasePaperTiles(state, p.x, p.y, ERASE_RADIUS);
   }
+  // Rubbing the pencil's own lines gives back half their ink (level ink gives nothing).
+  if (refund > 0) state.meters.pencil = Math.min(state.meters.pencilMax, state.meters.pencil + refund * INK_REFUND);
   const spent = state.meters.eraser - dust;
   state.meters.eraser = dust;
-  return { ok: true, points: rubbed.length, ink: 0, dust: spent };
+  return { ok: true, points: rubbed.length, ink: 0, dust: spent, refund };
 }
 
 export function initState(level) {
@@ -90,7 +126,9 @@ export function initState(level) {
   for (let y = 0; y < (level.height || grid.length); y++) {
     for (let x = 0; x < (level.width || (grid[y] ? grid[y].length : 0)); x++) {
       if (grid[y][x] === "i") {
-        inkStrokes.push([{ x: x + 0.15, y: y + 0.5 }, { x: x + 0.85, y: y + 0.5 }]);
+        const seg = [{ x: x + 0.15, y: y + 0.5 }, { x: x + 0.85, y: y + 0.5 }];
+        seg.fixed = true; // level ink: erasing it gives no refund
+        inkStrokes.push(seg);
       }
     }
   }
@@ -101,13 +139,21 @@ export function initState(level) {
       eraser: { x: level.eraserStart[0] + 0.5, y: level.eraserStart[1], vx: 0, vy: 0, facing: 1, onGround: true, dead: false },
     },
     switches, openGates: new Set(), fallTimers: {}, tgOpen: true,
-    meters: { pencil: 5, eraser: 4 },
+    meters: { pencil: inkBudget(level), pencilMax: inkBudget(level), eraser: dustBudget(level) },
     drawHeld: false, drawAnchorX: null, drawAnchorY: null, drawPointCount: 0, activeStrokeIndex: -1, inkEmptyNotified: false,
     rubHeld: false, rubAnchorX: null, rubAnchorY: null, rubPointCount: 0, dustEmptyNotified: false,
     inkStrokes,
     time: 0, won: false, winTimer: 0, dead: false, deathTimer: 0, paused: false, prevPause: false,
     standingOnF: new Set(), events: [],
   };
+}
+
+export function dustBudget(level) {
+  return Number.isFinite(level.dust) && level.dust > 0 ? level.dust : DEFAULT_DUST;
+}
+
+export function inkBudget(level) {
+  return Number.isFinite(level.ink) && level.ink > 0 ? level.ink : DEFAULT_INK;
 }
 
 function resetLevel(state) { Object.assign(state, initState(state.level)); }

@@ -1,7 +1,29 @@
 # Audit: inventory, fixes and open items
 
-Last updated for stage 7 (levels 16–30, worlds 4–6, the final-tree browser run). Earlier stages are
-kept below for reference, newest first.
+Last updated for stage 8 (playtest feedback: ink traps, levels 1–15 redone, customisation). Earlier stages
+are kept below for reference, newest first.
+
+## Stage 8: playtest feedback (nine points, released build)
+
+### Done
+- **Ink no longer traps characters (point 3).** Strokes are refused when they cross a character's body zone, and the test checks every segment, not only the points. Regression test in `tests/collision.test.mjs` (test 20). The `physics-digest.json` golden file changed for 87 of 90 entries: seeded random input drew strokes that cross the bodies, and those are now refused. Movement itself did not change.
+- **Closed smile (point 4).** Both characters use a closed curve; the open mouth is gone.
+- **Ground shadow follows position (point 7).** The shadow under each character is drawn on the floor below it and fades as the gap grows; it is hidden while airborne. The dark band `drawShadowBand` is terrain shading under ledges and does not follow characters.
+- **Eraser has a dust budget (point 1, groundwork).** `dustBudget(level)` (default 4) meters the eraser. Levels 1–15 now need the rub to win (checked with `tests/harness.mjs` without rub steps).
+- **Ink budget (point 2, part).** The default ink dropped from 5 to 4. Levels 1–15 set their own ink.
+- **Levels 1–15 redone (points 5 and 6), 16×9 grids.** Level 12 needed a plan change after the browser run (both characters stop short of the second gate; a timed gate crushes a body that overlaps it). Each level has a written plan in `tests/plans.mjs`. Every plan is checked by the solvability and start-delay tests (0.3, 1.1, 2.7 and 3.9 s), and the eraser's rub is required on each level. Level 3 is a new plate-and-gate design (the eraser holds the plate), so the stage 7 note on level 3 no longer applies.
+- **Customisation (point 8).** The phone's Look dialog sets body colour and accessory. The TV's HUD portraits and the phone's role icon and pad use the chosen body colours. The phone sends its look again when the TV reconnects (`tv_ready`), so a reloaded TV gets the looks back.
+
+### Not done
+- **Level ink budgets (point 2).** Levels 16–30 still use their stage 7 budgets. Straight lines are still easy to draw on those levels.
+- **Levels 16–30 (points 5, 6 and 9).** Not redone. They are the stage 7 levels, which are larger than the old ones but still single-step puzzles.
+- **Effects and decoration (point 9).** Not started.
+- **Looks in storage.** Looks are kept in localStorage (`pe_look_pencil`, `pe_look_eraser`), not in `save-manager.js`. Accessories are not drawn on the HUD portraits.
+
+### Browser
+- Two-phone playthrough of levels 1–15 on a copy of the tree (`/tmp/pe-v13`, not committed), with plans from `tests/plans.mjs` and the browser script `playthrough_v13.mjs` (kept outside the repo). Final run: levels 1–15 all won on attempt 1 (L1 63 s, L2 78 s, L3 89 s, L4 64 s, L5 101 s, L6–10 31–38 s, L11 33 s, L12 42 s, L13 78 s, L14 33 s, L15 33 s). Pause from one phone and resume from the other passed.
+- Look: a graphite look set on phone 0 reaches the TV on join; after a TV reload (same room code) the TV has the look again, from the phone's resend on `tv_ready`. Found and fixed while checking: the TV HUD portraits were drawn once at start and did not update when the look changed.
+- Test-rig fixes (not game changes): the browser script had no `draw` step, so level 3 failed in the browser until it was added. Pad tolerance is now `TOL` (0.45 in the final run, 0.1 by default) because a 0.1 tolerance made the pad oscillate near a target. Level 12 needed a new harness step, `waitNextGate`, so that a pocket between two timed gates waits for the next open window.
 
 ## Stage 7: levels 16–30, worlds 4–6 and the final-tree browser run (brief items 12, 15)
 
@@ -63,7 +85,7 @@ Standalone runs after the full pass:
 
 ### Not resolved
 
-- **Level 3 (most likely cause identified, not confirmed).** The pencil holds a one-tile plate at x 2–3 to open a gate at x 6, and the eraser walks past it. In the failing run, the pencil's first walk stopped at x 2.35, which is outside the 0.1 tolerance, so the step ran to its 70 s timeout. The pencil then drifted to x 3.10 during the eraser's walk. That is off the plate, so the gate closed and the eraser stopped at x 5.70. The most likely reason for the drift is that input release lags behind the TV's 500 ms input timeout when the sandbox is loaded. Chromium was using about 170% of 2 CPUs with three pages open during the full run. The level has not been changed. A two-tile plate would give the pencil room to drift, but that changes a level that was already accepted, so it is left for a decision.
+- **Level 3 (stage 7 note, superseded in stage 8).** Level 3 has been redesigned, so this note describes the old layout only. Old text follows: suspected cause, not confirmed. The pencil holds a one-tile plate at x 2–3 to open a gate at x 6, and the eraser walks past it. In the failing run, the pencil's first walk stopped at x 2.35, which is outside the 0.1 tolerance, so the step ran to its 70 s timeout. The pencil then drifted to x 3.10 during the eraser's walk. That is off the plate, so the gate closed and the eraser stopped at x 5.70. The most likely reason for the drift is that input release lags behind the TV's 500 ms input timeout when the sandbox is loaded. Chromium was using about 170% of 2 CPUs with three pages open during the full run. The level has not been changed. A two-tile plate would give the pencil room to drift, but that changes a level that was already accepted, so it is left for a decision.
 - **Level 25 and level 30.** Both failed on early attempts in the full pass and won later. The cause was not found. Level 25 won alone on the first attempt, so the failures look timing-related. Level 30 is the boss, so this matters more: it needed 3 attempts in the single pass.
 - **Levels 4 and 8.** Browser failures from stage 4 and stage 6 are still unexplained. Level 4 failed on its first attempt in this run as well.
 - **Sandbox load.** The browser test rig is slow (the same level took 27–49 s in earlier runs and 96–103 s here), so timing-sensitive levels fail more often here than they would on a faster machine. This is not yet proven to be the only cause.

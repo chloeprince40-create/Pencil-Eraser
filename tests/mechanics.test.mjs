@@ -156,9 +156,16 @@ test("a fall resets the players to their starts but keeps the ink on the board",
   const rows = ["##########", "#........#", "#........#", "####..####", "##########"];
   const lvl = level(rows, { pencilStart: [2, 3], eraserStart: [8, 3], pencilDoor: [7, 3], eraserDoor: [8, 3] });
   const s = initState(lvl);
-  applyStrokeToState(s, 0, [{ x: 2.5, y: 2.5 }, { x: 3.5, y: 2.5 }]);
-  frames(s, 120, { right: true });
+  // Ink just left of the pencil (ink inside a body zone is refused, so it is not drawn on the pencil).
+  applyStrokeToState(s, 0, [{ x: 1.2, y: 2.5 }, { x: 1.8, y: 2.5 }]);
+  let fell = false;
+  for (let i = 0; i < 600 && !fell; i++) {
+    step(s, { pencil: { right: true }, eraser: {} }, dt);
+    fell = s.events.includes("fall");
+  }
+  assert.ok(fell, "walking into the gap is a fall");
   assert.equal(s.players.pencil.x, 2.5, "the pencil is back at its start");
+  assert.equal(s.players.pencil.y, 3, "the pencil is back on its start row");
   assert.equal(s.inkStrokes.length, 1, "the ink drawn before the fall is still there");
 });
 

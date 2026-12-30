@@ -327,25 +327,43 @@ function densify(stroke, step) {
   return out;
 }
 
+// Removes ink inside the circle. Returns the length of the pencil's own ink that was removed
+// (level ink is removed too, but it is not counted). The pieces keep the stroke's `fixed` flag.
 export function eraseInkCircle(state, cx, cy, r) {
   const r2 = r * r;
   const out = [];
+  let removed = 0;
   for (const stroke of state.inkStrokes) {
     const dense = densify(stroke, 0.2);
+    const pieces = [];
     let cur = [];
     for (const pt of dense) {
       if ((pt.x - cx) ** 2 + (pt.y - cy) ** 2 <= r2) {
-        if (cur.length >= 2) out.push(cur);
+        if (cur.length >= 2) pieces.push(cur);
         cur = [];
       } else {
         cur.push(pt);
       }
     }
-    if (cur.length >= 2) out.push(cur);
+    if (cur.length >= 2) pieces.push(cur);
+    let kept = 0;
+    for (const piece of pieces) {
+      piece.fixed = !!stroke.fixed;
+      out.push(piece);
+      kept += polyLength(piece);
+    }
+    if (!stroke.fixed) removed += Math.max(0, polyLength(stroke) - kept);
   }
   state.inkStrokes = out;
   // The array was rebuilt, so the stroke being drawn no longer has a valid index.
   state.activeStrokeIndex = -1;
+  return removed;
+}
+
+function polyLength(pts) {
+  let n = 0;
+  for (let i = 0; i < pts.length - 1; i++) n += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+  return n;
 }
 
 export function erasePaperTiles(state, cx, cy, r) {
