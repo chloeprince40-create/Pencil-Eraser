@@ -6,7 +6,7 @@
 import { initState, step, starsFor, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
-import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, reconnectDelayMs, LOOKS, ACCESSORIES, isLookFor } from './protocol.js';
+import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, PAD_SPAN, reconnectDelayMs, LOOKS, ACCESSORIES, isLookFor } from './protocol.js';
 import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
@@ -37,6 +37,22 @@ const I18N = {
     startWhen: 'The game starts when both controllers are connected.',
     level: 'Level', time: 'Time', best: 'Best', stars: 'Stars',
     draw: 'Draw', erase: 'Erase', pause: 'Pause', resume: 'Resume',
+    briefTag: "Level",
+    brief1: "The eraser rubs two paper walls; the pencil waits behind the first.", brief2: "Two spike pits: draw a bridge over each, 6 ink in total.",
+    brief3: "The eraser holds the plate to keep the gate open for the pencil.", brief4: "Ink a bridge over the spikes; the spikes are close together.",
+    brief5: "Draw a ramp up to the ledge, then rub the wall.", brief6: "Bounce up off the pad, then rub the wall.",
+    brief7: "Drop the note onto the pencil side, then rub the wall.", brief8: "Bounce, then rub the wall.",
+    brief9: "Cross the crumbling floor quickly and rub the wall.", brief10: "Cross the crumbling floor and rub the wall.",
+    brief11: "Wait for the timed gate to open, then rub the wall.", brief12: "Two timed gates: wait at each one, then rub the wall.",
+    brief13: "Step into the portal and come out the other side.", brief14: "Hold the plate to keep the gate open for the eraser.",
+    brief15: "Hold the plate and send the eraser through the portal, then rub the wall.", brief16: "Draw a bridge over the spikes, then rub the wall.",
+    brief17: "The eraser stands on the ink pad to hold three gates open, then rubs the wall.", brief18: "Two bridges over two spike pits, then rub the wall.",
+    brief19: "Step into the left portal to come out of the right one, then rub the wall.", brief20: "Two long bridges over the spikes, then rub the wall.",
+    brief21: "Rub the first wall, then bridge the spikes with two strokes.", brief22: "Rub each wall in turn: the eraser does both.",
+    brief23: "Rub the wall, then step into the portal to get past the other side.", brief24: "Two bridges over the spike pits, then rub the wall.",
+    brief25: "Use the left portal to get past the first wall, bridge the spikes, then rub the last wall.", brief26: "Rub the three walls on the way to the door.",
+    brief27: "Draw a ramp with one stroke, then walk up it.", brief28: "Rub down the column, then bridge the spikes.",
+    brief29: "Rub the first column, use the portal past the second, then bridge the spikes.", brief30: "Rub the first column, use the portal past the second, bridge the spikes, then rub the last wall.",
     look: 'Look', lookColour: 'Colour', lookAccessory: 'Accessory', done: 'Done',
     lookPageTitle: 'Customize', readyBtn: 'Ready', readyTag: 'Ready', choosing: 'Choosing…', waitingPlayer: 'Waiting…',
     readyHint: 'Pick your look, then press Ready on your phone.', lookHintWait: 'Ready! Waiting for the other player…',
@@ -73,6 +89,22 @@ const I18N = {
     emptyInk: 'Plus d\'encre', emptyDust: 'Plus de poussière',
     charPencil: 'Crayon', charEraser: 'Gomme', ink: 'Encre', dust: 'Poussière',
     padHint: 'Glisse sur la feuille', locked: 'Verrouillé',
+    briefTag: "Niveau",
+    brief1: "La Gomme efface deux murs de papier ; le Crayon attend derrière le premier.", brief2: "Deux fosses à pointes : tracez un pont au-dessus de chacune, 6 d'encre au total.",
+    brief3: "La Gomme tient le tampon pour garder la porte ouverte au Crayon.", brief4: "Tracez un pont au-dessus des pointes ; elles sont serrées.",
+    brief5: "Tracez une rampe jusqu'à la corniche, puis gommez le mur.", brief6: "Rebondissez sur l'élastique, puis gommez le mur.",
+    brief7: "Lâchez la note du côté du Crayon, puis gommez le mur.", brief8: "Rebondissez, puis gommez le mur.",
+    brief9: "Traversez vite le sol qui s'effondre, puis gommez le mur.", brief10: "Traversez le sol qui s'effondre, puis gommez le mur.",
+    brief11: "Attendez que la pince minuterie s'ouvre, puis gommez le mur.", brief12: "Deux pinces minuterie : attendez à chacune, puis gommez le mur.",
+    brief13: "Entrez dans l'enveloppe et ressortez de l'autre côté.", brief14: "Tenez le tampon pour garder la porte ouverte à la Gomme.",
+    brief15: "Tenez le tampon, envoyez la Gomme par l'enveloppe, puis gommez le mur.", brief16: "Tracez un pont au-dessus des pointes, puis gommez le mur.",
+    brief17: "La Gomme se tient sur le tampon pour garder trois portes ouvertes, puis gomme le mur.", brief18: "Deux ponts au-dessus de deux fosses, puis gommez le mur.",
+    brief19: "Entrez dans l'enveloppe de gauche pour ressortir à droite, puis gommez le mur.", brief20: "Deux longs ponts au-dessus des pointes, puis gommez le mur.",
+    brief21: "Gommez le premier mur, puis tracez un pont en deux traits.", brief22: "Gommez chaque mur à tour de rôle : la Gomme fait les deux.",
+    brief23: "Gommez le mur, puis passez par l'enveloppe pour dépasser l'autre côté.", brief24: "Deux ponts au-dessus des fosses, puis gommez le mur.",
+    brief25: "Passez par l'enveloppe de gauche pour dépasser le premier mur, tracez un pont, puis gommez le dernier mur.", brief26: "Gommez les trois murs sur le chemin de la porte.",
+    brief27: "Tracez une rampe d'un seul trait, puis montez-la.", brief28: "Gommez la colonne vers le bas, puis tracez un pont au-dessus des pointes.",
+    brief29: "Gommez la première colonne, passez par l'enveloppe pour dépasser la seconde, puis tracez un pont.", brief30: "Gommez la première colonne, passez par l'enveloppe, tracez un pont, puis gommez le dernier mur.",
     look: 'Apparence', lookColour: 'Couleur', lookAccessory: 'Accessoire', done: 'OK',
     lookPageTitle: 'Personnaliser', readyBtn: 'Prêt', readyTag: 'Prêt', choosing: 'Choisit…', waitingPlayer: 'En attente…',
     readyHint: 'Choisis ton look, puis appuie sur Prêt sur ton téléphone.', lookHintWait: 'Prêt ! En attente de l’autre joueur…',
@@ -134,8 +166,13 @@ function setSound(on) {
   refreshSoundButtons();
 }
 // Browsers only allow audio after a gesture: unlock on any first press.
+// The TV plays music whenever sound is on: on the room screen, the level select, and in play.
+// Browsers block audio until the first press, so the first press starts it.
+function ensureMusic() {
+  if (mode === 'tv' && soundOn) audio.startMusic(currentTrack());
+}
 function armAudio() {
-  const unlock = () => { audio.unlock(); if (mode === 'tv' && started && soundOn) audio.startMusic(currentTrack()); };
+  const unlock = () => { audio.unlock(); ensureMusic(); };
   window.addEventListener('pointerdown', unlock, true);
   window.addEventListener('keydown', unlock, true);
 }
@@ -170,7 +207,7 @@ function newAnim(kind) {
   return { kind, ground: true, squash: 0, face: 1, walk: 0, tilt: 0, blink: 0, blinkAt: 0, blinkEnd: 0, moving: false };
 }
 function syncHooks() {
-  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } } };
+  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } } };
   window.gameState = gameState;
 }
 
@@ -216,6 +253,7 @@ function showRoomCode() {
   const rsb = $('roomSelectBtn'); if (rsb) rsb.onclick = () => showLevelSelect();
   const rsn = $('roomSoundBtn'); if (rsn) rsn.onclick = () => showSound('room');
   audio.setTrack('menu');
+  ensureMusic();
   bindLangButtons();
 }
 function showCountdown(n) {
@@ -290,6 +328,7 @@ function drawThumb(cv, L) {
 function showLevelSelect() {
   hideTips();
   audio.setTrack('menu');
+  ensureMusic();
   levelSelect = true;
   clearScreen = false;
   setOverlay(`
@@ -532,16 +571,19 @@ function showNextTip() {
   if (!card) return;
   const key = tipQueue.shift();
   if (!key) { card.hidden = true; return; }
+  // A level briefing (brief<id>) is read longer than an element card, and is tagged with its level.
+  const brief = key.startsWith('brief');
   setText($('tipText'), T(key));
-  setText($('tipTag'), T('tipGot'));
+  setText($('tipTag'), brief ? `${T('briefTag')} ${key.slice(5)}` : T('tipGot'));
   card.hidden = false;
   clearTimeout(tipTimer);
-  tipTimer = setTimeout(showNextTip, 4200);
+  tipTimer = setTimeout(showNextTip, brief ? 6500 : 4200);
 }
 function showNewTips(L) {
   let seen = [];
   try { seen = JSON.parse(localStorage.getItem(TIP_SEEN_KEY) || '[]'); } catch (e) { seen = []; }
-  const fresh = levelTipKeys(L).filter((k) => !seen.includes(k));
+  // The level briefing comes first, then the cards for any new element the level uses.
+  const fresh = [`brief${L.id}`, ...levelTipKeys(L)].filter((k) => !seen.includes(k));
   if (!fresh.length) return;
   try { localStorage.setItem(TIP_SEEN_KEY, JSON.stringify([...seen, ...fresh])); } catch (e) { /* storage off: the card may show again */ }
   tipQueue.push(...fresh);
@@ -565,6 +607,7 @@ function startLevel(i) {
   currentLevel = i;
   simClock.reset();
   audio.setTrack(trackForLevel(i));
+  ensureMusic();
   appliedStrokeIds.clear();
   gameState = initState(LEVELS[i]);
   hideTips();
@@ -1328,13 +1371,6 @@ function drawPlayer(kind, p, a, o, now, offX, active) {
   for (const [dx, dy] of OUT_DIRS) ctx.drawImage(sp.t, -40 + dx * OUT_W, -197 + dy * OUT_W, SPR_W, SPR_H);
   ctx.drawImage(sp.c, -40, -197, SPR_W, SPR_H);
   ctx.restore();
-  if (active) {
-    ctx.save();
-    ctx.strokeStyle = kind === 'pencil' ? 'rgba(232,146,31,.7)' : 'rgba(224,88,138,.7)';
-    ctx.lineWidth = Math.max(2, t * 0.03); ctx.setLineDash([t * 0.12, t * 0.1]); ctx.lineDashOffset = -now * 0.03;
-    ctx.beginPath(); ctx.arc(x, y - t * 0.75, t * 0.62, 0, TAU); ctx.stroke();
-    ctx.restore();
-  }
 }
 
 /* Sketchbook parallax: faint doodles drift across the paper behind the tiles. */
@@ -1526,6 +1562,7 @@ function handleSimEvents(now) {
     else if (ev === 'pop') { audio.sfx('pop'); FX.setShake(0.12); boardDirty = true; }
     else if (ev === 'portal') { audio.sfx('chime'); for (const pl of [P, E]) FX.worldBurst(pl.x, pl.y - 0.5, { count: 10, speed: 2.2, colors: ['#9B7BFF', '#5EE2D0', '#FFFFFF'], life: 0.5, shape: 'star', size: 2.2, grav: 0, lift: 0.4 }); }
     else if (ev === 'bounce') { audio.sfx('plate'); FX.worldBurst(P.x, P.y + 0.1, { count: 9, speed: 2.6, colors: ['#FF9B82', '#FFFFFF'], life: 0.45, shape: 'circle', size: 2.2, grav: 4, lift: 0.6 }); }
+    else if (ev === 'hop') { audio.sfx('plate'); FX.worldBurst(P.x, P.y + 0.1, { count: 6, speed: 1.6, colors: ['#FFFFFF', '#E9DDF5'], life: 0.35, shape: 'circle', size: 2, grav: 6 }); }
     else if (ev === 'plate') { audio.sfx('plate'); FX.worldBurst(P.x, P.y, { count: 8, speed: 2, colors: ['#FFE08A', '#FFFFFF'], life: 0.5, shape: 'star', size: 2.4, grav: 5 }); }
     else if (ev === 'gate') { audio.sfx('gate'); boardDirty = true; FX.worldBurst(E.x, E.y, { count: 10, speed: 2.4, colors: ['#8ED2FF', '#FFFFFF'], life: 0.6, shape: 'star', size: 2.4, grav: 4 }); }
     else if (ev === 'death') {
@@ -1874,7 +1911,7 @@ function drawPadPreview(now) {
   if (!pad || !padCtx) return;
   const c = padCtx;
   const w = pad.width, h = pad.height;
-  const S = 6, scale = w / S;
+  const S = PAD_SPAN, scale = w / S;
   const L = LEVELS[phoneLevelIndex] || LEVELS[0];
   const me = myPos();
   const other = phoneChar === 'pencil' ? phoneEraserPos : phonePencilPos;

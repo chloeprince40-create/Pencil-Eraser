@@ -72,17 +72,18 @@ test("a gentle ramp of ink can be walked up and back down", () => {
   assert.ok(s.players.pencil.x > 6.5, `pencil should cross the ramp, at ${s.players.pencil.x}`);
 });
 
-test("a steep ink ramp blocks walking", () => {
+// Ink stops a walker for the first 0.3 s of pressing; after that it hops over by itself (tests/hop.test.mjs).
+test("a steep ink ramp blocks walking until the walker hops", () => {
   const s = initState(makeLevel(ROOM, [2, 4], [1, 4]));
   applyStrokeToState(s, 0, [{ x: 3, y: 4 }, { x: 3.6, y: 1.6 }]);
-  run(s, 180, 1 / 60, { right: true });
+  run(s, 15, 1 / 60, { right: true });
   assert.ok(s.players.pencil.x < 3, `pencil should be stopped by the steep ramp, at ${s.players.pencil.x}`);
 });
 
-test("a flat bridge drawn at head height blocks the body", () => {
+test("a flat bridge drawn at head height blocks the body until the walker hops", () => {
   const s = initState(makeLevel(ROOM, [2, 4], [1, 4]));
   applyStrokeToState(s, 0, [{ x: 3, y: 3.3 }, { x: 4.5, y: 3.3 }]);
-  run(s, 180, 1 / 60, { right: true });
+  run(s, 15, 1 / 60, { right: true });
   assert.ok(s.players.pencil.x < 2.9, `pencil should be stopped by the bridge, at ${s.players.pencil.x}`);
 });
 

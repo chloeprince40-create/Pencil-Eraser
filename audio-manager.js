@@ -459,7 +459,7 @@ const audio = (() => {
 
   return {
     init, setEnabled, setVolume, getVolumes, unlock, setTrack, startMusic, stopMusic, sfx,
-    get enabled() { return enabled; }, get track() { return trackName; },
+    get enabled() { return enabled; }, get track() { return trackName; }, get playing() { return !!mTimer; },
   };
 })();
 
