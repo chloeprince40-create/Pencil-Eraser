@@ -256,7 +256,9 @@ let lastTime = performance.now();
 let frameDt = 1 / 60;
 function syncHooks() {
   window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, musicRunning: audio.running, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } }, volumes: audio.getVolumes(),
-    audioLocked: !audio.running, start: (i) => startLevel(i) };
+    audioLocked: !audio.running, start: (i) => startLevel(i),
+    // QA hooks: the director's own state, so cinematics and camera can be checked without guessing.
+    anim, cine: () => ({ ...cine }), introT: () => anim.world.introT, chapterIntro: () => anim.world.chapterIntro };
   window.gameState = gameState;
 }
 
