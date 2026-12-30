@@ -1603,6 +1603,8 @@ function runSimulation(now, frameSeconds) {
   const pads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? readGamepads(navigator.getGamepads()) : [];
   const gi = [gamepadIntent(pads[0]), gamepadIntent(pads[1])];
   if (startEdge.update((gi[0] && gi[0].start) || (gi[1] && gi[1].start))) userPause = !userPause;
+  // A tip card holds the level so it can be read; any press from either player closes it at once.
+  if (tipHoldsLevel() && [0, 1].some((s) => { const i = phoneInputs[s]; return i && (i.left || i.right || i.draw || i.rub); })) showNextTip();
   if (!gameState || pausedByUser || pausedByDrop || tipHoldsLevel() || clearScreen || levelSelect) { simClock.reset(); return; }
   const mp = mergeIntent(phoneInputs[0], gi[0]), me = mergeIntent(phoneInputs[1], gi[1]);
   const inputs = {
