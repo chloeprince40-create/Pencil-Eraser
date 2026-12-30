@@ -221,6 +221,35 @@
   .swatch[aria-pressed="true"]{outline:3px solid var(--vermilion);outline-offset:2px}
 
   /* ---------- motion ---------- */
+  /* §24/§89: the client is a page being ruled. Nothing is a spinner. */
+  .loadPage{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:var(--paper);transition:opacity .45s ease}
+  .loadPage[hidden]{display:none !important}
+  .loadPage.gone{opacity:0;pointer-events:none}
+  .loadRule{position:relative;width:min(62vw,640px);height:4px;background:rgba(29,22,25,.12);border-radius:2px;overflow:hidden}
+  .loadRule i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ink),#5A5462);animation:loadDraw 1.5s cubic-bezier(.4,0,.3,1) infinite}
+  @keyframes loadDraw{0%{width:0;margin-left:0}55%{width:100%;margin-left:0}100%{width:0;margin-left:100%}}
+  .loadPencil{position:absolute;top:calc(50% - 10px);left:0;width:0;height:0;animation:loadNib 1.5s cubic-bezier(.4,0,.3,1) infinite}
+  .loadPencil::before{content:"";display:block;width:54px;height:14px;margin-left:-2px;background:linear-gradient(90deg,#C89A6B,#E3A83B 55%,#3A3540);border:2px solid var(--ink);border-radius:2px;box-shadow:2px 2px 0 rgba(29,22,25,.25);transform:rotate(-16deg)}
+  @keyframes loadNib{0%{transform:translate(6vw,0)}55%{transform:translate(calc(min(62vw,640px) - 26px),0)}100%{transform:translate(calc(min(62vw,640px) - 26px),0);opacity:0}}
+  .loadText{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;opacity:.7}
+  /* §91: a dropped room is a red correction struck across a torn slip, not a spinner. */
+  .offlineSlip{position:absolute;left:50%;top:12px;transform:translateX(-50%) rotate(-.6deg);display:flex;flex-direction:column;gap:2px;padding:8px 16px;border:2px solid var(--ink);background:var(--paper-hi);box-shadow:4px 4px 0 rgba(29,22,25,.35);font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;font-size:12px;z-index:40;animation:slipIn .3s cubic-bezier(.2,1.5,.4,1) both}
+  .offlineSlip[hidden]{display:none !important}
+  .offlineSlip b{font-size:13px}
+  .offlineSlip b::after{content:"";position:absolute;left:10px;right:10px;top:calc(50% - 2px);height:3px;background:var(--vermilion);transform:rotate(-1.4deg);opacity:.85}
+  @keyframes slipIn{from{opacity:0;transform:translate(-50%,-14px) rotate(-4deg)}to{opacity:1;transform:translate(-50%,0) rotate(-.6deg)}}
+  /* §54/§55: panels are sheets of paper placed on the desk, and buttons are stationery that gives. */
+  @keyframes paperIn{0%{opacity:0;transform:translateY(26px) rotate(-2.2deg) scale(.97)}62%{opacity:1;transform:translateY(-3px) rotate(.5deg) scale(1.006)}100%{opacity:1;transform:translateY(0) rotate(-.18deg) scale(1)}}
+  .panel{animation:paperIn .42s cubic-bezier(.22,1.2,.36,1) both}
+  .panel .btn,.panel .iconBtn{animation:tileIn .3s ease-out both}
+  .btn::after{content:"";position:absolute;left:14%;right:14%;bottom:6px;height:2px;background:currentColor;opacity:0;transform:scaleX(.2);transition:opacity .16s,transform .2s cubic-bezier(.2,1.3,.4,1)}
+  .btn:hover::after,.btn:focus-visible::after{opacity:.45;transform:scaleX(1)}
+  .btn{position:relative}
+  .uiPress{animation:uiPress .18s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes uiPress{0%{transform:translate(0,0)}45%{transform:translate(3px,3px)}100%{transform:translate(0,0)}}
+  /* §56: settings toggles read as a switch on paper. */
+  .musicHint{animation:slipIn .3s ease-out both}
+
   @keyframes panelIn{from{transform:translateY(14px) scale(.96);opacity:0}to{transform:none;opacity:1}}
   @keyframes countPop{0%{transform:scale(.5);opacity:0}55%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
   @keyframes tileIn{from{transform:translateY(12px) scale(.86);opacity:0}to{opacity:1}}
@@ -285,9 +314,16 @@
     <main id="tvMain">
       <canvas id="gameCanvas" width="1280" height="720"></canvas>
       <div id="tvMusicHint" class="musicHint" hidden></div>
+      <div id="tvOffline" class="offlineSlip" hidden><b>THE PAGE WENT BLANK</b><span>Reconnecting to the studio…</span></div>
       <div id="tvOverlay"></div>
     </main>
     <canvas id="confetti"></canvas>
+  </div>
+
+  <div id="tvLoad" class="loadPage">
+    <div class="loadRule"><i></i></div>
+    <div class="loadPencil" aria-hidden="true"></div>
+    <p class="loadText">SHARPENING THE PENCIL</p>
   </div>
 
   <div id="phone" hidden>

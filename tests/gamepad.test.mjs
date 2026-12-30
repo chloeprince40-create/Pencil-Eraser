@@ -1,7 +1,7 @@
 // Gamepad mapping on the TV: stick and D-pad directions, dead zone, Start edge, merge with phones.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gamepadIntent, readGamepads, mergeIntent, PressEdge, GAMEPAD } from "../gamepad.js";
+import { gamepadIntent, readGamepads, mergeIntent, PressEdge, GAMEPAD, createPadGate } from "../gamepad.js";
 
 const pad = ({ x = 0, buttons = {}, mapping = "standard", connected = true } = {}) => ({
   axes: [x, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!buttons[i] })), mapping, connected,
@@ -53,4 +53,47 @@ test("the phone wins while it presses, and a pad cannot cancel it", () => {
 test("a source that reports both directions at once counts as no input", () => {
   assert.deepEqual(mergeIntent({ left: false, right: false }, { left: true, right: true }), { left: false, right: false });
   assert.deepEqual(mergeIntent({ left: true, right: true }, null), { left: false, right: false });
+});
+
+// §94 — stale input after a state change.
+test("a pad held across a state change is ignored until it is released", () => {
+  const gate = createPadGate();
+  const held = { connected: true, mapping: "standard", axes: [0, 0], buttons: [] };
+  held.buttons[14] = { pressed: true }; // D-pad left, held through a pause
+  held.buttons[9] = { pressed: true };  // Start, held through the same pause
+  gate.reset([held, null]);
+  const whileHeld = gate.filter(gamepadIntent(held), 0);
+  assert.equal(whileHeld.left, false, "a held direction does not leak into the new state");
+  assert.equal(whileHeld.start, false, "a held Start does not toggle pause again");
+  // Release: the channel comes back, and the next press is live.
+  const released = { connected: true, mapping: "standard", axes: [0, 0], buttons: [{ pressed: false }, { pressed: false }, { pressed: false }] };
+  released.buttons[14] = { pressed: false };
+  released.buttons[9] = { pressed: false };
+  gate.filter(gamepadIntent(released), 0);
+  const again = gate.filter(gamepadIntent(held), 0);
+  assert.equal(again.left, true);
+  assert.equal(again.start, true);
+});
+
+test("a pad that was not held at the change keeps working immediately", () => {
+  const gate = createPadGate();
+  const pad = { connected: true, mapping: "standard", axes: [0.9, 0], buttons: [] };
+  gate.reset([pad, null]);
+  // The stick was already over the deadzone: hold it off until it returns to centre once.
+  assert.equal(gate.filter(gamepadIntent(pad), 0).right, false);
+  const centred = { connected: true, mapping: "standard", axes: [0, 0], buttons: [] };
+  gate.filter(gamepadIntent(centred), 0);
+  assert.equal(gate.filter(gamepadIntent(pad), 0).right, true);
+});
+
+test("filtering one pad leaves the other pad alone", () => {
+  const gate = createPadGate();
+  const a = { connected: true, mapping: "standard", axes: [0, 0], buttons: [] };
+  a.buttons[15] = { pressed: true };
+  const b = { connected: true, mapping: "standard", axes: [0, 0], buttons: [] };
+  gate.reset([a, b]);
+  assert.equal(gate.filter(gamepadIntent(a), 0).right, false);
+  const bNow = { connected: true, mapping: "standard", axes: [0, 0], buttons: [] };
+  bNow.buttons[15] = { pressed: true };
+  assert.equal(gate.filter(gamepadIntent(bNow), 1).right, true);
 });

@@ -14,7 +14,7 @@ import { createBackdrop } from './backdrop.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
 import { deskProps, levelTipKeys, boardFit } from './decor.js';
-import { readGamepads, gamepadIntent, mergeIntent, PressEdge } from './gamepad.js';
+import { readGamepads, gamepadIntent, mergeIntent, PressEdge, createPadGate } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
 import { createAnimator, easeOutBack } from './animation-manager.js';
 import { drawCharacter, drawPortrait, PENCIL_FINISH, ERASER_SLEEVE } from './characters.js';
@@ -217,6 +217,10 @@ setInterval(() => {
 }, 600);
 function armAudio() {
   const unlock = () => { audio.unlock(); ensureMusic(); };
+  // Coming back to a backgrounded tab is the most common way music goes silent: re-open the chain.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { audio.unlock(); ensureMusic(); }
+  });
   window.addEventListener('pointerdown', unlock, true);
   window.addEventListener('keydown', unlock, true);
   window.addEventListener('touchstart', unlock, true);
@@ -515,6 +519,9 @@ function connect(code) {
   };
   ws.onclose = (e) => {
     if (e.reason === 'replaced') return;
+    const slip = $('tvOffline');
+    if (slip) slip.hidden = false; // §91: the room is gone, and the page says so
+    clearInputs('disconnect'); // a phone that dropped must not leave a direction held on the TV
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => connect(code), reconnectDelayMs(reconnectAttempt++));
   };
@@ -525,6 +532,8 @@ function onMessage(msg, code) {
   }
   if (msg.type === 'welcome') {
     reconnectAttempt = 0;
+    { const slip = $('tvOffline'); if (slip) slip.hidden = true; }
+    clearInputs('reconnect');
     if (msg.role === 'tv') { peerSlots.clear(); peerCount = 0; roomCode = code; window.roomCode = roomCode; showRoomCode(); }
     else {
       slot = msg.slot; window.slot = slot;
@@ -655,14 +664,14 @@ function handlePhoneMsg(msg, fromSlot) {
     if (msg.id != null) appliedStrokeIds.add(key);
     applyStrokeToState(gameState, s, msg.stroke);
   }
-  if (msg.type === 'pauseToggle') { userPause = !userPause; }
+  if (msg.type === 'pauseToggle') { userPause = !userPause; clearInputs(userPause ? 'pause' : 'resume'); }
   if (msg.type === 'next') { if (clearScreen) nextLevel(); }
   if (msg.type === 'retry') { if (!clearScreen && !levelSelect && started) startLevel(currentLevel); }
   if (msg.type === 'menu') { if (!levelSelect) showLevelSelect(); }
   // `select` carries a 1-based level ID, the same numbering as the level messages; startLevel checks the range and the lock.
   if (msg.type === 'select' && Number.isInteger(msg.level)) startLevel(msg.level - 1);
 }
-function retryLevel() { if (started && gameState) startLevel(currentLevel); }
+function retryLevel() { if (started && gameState) { clearInputs('retry'); startLevel(currentLevel); } }
 
 // Each level is validated once, before it is first loaded. A broken level is never started.
 const levelChecks = new Map();
@@ -731,9 +740,7 @@ function startLevel(i) {
   pausedByUser = false;
   pausedByDrop = false;
   userPause = false;
-  phoneInputs = { 0: blankInput(), 1: blankInput() };
-  lastPhoneInput = { 0: null, 1: null };
-  lastPhoneInputTime = { 0: 0, 1: 0 };
+  clearInputs('level-start');
   gateVis.clear(); plateVis.clear(); prevFallKeys = new Set();
   anim.startLevel({ chapter: chapterOf(LEVELS[i].id) });
   announce(EV.LEVEL_START, { kind: 'level', x: 0, y: 0, power: i });
@@ -1592,9 +1599,11 @@ const anim = createAnimator();
 const backdrop = createBackdrop(); // the living manuscript behind and in front of play (§20–23)
 let cine = { win: 0, winAt: 0, stamped: false };  // level-end cinematic (§25)
 let clearPending = false;                          // the results card waits for the stamp
+const padGate = createPadGate();                   // §94: a held pad cannot leak into a new state
+let deadPrev = false;                              // death / respawn edge for input clearing
 let doorReact = { pencil: 0, eraser: 0 };         // doors breathe and react (§32)
 let hazardT = 0, padSquash = new Map();           // hazards move (§43), pads compress (§42)
-let devAudio = false;                              // §61 audio diagnostics overlay
+let devAudio = params.get('audio') === '1';        // §61 audio diagnostics overlay: ?audio=1
 function applySkin(slot, msg) {
   const kind = slot === 0 ? 'pencil' : slot === 1 ? 'eraser' : null;
   if (!kind || !msg || msg.role !== kind) return;
@@ -2010,7 +2019,8 @@ function drawIntroSequence(c, o, u) {
 // §61: a small, explicit audio read-out so a human can see why music might be silent.
 function drawAudioDiag(c, w, h) {
   if (!devAudio) return;
-  const lines = audio.diagnose ? audio.diagnose() : ['no diagnostics'];
+  const d = audio.diagnose ? audio.diagnose() : null;
+  const lines = d ? (d.lines || [String(d)]) : ['no diagnostics'];
   c.save();
   c.fillStyle = 'rgba(20,18,22,.78)';
   c.fillRect(w - 330, 10, 320, 20 + lines.length * 15);
@@ -2174,7 +2184,7 @@ function runSimulation(now, frameSeconds) {
   }
   // Gamepads on the TV: pad 0 drives the Pencil, pad 1 the Eraser; Start toggles pause (on press only).
   const pads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? readGamepads(navigator.getGamepads()) : [];
-  const gi = [gamepadIntent(pads[0]), gamepadIntent(pads[1])];
+  const gi = [padGate.filter(gamepadIntent(pads[0]), 0), padGate.filter(gamepadIntent(pads[1]), 1)];
   if (startEdge.update((gi[0] && gi[0].start) || (gi[1] && gi[1].start))) userPause = !userPause;
   // A tip card holds the level so it can be read; any press from either player closes it at once.
   const anyPress = [0, 1].some((s) => { const i = phoneInputs[s]; return i && (i.left || i.right || i.draw || i.rub); })
@@ -2230,6 +2240,23 @@ function eraserMaterial() {
   return 'eraserDust';
 }
 function announce(type, payload) { bus.emit(type, payload, performance.now()); }
+
+// §94: every state change that could inherit a held button goes through this. It drops the phones'
+// latched directions and tool buttons, and the pads' currently-down channels.
+function clearInputs(why) {
+  phoneInputs = { 0: blankInput(), 1: blankInput() };
+  lastPhoneInput = { 0: null, 1: null };
+  lastPhoneInputTime = { 0: 0, 1: 0 };
+  toolPrev.pencil = false; toolPrev.eraser = false;
+  startEdge.update(false);
+  for (const kind of ['pencil', 'eraser']) {
+    const m = motionPrev[kind];
+    m.moving = false; m.running = false;
+  }
+  const pads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? readGamepads(navigator.getGamepads()) : [];
+  padGate.reset(pads);
+  if (devAudio) bus.emit('INPUT_CLEARED', { kind: why || 'state' }, performance.now());
+}
 
 function setupEventBus() {
   // The director hears every fact, whichever subsystem announced it.
@@ -2377,12 +2404,18 @@ function tvLoop(now) {
   const wantUserPause = userPause;
   if (wantUserPause !== pausedByUser) {
     pausedByUser = wantUserPause;
+    clearInputs(pausedByUser ? 'pause' : 'resume');
     broadcast({ type: 'paused', paused: pausedByUser || pausedByDrop, user: pausedByUser });
   }
 
   hazardT += dt;
   runSimulation(now, realDt);
 
+  // §94: death, respawn and the win are state changes too — nothing held survives them.
+  {
+    const deadNow = !!(gameState && gameState.dead);
+    if (deadNow !== deadPrev) { clearInputs(deadNow ? 'death' : 'respawn'); deadPrev = deadNow; }
+  }
   // Character and world animation: one director drives every moving part of the scene.
   {
     const V = currentView();
@@ -2411,6 +2444,13 @@ function tvLoop(now) {
     });
     for (const [k, v] of padSquash) { const nv = v * Math.exp(-dt * 6); if (nv < 0.01) padSquash.delete(k); else padSquash.set(k, nv); }
     if (clearPending && cine.win >= 0.82) { clearPending = false; showClear(); }
+    // §62/§66: the score thickens with the action and thins out on a quiet page.
+    {
+      const busy = 0.28 + (anim.world.attention || 0) * 0.45
+        + (tools.pencil ? 0.12 : 0) + (tools.eraser ? 0.12 : 0)
+        + (gameState && gameState.won ? 0.15 : 0);
+      audio.setIntensity(busy);
+    }
     // The level-end cinematic (§25) runs on its own clock before the results card appears.
     if (gameState && gameState.won) {
       if (!cine.winAt) cine.winAt = now;
@@ -2946,8 +2986,15 @@ function initPhone() {
 /* ================= boot ================= */
 function initTv() {
   $('tv').hidden = false;
+  // The loading page is drawn, not spun: it leaves as soon as the first frame exists (§89).
+  setTimeout(() => {
+    const lp = $('tvLoad');
+    if (lp) { lp.classList.add('gone'); setTimeout(() => { lp.hidden = true; }, 500); }
+  }, 650);
   $('phone').hidden = true;
   $('tvSoundBtn').addEventListener('click', () => setSound(!soundOn));
+  // A dev can watch the music chain at any time; nothing is hidden behind a console.
+  window.addEventListener('keydown', (e) => { if (e.key === 'a' || e.key === 'A') devAudio = !devAudio; });
   $('tvRetryBtn').addEventListener('click', () => retryLevel());
   $('tvMenuBtn').innerHTML = ICON.menu;
   $('tvMenuBtn').addEventListener('click', () => { buzzPhones('menu'); showLevelSelect(); });
@@ -2967,5 +3014,17 @@ function initTv() {
 setupEventBus();
 audio.init(soundOn, loadVolumes());
 armAudio();
+// §58: the interface speaks in stationery, not beeps: a paper tick on hover, a switch press on click.
+{
+  const uiPress = (e) => {
+    const el = e.target && e.target.closest && e.target.closest('button, .modelCard');
+    if (!el || el.disabled) return;
+    audio.sfx('ui_select');
+    el.classList.remove('uiPress');
+    void el.offsetWidth;
+    el.classList.add('uiPress');
+  };
+  document.addEventListener('pointerdown', uiPress, true);
+}
 refreshSoundButtons();
 if (mode === 'tv') initTv(); else initPhone();

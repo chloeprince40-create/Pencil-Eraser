@@ -122,7 +122,7 @@ const TRACKS = {
   },
 };
 
-const DEFAULT_VOLUMES = { music: 0.6, sfx: 0.9, ui: 0.8 };
+const DEFAULT_VOLUMES = { music: 0.7, sfx: 0.9, ui: 0.8 };
 const LOOP = 32;
 
 const audio = (() => {
@@ -157,7 +157,7 @@ const audio = (() => {
       // A fade scheduled while the context was suspended can land on a stale value and leave the
       // music chain at 0.0001 for good, which sounds exactly like "there is no music".
       const p = ctx.resume();
-      const reopen = () => { if (wanted && enabled && mTimer && ctx.state === 'running') fadeMusic(0.9, 0.35); };
+      const reopen = () => { if (wanted && enabled && mTimer && ctx.state === 'running') fadeMusic(1, 0.35); };
       if (p && typeof p.then === 'function') p.then(reopen).catch(() => {}); else reopen();
     }
   }
@@ -360,24 +360,24 @@ const audio = (() => {
     o.frequency.setValueAtTime(f * 1.02, t);
     o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
     o2.frequency.value = f * 2;
-    env(g, t, 0.16, 0.006, dur);
+    env(g, t, 0.21, 0.006, dur);
     o.connect(g); o2.connect(g); g.connect(dest);
     o.start(t); o2.start(t); o.stop(t + dur + 0.04); o2.stop(t + dur + 0.04);
   }
 
   // ---- drum kit ------------------------------------------------------------
-  function kick(t, vol = 0.28) {
+  function kick(t, vol = 0.32) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(145, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
     o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.21);
     noiseHit(t, 0.012, 2600, 1, 0.04, 'highpass', musicGain);
   }
-  function snare(t, vol = 0.14) {
+  function snare(t, vol = 0.17) {
     noiseHit(t, 0.12, 1900, 0.8, vol, 'bandpass', musicGain);
     blip(185, t, 0.075, 'triangle', vol * 0.5, musicGain);
   }
-  function hat(t, vol = 0.055, open = false) {
+  function hat(t, vol = 0.06, open = false) {
     noiseHit(t, open ? 0.15 : 0.035, 8200, 0.9, vol, 'highpass', musicGain);
   }
   function rim(t, vol = 0.09) {
@@ -414,31 +414,49 @@ const audio = (() => {
     }
   }
 
+  // 0 = still page, 1 = the busiest the level ever gets (§62).
+  let intensity = 0.5;
+  let intensityTarget = 0.5;
+  function setIntensity(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return;
+    intensityTarget = Math.max(0, Math.min(1, n));
+  }
+
   function scheduleStep(tr, step, t) {
+    notesScheduled++;
     const bar = Math.floor(step / 8) % 4;
     const bSection = mCycles % 2 === 1;
     const dest = musicGain;
+    const loud = intensity;
     // Chord comping: a sustained warm bed on bar 1 plus syncopated stabs on off-beats.
     if (step % 8 === 0) {
-      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 7.2, dest, tr.comp === 'warm' ? 0.055 : 0.06);
+      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 7.2, dest, tr.comp === 'warm' ? 0.075 : 0.08);
     }
     if (step % 8 === 3 || step % 8 === 6) {
-      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 1.2, dest, 0.055);
+      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 1.2, dest, 0.07);
     }
     const bassLine = (bSection && tr.bassB) ? tr.bassB : tr.bass;
     const b = bassLine ? bassLine[step] : (step % 4 === 0 ? tr.pads[bar][0] - 12 : 0);
     if (b) bassNote(b, t, (60 / tr.bpm / 2) * 0.9, dest);
     const melLine = (bSection && tr.melB) ? tr.melB : tr.mel;
     const m = melLine[step];
-    if (m) voiceNote(tr.lead || tr.voice, m, t, (60 / tr.bpm / 2) * 1.7, dest, 0.125);
-    if (tr.arp && tr.arp[step]) voiceNote(tr.voice, tr.arp[step], t, (60 / tr.bpm / 2) * 0.85, dest, 0.055);
-    if (tr.perc !== 'none') percussion(tr.groove || tr.perc, step, t);
+    if (m) voiceNote(tr.lead || tr.voice, m, t, (60 / tr.bpm / 2) * 1.7, dest, 0.12 + 0.07 * loud);
+    if (tr.arp && tr.arp[step]) voiceNote(tr.voice, tr.arp[step], t, (60 / tr.bpm / 2) * 0.85, dest, 0.07);
+        // Layers come and go with the action: no hats on a still page, the arpeggio only once it is busy.
+    if (tr.perc !== 'none' && (loud > 0.28 || step % 4 === 0)) percussion(tr.groove || tr.perc, step, t);
+    if (loud > 0.55 && step % 2 === 1) hat(t, 0.025 + 0.03 * loud);
+    if (loud > 0.8 && step % 8 === 6) rim(t, 0.07);
     // A turnaround fill at the end of the B section makes the A/B form audible.
     if (bSection && step === 30 && tr.perc !== 'none') { tom(t, 210); tom(t + 0.08, 170); }
   }
 
   function scheduler() {
     if (!ctx || !track || !mTimer) return;
+    if (Math.abs(intensityTarget - intensity) > 0.005) {
+      intensity += (intensityTarget - intensity) * 0.18;
+      if (musicFilter) musicFilter.frequency.setTargetAtTime(track.lp * (0.65 + 0.55 * intensity), ctx.currentTime, 0.25);
+    }
     const stepS = 60 / track.bpm / 2;
     const swing = track.swing || 0;
     // The clock stands still while the context is suspended (the browser's autoplay gate, or a
@@ -472,7 +490,7 @@ const audio = (() => {
     musicFilter.frequency.setTargetAtTime(track.lp, ctx.currentTime, 0.12);
     if (mTimer) {
       fadeMusic(0.0001, 0.08);
-      setTimeout(() => { if (mTimer && enabled && wanted && ctx) fadeMusic(0.9, 0.4); }, 100);
+      setTimeout(() => { if (mTimer && enabled && wanted && ctx) fadeMusic(1, 0.4); }, 100);
     }
   }
 
@@ -483,13 +501,13 @@ const audio = (() => {
     if (!ctx) return;
     setTrack(name || trackName || 'menu');
     if (mTimer) {
-      if (ctx.state === 'running') fadeMusic(0.9, 0.25);
+      if (ctx.state === 'running') fadeMusic(1, 0.25);
       return;
     }
     mCycles = 0;
     mNext = ctx.currentTime + 0.06;
     mTimer = setInterval(scheduler, 25);
-    fadeMusic(0.9, 0.4);
+    fadeMusic(1, 0.4);
   }
 
   function stopMusic() {
@@ -646,7 +664,7 @@ const audio = (() => {
   // bus), which is the only way to tell a broken route from a track that never started.
   function testBus(bus) {
     const dest = bus === 'music' ? null : bus === 'sfx' ? sfxBus : bus === 'ui' ? uiBus : null;
-    if (bus === 'music') { ensure(); if (!ctx || !musicGain) return false; fadeMusic(0.9, 0.05); }
+    if (bus === 'music') { ensure(); if (!ctx || !musicGain) return false; fadeMusic(1, 0.05); }
     else { ensure(); if (!ctx || !dest) return false; }
     const target = bus === 'music' ? musicGain : dest;
     const t0 = ctx.currentTime + 0.04;
@@ -659,8 +677,36 @@ const audio = (() => {
     if (wanted && enabled && ctx && ctx.state === 'running' && !mTimer) startMusic(trackName || 'menu');
   }
 
+  // Every gain in the chain, plus what the scheduler has done. This is what the dev overlay prints
+  // and what the chain test asserts on: a silent TV is diagnosable instead of mysterious.
+  let notesScheduled = 0;
+  function diagnose() {
+    const d = {
+      context: ctx ? ctx.state : 'none',
+      enabled, wanted,
+      playing: !!mTimer,
+      track: trackName || '-',
+      musicGain: musicGain ? +musicGain.gain.value.toFixed(3) : null,
+      musicBus: musicBus ? +musicBus.gain.value.toFixed(3) : null,
+      filter: musicFilter ? Math.round(musicFilter.frequency.value) : null,
+      master: master ? +master.gain.value.toFixed(3) : null,
+      volume: volumes.music,
+      notes: notesScheduled,
+      intensity: +intensity.toFixed(2),
+      time: ctx ? +ctx.currentTime.toFixed(2) : 0,
+    };
+    d.lines = [
+      `audio ctx=${d.context} enabled=${d.enabled} wanted=${d.wanted} playing=${d.playing}`,
+      `track=${d.track} notes=${d.notes} intensity=${d.intensity} t=${d.time}`,
+      `gate=${d.musicGain} bus=${d.musicBus} vol=${d.volume} lp=${d.filter}`,
+      `master=${d.master}`,
+    ];
+    return d;
+  }
+
   return {
-    init, setEnabled, setVolume, getVolumes, testBus, unlock, setTrack, startMusic, stopMusic, sfx,
+    diagnose,
+    init, setEnabled, setVolume, getVolumes, testBus, unlock, setTrack, startMusic, stopMusic, sfx, setIntensity,
     get enabled() { return enabled; }, get track() { return trackName; }, get playing() { return !!mTimer; },
     // True only when the browser lets the audio context run; browsers hold it silent until a press on that page.
     get running() { return !!ctx && ctx.state === 'running'; },

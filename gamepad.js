@@ -59,3 +59,29 @@ export class PressEdge {
     return rising;
   }
 }
+
+// §94 — stale input. A pad that is held while the game changes state (level start, death, respawn,
+// pause, transition, disconnect) must not fire into the new state. The gate latches whatever is
+// already down and keeps that channel off until the pad releases it once.
+export function createPadGate() {
+  const latch = [null, null];
+  function reset(pads = []) {
+    for (let i = 0; i < 2; i++) {
+      const pad = pads[i];
+      latch[i] = pad ? gamepadIntent(pad) : null;
+    }
+  }
+  function filter(intent, index) {
+    const l = latch[index];
+    if (!l || !intent) return intent;
+    const out = { ...intent };
+    for (const key of ['left', 'right', 'start']) {
+      if (!l[key]) continue;
+      if (out[key]) out[key] = false;
+      else l[key] = false;
+    }
+    return out;
+  }
+  function clear() { latch[0] = null; latch[1] = null; }
+  return { reset, filter, clear };
+}
