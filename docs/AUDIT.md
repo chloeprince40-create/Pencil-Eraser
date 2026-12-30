@@ -61,7 +61,7 @@ are kept below for reference, newest first.
 
 - `levels.js` has 30 levels. Levels 16–30 are new. Par: 16–25 at 30, 26–29 at 40, 30 at 45.
 - Level 30, "The Final Erasure", is the puzzle boss. (Superseded in stage 8: the level was redone at 16×9 with columns, a portal, an ink bridge and a last wall. It still uses only existing mechanics.)
-- `worlds.js`: worlds 4–6 (Coloring Studio, Magical Desk, Master Sketchbook) are `available`. **They use existing mechanics only.** The brief's new elements for those worlds are not built (see "Still not started").
+- `worlds.js`: worlds 4–6 (The Red Pen, Rewrite, Final Proof) are `available`. **They use existing mechanics only.** The brief's new elements for those worlds are not built (see "Still not started").
 - Validator rule (`level-validator.js`): a door above its own start row is an error. Level 18 had its door one row up. The player was reset at once (`fellTooFar`), so the level could not be solved. The door moved to the start row, and the validator now rejects this layout.
 - Changes made after the first browser runs, each traced to a cause:
   - Levels 16, 24, 26, 30 (pit edge): the first ink stroke ended at the pit edge (x 5.0), and a small pencil drift dropped the pencil. Each plan now uses two strokes, ending at 5.5 and 7.

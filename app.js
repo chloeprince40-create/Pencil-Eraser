@@ -840,7 +840,7 @@ function rebuildBoard() {
 
   // Warm wooden desk with planks and a little grain.
   let g = c.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#E9B47E'); g.addColorStop(0.5, '#CF8D56'); g.addColorStop(1, '#A66839');
+  g.addColorStop(0, '#C8A184'); g.addColorStop(0.5, '#AE8567'); g.addColorStop(1, '#8E6A50');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   const plank = Math.max(60, H / 4);
   for (let i = 0; i * plank < H; i++) {
@@ -869,10 +869,30 @@ function rebuildBoard() {
   g = c.createLinearGradient(sx, sy, sx + sw, sy + sh);
   g.addColorStop(0, '#FFFCF2'); g.addColorStop(0.5, '#FFF6E3'); g.addColorStop(1, '#F6E6C4');
   c.fillStyle = g; c.beginPath(); c.roundRect(sx, sy, sw, sh, R); c.fill();
-  // Dot-grid paper.
-  c.fillStyle = 'rgba(122,103,131,.22)';
-  for (let x = ox + t / 2; x < ox + L.width * t; x += t / 2) for (let y = oy + t / 2; y < oy + L.height * t; y += t / 2) {
-    c.beginPath(); c.arc(x, y, Math.max(1, t * 0.016), 0, TAU); c.fill();
+  // Ruled manuscript paper: faint writing rules, a red margin, and a folded corner. The page is the
+  // world (docs/THEME.md), so it carries the same marks the level is about.
+  c.save();
+  c.beginPath(); c.roundRect(sx, sy, sw, sh, R); c.clip();
+  c.strokeStyle = 'rgba(90,120,160,.20)';
+  c.lineWidth = Math.max(1, t * 0.012);
+  for (let y = oy + t * 0.9; y < oy + L.height * t; y += t * 0.5) {
+    c.beginPath(); c.moveTo(ox, y); c.lineTo(ox + L.width * t, y); c.stroke();
+  }
+  c.strokeStyle = 'rgba(196,54,47,.30)';
+  c.lineWidth = Math.max(1.5, t * 0.02);
+  c.beginPath(); c.moveTo(ox + t * 0.42, oy); c.lineTo(ox + t * 0.42, oy + L.height * t); c.stroke();
+  c.restore();
+  // Folded corner: a page that has been handled.
+  {
+    const fx = ox + L.width * t, fy = oy, fr = t * 0.34;
+    c.save();
+    c.fillStyle = 'rgba(217,196,154,.85)';
+    c.beginPath(); c.moveTo(fx - fr, fy); c.lineTo(fx, fy + fr); c.lineTo(fx, fy); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,252,242,.9)';
+    c.beginPath(); c.moveTo(fx - fr, fy); c.lineTo(fx, fy + fr); c.lineTo(fx - fr * 0.15, fy + fr * 0.15); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(42,42,48,.28)'; c.lineWidth = Math.max(1, t * 0.012);
+    c.beginPath(); c.moveTo(fx - fr, fy); c.lineTo(fx, fy + fr); c.stroke();
+    c.restore();
   }
 
   // Desk props around the sheet: decoration only, kept outside the grid (decor.js).
@@ -904,9 +924,11 @@ function rebuildBoard() {
   c.fillStyle = lamp; c.fillRect(0, 0, W, H);
   boardDirty = false;
 }
+// Both doors are editorial marks, not house doors: the Pencil's is a drawn opening with a caret
+// ('insert here') over it, the Eraser's is a hole rubbed through the page. See docs/THEME.md.
 const DOOR = {
-  pencil: { frame: '#FFE3A3', frameDark: '#D9913A', light: '#FFD77A', main: '#FFC24B', dark: '#E8921F', flag: '#FF9E3D', flagLight: '#FFD08A' },
-  eraser: { frame: '#FFD0E0', frameDark: '#E0588A', light: '#FFC4DA', main: '#FF8FB1', dark: '#E0588A', flag: '#FF6F9C', flagLight: '#FFB0CB' },
+  pencil: { kind: 'insert', ink: '#2A2A30', inkSoft: '#5A5A66', mark: '#C4362F', paper: '#FFFCF2', shadow: 'rgba(42,42,48,.22)' },
+  eraser: { kind: 'delete', ink: '#2A2A30', inkSoft: '#7A6A72', mark: '#8E1F1B', paper: '#F6E6C4', shadow: 'rgba(42,42,48,.20)' },
 };
 
 function archPath(c, cx, top, base, w) {
@@ -984,38 +1006,160 @@ function drawTimedGate(c, px, py, t, shut) {
     c.strokeRect(px + t * 0.1, py + t * 0.14, t * 0.8, t * 0.72); c.setLineDash([]);
   }
 }
-// Wall: a kraft cardboard box with a strip of tape across it. A walkable top shows the box's lid edge.
+// The page's dark masses are ink: a hand-filled block with a rough double outline. Paper ('p') is the
+// opposite material - an ivory card with a torn edge and a red delete tick - which is why only the
+// Eraser can take it away. See docs/THEME.md for the material rules.
 function paintWall(c, G, x, y, px, py, t) {
   const H = G.length, W = G[0].length;
   const leftAir = x > 0 && !isSolid(G[y][x - 1]);
   const rightAir = x < W - 1 && !isSolid(G[y][x + 1]);
   const topAir = y > 0 && !isSolid(G[y - 1][x]);
   const botAir = y < H - 1 && !isSolid(G[y + 1][x]);
-  const r = Math.max(4, t * 0.12);
+  const r = Math.max(4, t * 0.1);
   const tl = leftAir && topAir ? r : 0, tr = rightAir && topAir ? r : 0;
   const br = rightAir && botAir ? r : 0, bl = leftAir && botAir ? r : 0;
   const shape = () => { c.beginPath(); c.roundRect(px, py, t, t, [tl, tr, br, bl]); };
+  const isPaper = G[y][x] === 'p';
+
   c.save();
-  c.shadowColor = 'rgba(46,23,9,.3)'; c.shadowBlur = t * 0.1; c.shadowOffsetX = t * 0.04; c.shadowOffsetY = t * 0.06;
-  c.fillStyle = '#B07A42'; shape(); c.fill();
+  c.shadowColor = isPaper ? 'rgba(58,42,63,.28)' : 'rgba(20,20,26,.38)';
+  c.shadowBlur = t * 0.1; c.shadowOffsetX = t * 0.03; c.shadowOffsetY = t * 0.05;
+  c.fillStyle = isPaper ? '#F3E3C2' : '#1F1F26';
+  shape(); c.fill();
   c.restore();
+
   const g = c.createLinearGradient(0, py, 0, py + t);
-  g.addColorStop(0, '#E4BA7C'); g.addColorStop(1, '#B98347');
-  c.fillStyle = g; shape(); c.fill();
-  c.save(); shape(); c.clip();
-  if (topAir) {
-    c.fillStyle = '#F3DBA9'; c.fillRect(px, py, t, t * 0.16);
-    c.fillStyle = 'rgba(122,80,36,.4)'; c.fillRect(px, py + t * 0.16, t, Math.max(1, t * 0.02));
+  if (isPaper) {
+    g.addColorStop(0, '#FFFDF4'); g.addColorStop(1, '#F2E2C4');
+  } else {
+    g.addColorStop(0, '#3E3E49'); g.addColorStop(0.55, '#2C2C35'); g.addColorStop(1, '#1E1E25');
   }
-  // Tape across the middle of each box.
-  c.fillStyle = 'rgba(255,247,222,.85)'; c.fillRect(px, py + t * 0.42, t, t * 0.16);
-  c.fillStyle = 'rgba(122,80,36,.28)';
-  c.fillRect(px, py + t * 0.42, t, Math.max(1, t * 0.02)); c.fillRect(px, py + t * 0.56, t, Math.max(1, t * 0.02));
-  c.fillStyle = 'rgba(70,40,12,.2)'; c.fillRect(px, py + t * 0.9, t, t * 0.1);
+  c.fillStyle = g; shape(); c.fill();
+
+  c.save(); shape(); c.clip();
+  if (isPaper) {
+    // Ruled lines and a torn edge, so the card looks like it was removed from a notebook.
+    c.strokeStyle = 'rgba(90,120,160,.22)'; c.lineWidth = Math.max(1, t * 0.014);
+    for (let k = 1; k <= 2; k++) {
+      const ly = py + t * (0.22 + k * 0.26);
+      c.beginPath(); c.moveTo(px + t * 0.1, ly); c.lineTo(px + t * 0.9, ly); c.stroke();
+    }
+    if (rightAir || leftAir) {
+      const ex = rightAir ? px + t : px;
+      const dir = rightAir ? -1 : 1;
+      c.fillStyle = 'rgba(217,196,154,.85)';
+      c.beginPath();
+      c.moveTo(ex, py);
+      for (let k = 0; k <= 6; k++) c.lineTo(ex + dir * t * (0.03 + (k % 2) * 0.11), py + t * (k / 6));
+      c.lineTo(ex, py + t); c.closePath(); c.fill();
+    }
+    // The red delete tick: this card is marked to come off the page.
+    c.strokeStyle = 'rgba(196,54,47,.75)'; c.lineWidth = Math.max(1.5, t * 0.03); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(px + t * 0.68, py + t * 0.1); c.lineTo(px + t * 0.86, py + t * 0.3); c.stroke();
+  } else {
+    // Ink never fills evenly: a lighter wash near the top and a few darker pools.
+    if (topAir) {
+      c.fillStyle = 'rgba(120,120,140,.20)'; c.fillRect(px, py, t, t * 0.14);
+      c.fillStyle = 'rgba(12,12,16,.45)'; c.fillRect(px, py + t * 0.14, t, Math.max(1, t * 0.02));
+    }
+    let seed = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    c.fillStyle = 'rgba(255,255,255,.05)';
+    for (let k = 0; k < 4; k++) {
+      const sx2 = px + rnd() * t, sy2 = py + rnd() * t, rr = t * (0.03 + rnd() * 0.06);
+      c.beginPath(); c.ellipse(sx2, sy2, rr, rr * 0.6, rnd() * 3, 0, TAU); c.fill();
+    }
+  }
   c.restore();
-  c.strokeStyle = 'rgba(92,54,20,.5)'; c.lineWidth = Math.max(1, t * 0.02);
-  c.beginPath(); c.roundRect(px + 0.5, py + 0.5, t - 1, t - 1, [tl, tr, br, bl]); c.stroke();
+
+  // Outline, drawn twice and a hair out of register: the hand that filled it had a nib, not a ruler.
+  if (!isPaper) {
+    c.strokeStyle = 'rgba(8,8,12,.9)'; c.lineWidth = Math.max(1.4, t * 0.024);
+    c.beginPath(); c.roundRect(px + 0.5, py + 0.5, t - 1, t - 1, [tl, tr, br, bl]); c.stroke();
+    c.strokeStyle = 'rgba(120,120,140,.22)'; c.lineWidth = Math.max(1, t * 0.01);
+    c.beginPath(); c.roundRect(px + t * 0.03, py + t * 0.02, t - t * 0.05, t - t * 0.04, [tl * 0.8, tr * 0.8, br * 0.8, bl * 0.8]); c.stroke();
+  } else {
+    c.strokeStyle = 'rgba(42,42,48,.45)'; c.lineWidth = Math.max(1, t * 0.016);
+    c.beginPath(); c.roundRect(px + 0.5, py + 0.5, t - 1, t - 1, [tl, tr, br, bl]); c.stroke();
+  }
 }
+
+function drawDoor(c, cx, top, t, cs) {
+  const base = top + t;
+  const ow = t * 0.84;
+  const x0 = cx - ow / 2;
+  const y0 = base - t * 0.96;
+  const wob = t * 0.012;
+  c.save();
+
+  // The page dips under the mark, so the door always reads as something printed on the sheet.
+  c.fillStyle = cs.shadow;
+  c.beginPath(); c.ellipse(cx, base + t * 0.02, ow * 0.52, t * 0.05, 0, 0, TAU); c.fill();
+
+  if (cs.kind === 'insert') {
+    // A doorway drawn in graphite, twice, a hair out of register: the hand that drew it was quick.
+    c.fillStyle = 'rgba(255,252,242,.94)';
+    c.beginPath(); c.roundRect(x0, y0, ow, base - y0 - t * 0.02, [t * 0.05, t * 0.05, 0, 0]); c.fill();
+    for (const [dx, dy, alpha, w] of [[0, 0, 0.9, 0.036], [wob * 1.4, -wob, 0.35, 0.018]]) {
+      c.strokeStyle = `rgba(42,42,48,${alpha})`;
+      c.lineWidth = t * w;
+      c.beginPath();
+      c.moveTo(x0 + dx, base - t * 0.02 + dy);
+      c.lineTo(x0 + dx, y0 + t * 0.1 + dy);
+      c.quadraticCurveTo(cx + dx, y0 - t * 0.06 + dy, x0 + ow + dx, y0 + t * 0.1 + dy);
+      c.lineTo(x0 + ow + dx, base - t * 0.02 + dy);
+      c.stroke();
+    }
+    // Insertion caret above the lintel, the mark that means "put something here".
+    c.strokeStyle = cs.mark;
+    c.lineWidth = t * 0.05; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(cx - t * 0.15, y0 - t * 0.12);
+    c.lineTo(cx, y0 - t * 0.28);
+    c.lineTo(cx + t * 0.15, y0 - t * 0.12);
+    c.stroke();
+    // A hand-drawn arrow inside, pointing in.
+    c.strokeStyle = 'rgba(42,42,48,.65)';
+    c.lineWidth = t * 0.03;
+    c.beginPath();
+    c.moveTo(cx, y0 + t * 0.3);
+    c.lineTo(cx, base - t * 0.22);
+    c.moveTo(cx - t * 0.08, base - t * 0.34);
+    c.lineTo(cx, base - t * 0.2);
+    c.lineTo(cx + t * 0.08, base - t * 0.34);
+    c.stroke();
+  } else {
+    // A hole rubbed through the page: torn fibres around the edge, dust falling from it.
+    const g = c.createRadialGradient(cx, y0 + t * 0.5, t * 0.05, cx, y0 + t * 0.5, ow * 0.8);
+    g.addColorStop(0, 'rgba(28,24,30,.95)');
+    g.addColorStop(0.55, 'rgba(48,40,48,.85)');
+    g.addColorStop(0.84, 'rgba(246,230,196,.75)');
+    g.addColorStop(1, 'rgba(243,211,220,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    const pts = 14;
+    for (let i = 0; i <= pts; i++) {
+      const a = (i / pts) * TAU;
+      const r = 0.58 + 0.09 * Math.sin(a * 3 + 1.2) + 0.05 * Math.cos(a * 5);
+      const px = cx + Math.cos(a) * ow * r * 0.62;
+      const py = y0 + t * 0.5 + Math.sin(a) * (base - y0) * r * 0.5;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath(); c.fill();
+    // Red deletion stroke across the top, the mark that means "remove".
+    c.strokeStyle = cs.mark;
+    c.lineWidth = t * 0.05; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x0 - t * 0.04, y0 - t * 0.1); c.lineTo(x0 + ow + t * 0.04, y0 - t * 0.14); c.stroke();
+    // Eraser crumbs at the foot of the hole.
+    c.fillStyle = 'rgba(243,211,220,.85)';
+    for (let i = 0; i < 5; i++) {
+      const px = cx + (i - 2) * ow * 0.19, py = base - t * 0.06 - (i % 2) * t * 0.05;
+      c.beginPath(); c.ellipse(px, py, t * 0.05, t * 0.03, 0.4, 0, TAU); c.fill();
+    }
+  }
+  c.restore();
+}
+
 function paintInkTile(c, px, py, t) {
   // A blank sketched square: cream card with a dashed pencil outline.
   c.save();
@@ -1027,71 +1171,30 @@ function paintInkTile(c, px, py, t) {
   c.restore();
 }
 // Scissors standing open: three pairs of blades, points up, a pivot screw in the middle and finger loops at the base.
+// A struck-out line: graphite baseline with three red deletion slashes leaning over it. The hazard
+// wears the editor's mark, not a cartoon blade (docs/THEME.md).
 function paintSpikes(c, px, py, t) {
   c.save();
-  c.lineJoin = 'round';
-  const ink = '#3A2A3F', lw = Math.max(1.2, t * 0.02);
+  c.lineCap = 'round';
+  c.strokeStyle = 'rgba(42,42,48,.72)';
+  c.lineWidth = Math.max(1.5, t * 0.05);
+  c.beginPath();
+  c.moveTo(px + t * 0.06, py + t * 0.84);
+  c.quadraticCurveTo(px + t * 0.5, py + t * 0.8, px + t * 0.94, py + t * 0.85);
+  c.stroke();
   for (let k = 0; k < 3; k++) {
-    const cx = px + (k + 0.5) * t / 3, pivot = py + t * 0.6;
-    for (const side of [-1, 1]) {
-      c.beginPath();
-      c.moveTo(cx + side * t * 0.03, pivot + t * 0.04);
-      c.lineTo(cx + side * t * 0.1, py + t * 0.06);
-      c.lineTo(cx - side * t * 0.01, pivot - t * 0.04);
-      c.closePath();
-      c.fillStyle = side < 0 ? '#E6EDF5' : '#B9C7D6';
-      c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
-    }
-    // Finger loops: a shaft from the pivot to each orange ring.
-    for (const side of [-1, 1]) {
-      c.beginPath(); c.moveTo(cx, pivot); c.lineTo(cx + side * t * 0.07, py + t * 0.8);
-      c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
-      c.beginPath(); c.ellipse(cx + side * t * 0.07, py + t * 0.86, t * 0.06, t * 0.08, side * 0.35, 0, TAU);
-      c.strokeStyle = ink; c.lineWidth = Math.max(2, t * 0.05); c.stroke();
-      c.strokeStyle = '#FF9E3D'; c.lineWidth = Math.max(1.2, t * 0.025); c.stroke();
-    }
-    c.beginPath(); c.arc(cx, pivot, t * 0.035, 0, TAU);
-    c.fillStyle = '#7D8794'; c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+    const cx = px + (k + 0.5) * (t / 3);
+    const lean = t * 0.1;
+    c.strokeStyle = k % 2 ? 'rgba(196,54,47,.95)' : 'rgba(142,31,27,.95)';
+    c.lineWidth = Math.max(2.2, t * 0.075);
+    c.beginPath();
+    c.moveTo(cx - lean, py + t * 0.92);
+    c.lineTo(cx + lean * 0.55, py + t * 0.12);
+    c.stroke();
   }
   c.restore();
-}
-// Exit: a manila folder standing up, with a tab, a label and a pennant on a pole.
-function drawDoor(c, cx, top, t, cs) {
-  const base = top + t, ow = t * 0.8, ot = top - t * 0.1;
-  const x0 = cx - ow / 2, bodyTop = ot + t * 0.14;
-  c.save();
-  c.fillStyle = 'rgba(58,42,63,.22)';
-  c.beginPath(); c.ellipse(cx + t * 0.06, base + t * 0.02, ow * 0.6, t * 0.06, 0, 0, TAU); c.fill();
-  c.restore();
-  c.save();
-  c.shadowColor = 'rgba(46,22,8,.35)'; c.shadowBlur = t * 0.1; c.shadowOffsetY = t * 0.06;
-  c.fillStyle = cs.main; c.beginPath(); c.roundRect(x0, ot, ow * 0.42, t * 0.2, [t * 0.06, t * 0.06, 0, 0]); c.fill();
-  c.beginPath(); c.roundRect(x0, bodyTop, ow, base - bodyTop, [0, t * 0.05, t * 0.05, t * 0.05]);
-  const g = c.createLinearGradient(x0, bodyTop, x0 + ow, base);
-  g.addColorStop(0, cs.frame); g.addColorStop(1, cs.frameDark);
-  c.fillStyle = g; c.fill();
-  c.restore();
-  c.strokeStyle = 'rgba(58,42,63,.35)'; c.lineWidth = Math.max(1.2, t * 0.016);
-  c.beginPath(); c.roundRect(x0, bodyTop, ow, base - bodyTop, [0, t * 0.05, t * 0.05, t * 0.05]); c.stroke();
-  // Paper label with two lines.
-  c.fillStyle = '#FFFDF5';
-  c.beginPath(); c.roundRect(x0 + ow * 0.14, bodyTop + t * 0.14, ow * 0.72, t * 0.26, t * 0.03); c.fill();
-  c.strokeStyle = 'rgba(58,42,63,.3)'; c.lineWidth = Math.max(1, t * 0.012);
-  for (let k = 0; k < 2; k++) {
-    const ly = bodyTop + t * (0.22 + k * 0.09);
-    c.beginPath(); c.moveTo(x0 + ow * 0.22, ly); c.lineTo(x0 + ow * 0.78, ly); c.stroke();
-  }
-  // Pennant on a pole, rising from the tab.
-  const pxp = x0 + ow * 0.2, pyTop = ot - t * 0.46;
-  c.beginPath(); c.moveTo(pxp, ot + t * 0.02); c.lineTo(pxp, pyTop);
-  c.lineWidth = Math.max(2, t * 0.035); c.strokeStyle = '#3A2A3F'; c.lineCap = 'round'; c.stroke();
-  c.beginPath(); c.moveTo(pxp, pyTop); c.quadraticCurveTo(pxp + t * 0.22, pyTop - t * 0.06, pxp + t * 0.32, pyTop + t * 0.06);
-  c.quadraticCurveTo(pxp + t * 0.18, pyTop + t * 0.12, pxp, pyTop + t * 0.2); c.closePath();
-  c.fillStyle = cs.flag; c.fill(); c.strokeStyle = 'rgba(58,42,63,.5)'; c.lineWidth = 1.5; c.stroke();
 }
 
-/* ---------- dynamic tiles: plates, gates, falling paper, shadows ---------- */
-// Ledge: a strip of masking tape with torn ends. You can stand on it.
 function drawLedge(c, px, py, t) {
   c.save();
   c.fillStyle = 'rgba(242,228,190,.94)';
@@ -1403,7 +1506,10 @@ function renderTvHud() {
   const st = gameState ? starsFor(L, elapsed) : 0;
   setText($('hudLevelCircle'), String(currentLevel + 1));
   { const badge = $('hudLevelCircle'), w = 'hw' + Math.floor(currentLevel / 5); if (!badge.classList.contains(w)) { badge.classList.remove('hw0', 'hw1', 'hw2'); badge.classList.add(w); } }
-  setText($('hudLevelName'), L.name.toUpperCase());
+  {
+    const wd = worldOfLevel(L.id, WORLDS);
+    setText($('hudLevelName'), ((wd ? wd.chapter + ' · ' : '') + L.name).toUpperCase());
+  }
   setText($('hudTime'), elapsed.toFixed(1) + 's');
   setStarHtml($('hudStars'), st);
   const pP = clamp01(V.meters.pencil / 5), pE = clamp01(V.meters.eraser / 4);

@@ -11,14 +11,15 @@ test("the shipped worlds are valid for the shipped levels", () => {
 
 test("the six worlds cover IDs 1 to 30, five levels each", () => {
   assert.equal(WORLDS.length, 6);
-  assert.deepEqual(WORLDS.map((w) => w.name), ["Notebook Kingdom", "Graphite Mountains", "Eraser Factory", "Coloring Studio", "Magical Desk", "Master Sketchbook"]);
+  assert.deepEqual(WORLDS.map((w) => w.name), ["The First Pass", "Marginalia", "The Struck Page", "The Red Pen", "Rewrite", "Final Proof"]);
+  assert.deepEqual(WORLDS.map((w) => w.chapter), ["I", "II", "III", "IV", "V", "VI"], "chapters are numbered in order");
   for (const w of WORLDS) assert.equal(levelIdsIn(w).length, 5, w.name);
   assert.equal(WORLDS[5].last, 30);
 });
 
 test("worldOfLevel finds the world for every shipped level", () => {
   for (const L of LEVELS) assert.ok(worldOfLevel(L.id), `level ${L.id}`);
-  assert.equal(worldOfLevel(6).name, "Graphite Mountains");
+  assert.equal(worldOfLevel(6).name, "Marginalia");
   assert.equal(worldOfLevel(31), null);
 });
 

@@ -22,7 +22,7 @@
 // 'u' one-way shelf, 'n' / 'm' portal pair, 't' timed clip.
 
 export const LEVELS = [
-  /* ---------------------------------------------------------------- World 1: Notebook Kingdom */
+  /* -------------------------------------------------------------- Draft I: The First Pass */
   // 1 Shake Hands — paper column + staple pit
   {
     id: 1, name: 'Shake Hands', par: 45, width: 16, height: 9,
@@ -118,7 +118,7 @@ export const LEVELS = [
     switches: [], ink: 5, dust: 6,
   },
 
-  /* -------------------------------------------------------------- World 2: Graphite Mountains */
+  /* ---------------------------------------------------------------- Draft II: Marginalia */
   // 6 Dried Ink — a pit for the pencil's bridge, a dried-ink wall only the eraser can peel
   {
     id: 6, name: 'Dried Ink', par: 70, width: 16, height: 9,
@@ -214,7 +214,7 @@ export const LEVELS = [
     switches: [{ id: 1, plate: [4, 8], owner: 'eraser', gates: [[9, 7]] }], ink: 6, dust: 5,
   },
 
-  /* --------------------------------------------------------------- World 3: Eraser Factory */
+  /* --------------------------------------------------------------- Draft III: The Struck Page */
   // 11 Three Keys — paper, pit, pad and clip
   {
     id: 11, name: 'Three Keys', par: 90, width: 16, height: 9,

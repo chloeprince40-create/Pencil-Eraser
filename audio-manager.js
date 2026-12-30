@@ -46,7 +46,7 @@ const TRACKS = {
     arp: [0, 72, 0, 76, 0, 79, 0, 76, 0, 69, 0, 72, 0, 76, 0, 72,
           0, 74, 0, 77, 0, 81, 0, 77, 0, 71, 0, 74, 0, 79, 0, 74],
   },
-  // Notebook Kingdom: cheerful adventure in G major, marimba + bright brass, snappy kit.
+  // I The First Pass: clean ruled paper, G major, marimba and bright brass, paper-tick kit.
   world1: {
     bpm: 126, lp: 3600, voice: 'marimba', perc: 'pop', groove: 'pop', swing: 0.04, lead: 'brass', comp: 'marimba',
     pads: [[55, 59, 62, 67], [60, 64, 67, 71], [57, 60, 64, 69], [62, 66, 69, 74]],
@@ -59,7 +59,7 @@ const TRACKS = {
     arp: [67, 0, 71, 0, 74, 0, 79, 0, 69, 0, 72, 0, 76, 0, 81, 0,
           69, 0, 72, 0, 76, 0, 79, 0, 71, 0, 74, 0, 78, 0, 81, 0],
   },
-  // Graphite Mountains: exploratory D dorian, celesta lead over plucked strings and toms.
+  // II Marginalia: D dorian, celesta over plucked strings, brushed page turns.
   world2: {
     bpm: 104, lp: 2800, voice: 'pluck', perc: 'tom', groove: 'explore', swing: 0.08, lead: 'bell', comp: 'pluck',
     pads: [[50, 53, 57, 60], [57, 60, 64, 67], [53, 57, 60, 64], [55, 58, 62, 65]],
@@ -70,7 +70,7 @@ const TRACKS = {
     bass: [38, 0, 0, 45, 38, 0, 41, 0,   45, 0, 0, 52, 45, 0, 48, 0,
            41, 0, 0, 48, 41, 0, 45, 0,   43, 0, 0, 50, 38, 0, 45, 0],
   },
-  // Eraser Factory: funky clockwork in A minor, muted brass stabs and a nimble bass line.
+  // III The Struck Page: A minor, dry struck paper, muted brass stabs, clockwork bass.
   world3: {
     bpm: 132, lp: 3800, voice: 'brass', perc: 'hat', groove: 'funk', swing: 0.10, lead: 'brass', comp: 'epiano',
     pads: [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65], [52, 55, 59, 62]],
@@ -83,7 +83,7 @@ const TRACKS = {
     arp: [0, 69, 72, 0, 76, 0, 72, 69, 0, 65, 69, 0, 72, 0, 69, 65,
           0, 67, 71, 0, 74, 0, 71, 67, 0, 64, 67, 0, 71, 0, 67, 64],
   },
-  // Coloring Studio: sunlit F major bossa-jazz with bell leads and shaker.
+  // IV The Red Pen: F major played too politely, bells over typewriter keys.
   world4: {
     bpm: 118, lp: 3700, voice: 'bell', perc: 'shaker', groove: 'bossa', swing: 0.12, lead: 'bell', comp: 'epiano',
     pads: [[53, 57, 60, 64], [57, 60, 64, 67], [50, 53, 57, 60], [55, 58, 62, 65]],
@@ -96,7 +96,7 @@ const TRACKS = {
     arp: [0, 65, 69, 72, 0, 76, 72, 69, 0, 69, 72, 76, 0, 79, 76, 72,
           0, 62, 65, 69, 0, 72, 69, 65, 0, 67, 70, 74, 0, 77, 74, 70],
   },
-  // Magical Desk: dreamy E dorian, celesta and warm strings with a gentle pulse.
+  // V Rewrite: E dorian, warm strings and celesta over pasted slips and tape hiss.
   world5: {
     bpm: 98, lp: 2600, voice: 'warm', perc: 'brush', groove: 'soft', swing: 0.06, lead: 'bell', comp: 'warm',
     pads: [[52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 62], [52, 55, 59, 64]],
@@ -107,7 +107,7 @@ const TRACKS = {
     bass: [40, 0, 0, 0, 40, 0, 47, 0,   45, 0, 0, 0, 45, 0, 52, 0,
            38, 0, 0, 0, 38, 0, 45, 0,   40, 0, 47, 0, 40, 0, 0, 0],
   },
-  // Master Sketchbook: heroic B-flat major finale with brass fanfares and a driving kit.
+  // VI Final Proof: B-flat major, almost everything taken away, one line left.
   world6: {
     bpm: 138, lp: 3900, voice: 'brass', perc: 'pop', groove: 'hero', swing: 0.02, lead: 'brass', comp: 'epiano',
     pads: [[58, 62, 65, 70], [55, 58, 62, 67], [53, 57, 60, 65], [60, 64, 67, 72]],
