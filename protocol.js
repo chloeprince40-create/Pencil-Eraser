@@ -80,6 +80,7 @@ const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", 
 // paper sleeves and stamped marks. No crowns, stars or human accessories.
 export const LOOK_PARTS = Object.freeze({
   pencil: Object.freeze({
+    model: Object.freeze(["hb", "mech", "carpenter", "charcoal", "colour", "checking", "gold"]),
     finish: Object.freeze(["honey", "vermilion", "pine", "midnight", "ebony", "cedar", "cobalt", "burgundy"]),
     length: Object.freeze(["full", "short", "stub"]),
     bite: Object.freeze(["none", "nibbled", "chewed"]),
@@ -92,6 +93,7 @@ export const LOOK_PARTS = Object.freeze({
     ink: Object.freeze(["graphite", "blue", "red", "green", "violet", "sepia"]),
   }),
   eraser: Object.freeze({
+    model: Object.freeze(["pinkSchool", "kneaded", "vinyl", "chalk", "inkEraser", "artBlack"]),
     sleeve: Object.freeze(["pearl", "vinyl", "monolith", "sage", "cream", "charcoal", "kraft"]),
     shape: Object.freeze(["block", "wedge", "round", "heart", "bear", "cat", "bunny", "fox"]),
     worn: Object.freeze(["crisp", "chipped", "crumbly"]),
@@ -100,12 +102,46 @@ export const LOOK_PARTS = Object.freeze({
     pattern: Object.freeze(["none", "stripes", "dots", "checks", "zigzag", "marble"]),
   }),
 });
+// A model is a real pencil or eraser, described by the layers it implies. Picking a model fills the
+// other layers with a combination that belongs together, which is what stops customisation from
+// producing a pencil wearing a hat. The layers stay editable afterwards for the details that model
+// actually has (lead grade, wear, wrap).
+export const MODELS = Object.freeze({
+  pencil: Object.freeze({
+    hb: Object.freeze({ finish: "honey", length: "full", bite: "none", tip: "sharp", barrel: "hex", pattern: "none", grade: "HB", cap: "none", wrap: "band", ink: "graphite" }),
+    mech: Object.freeze({ finish: "midnight", length: "short", bite: "none", tip: "sharp", barrel: "round", pattern: "none", grade: "HB", cap: "brass", wrap: "none", ink: "graphite" }),
+    carpenter: Object.freeze({ finish: "cedar", length: "stub", bite: "none", tip: "worn", barrel: "fluted", pattern: "none", grade: "2B", cap: "none", wrap: "none", ink: "graphite" }),
+    charcoal: Object.freeze({ finish: "ebony", length: "short", bite: "nibbled", tip: "worn", barrel: "round", pattern: "none", grade: "6B", cap: "none", wrap: "none", ink: "graphite" }),
+    colour: Object.freeze({ finish: "vermilion", length: "full", bite: "none", tip: "sharp", barrel: "hex", pattern: "stripes", grade: "2B", cap: "whiteCap", wrap: "label", ink: "red" }),
+    checking: Object.freeze({ finish: "cobalt", length: "full", bite: "none", tip: "sharp", barrel: "tri", pattern: "none", grade: "4H", cap: "none", wrap: "band", ink: "blue" }),
+    gold: Object.freeze({ finish: "burgundy", length: "full", bite: "none", tip: "sharp", barrel: "hex", pattern: "marble", grade: "HB", cap: "brass", wrap: "band", ink: "graphite" }),
+  }),
+  eraser: Object.freeze({
+    pinkSchool: Object.freeze({ sleeve: "pearl", shape: "block", worn: "crisp", collar: "none", stamp: "none", pattern: "none" }),
+    kneaded: Object.freeze({ sleeve: "cream", shape: "round", worn: "crumbly", collar: "none", stamp: "none", pattern: "none" }),
+    vinyl: Object.freeze({ sleeve: "vinyl", shape: "wedge", worn: "crisp", collar: "paper", stamp: "none", pattern: "none" }),
+    chalk: Object.freeze({ sleeve: "kraft", shape: "block", worn: "chipped", collar: "washi", stamp: "none", pattern: "none" }),
+    inkEraser: Object.freeze({ sleeve: "charcoal", shape: "block", worn: "crisp", collar: "silver", stamp: "ring", pattern: "none" }),
+    artBlack: Object.freeze({ sleeve: "monolith", shape: "block", worn: "chipped", collar: "none", stamp: "monogram", pattern: "none" }),
+  }),
+});
+
+// The layers a model owns: changing the model rewrites all of them, changing anything else does not.
+export function modelPreset(role, model) {
+  const set = MODELS[role];
+  if (!set) return null;
+  const preset = set[model];
+  return preset ? { ...preset } : null;
+}
+
 export const DEFAULT_LOOK = Object.freeze({
   pencil: Object.freeze({
+    model: "hb",
     finish: "honey", length: "full", bite: "none", tip: "sharp", barrel: "hex",
     pattern: "none", grade: "HB", cap: "none", wrap: "none", ink: "graphite",
   }),
   eraser: Object.freeze({
+    model: "pinkSchool",
     sleeve: "pearl", shape: "block", worn: "crisp", collar: "none", stamp: "none", pattern: "none",
   }),
 });

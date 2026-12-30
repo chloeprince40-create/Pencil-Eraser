@@ -11,6 +11,11 @@ const levelArg = Number(process.argv[2] || 1);
 const out = process.argv[3] || 'preview-board.png';
 
 const { win, document } = installDom({ mode: 'tv', width: 1280, height: 720 });
+// Levels unlock in order, so give the shim a save where every level is already cleared: any level
+// can then be rendered without playing the ones before it.
+const save = { version: 2, levels: {} };
+for (let id = 1; id <= 30; id++) save.levels[id] = { cleared: true, stars: 3, bestTime: 10 };
+win.localStorage.setItem('pe_save_v2', JSON.stringify(save));
 const errors = [];
 await import('../app.js');
 

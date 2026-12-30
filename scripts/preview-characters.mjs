@@ -1,11 +1,13 @@
 // scripts/preview-characters.mjs — renders a PNG contact sheet of the cast so the art can be
 // checked without opening a browser. Each cell is rendered into its own canvas and composited,
 // so a stray canvas state can never bleed between cells.
+// Rows 1–2 are the model presets from protocol.js (the only customization the player sees);
+// row 3 is those same models in motion; row 4 is the phone portraits.
 // Run: node scripts/preview-characters.mjs [out.png]
 import { createCanvas } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
-import { drawCharacter, drawPortrait, PENCIL_FINISH, ERASER_SLEEVE } from '../characters.js';
-import { cleanLook } from '../protocol.js';
+import { drawCharacter, drawPortrait } from '../characters.js';
+import { MODELS, modelPreset, cleanLook } from '../protocol.js';
 
 const out = process.argv[2] || 'preview-cast.png';
 
@@ -16,6 +18,13 @@ const motions = [
   { expression: 'cheer', walk: 0.4, blink: false, look: 0, tool: 0, lean: 0, cheer: 1 },
   { expression: 'idle', walk: 0, blink: true, look: -0.6, tool: 0, lean: 0, cheer: 0 },
 ];
+
+const pencilModels = Object.keys(MODELS.pencil);
+const eraserModels = Object.keys(MODELS.eraser);
+
+function lookFor(kind, model) {
+  return cleanLook(kind, { ...modelPreset(kind, model), model });
+}
 
 function cellCanvas(kind, look, w, h, motion, scale, label) {
   const cv = createCanvas(w, h);
@@ -49,51 +58,41 @@ const sc = sheet.getContext('2d');
 sc.fillStyle = '#E8D5AF';
 sc.fillRect(0, 0, W, H);
 
-const finishes = Object.keys(PENCIL_FINISH);
-const sleeves = Object.keys(ERASER_SLEEVE);
 const jobs = [];
 
-// Row 1: the pencil across finishes and expressions — the core silhouette test.
-for (let i = 0; i < 8; i++) {
-  const look = cleanLook('pencil', { finish: finishes[i], barrel: 'hex' });
-  jobs.push({ row: 0, col: i, cv: cellCanvas('pencil', look, cellW, cellH, motions[i % 5], 1.0, finishes[i]) });
-}
-// Row 2: lengths, tips, barrels, patterns, caps.
-const variants = [
-  { length: 'short', tip: 'worn' },
-  { length: 'stub', tip: 'broken', bite: 'nibbled' },
-  { barrel: 'tri', pattern: 'stripes' },
-  { barrel: 'fluted', pattern: 'marble' },
-  { barrel: 'round', pattern: 'checks' },
-  { barrel: 'hex', pattern: 'blueprint', grade: '6B' },
-  { cap: 'pinkCap', wrap: 'tape' },
-  { cap: 'gunmetal', wrap: 'label', finish: 'ebony' },
-];
-for (let i = 0; i < 8; i++) {
-  const look = cleanLook('pencil', { finish: finishes[(i + 2) % finishes.length], ...variants[i] });
-  jobs.push({ row: 1, col: i, cv: cellCanvas('pencil', look, cellW, cellH, motions[i % 5], 0.98, Object.values(variants[i]).join(' ')) });
-}
-// Row 3: eraser shapes, animals and wear.
-const shapes = ['block', 'round', 'wedge', 'heart', 'bear', 'cat', 'bunny', 'fox'];
-for (let i = 0; i < 8; i++) {
-  const look = cleanLook('eraser', {
-    sleeve: sleeves[i % sleeves.length],
-    shape: shapes[i],
-    worn: ['crisp', 'chipped', 'crumbly'][i % 3],
-    collar: ['none', 'paper', 'silver', 'copper', 'washi'][i % 5],
-    stamp: ['ring', 'tag', 'postmark', 'monogram', 'none'][i % 5],
-  });
-  jobs.push({ row: 2, col: i, cv: cellCanvas('eraser', look, cellW, cellH, motions[i % 5], 1.0, shapes[i]) });
-}
-// Row 4: portraits as the phone shows them, plus a dark-background check.
+// Row 1: every pencil model, resting.
+pencilModels.forEach((m, i) => {
+  jobs.push({ row: 0, col: i, cv: cellCanvas('pencil', lookFor('pencil', m), cellW, cellH, motions[0], 1.0, 'pencil: ' + m) });
+});
+// Row 2: every eraser model, resting.
+eraserModels.forEach((m, i) => {
+  jobs.push({ row: 1, col: i, cv: cellCanvas('eraser', lookFor('eraser', m), cellW, cellH, motions[0], 1.0, 'eraser: ' + m) });
+});
+// Row 3: the models in motion — the silhouette still has to read while animating.
+const action = ['hb', 'mech', 'carpenter', 'charcoal', 'colour', 'checking', 'gold', 'hb'];
+action.forEach((m, i) => {
+  jobs.push({ row: 2, col: i, cv: cellCanvas('pencil', lookFor('pencil', m), cellW, cellH, motions[(i % 4) + 1], 1.0, 'move: ' + m) });
+});
+// Row 4: phone portraits, light and dark, as the free-floating phone shows them.
 for (let i = 0; i < 8; i++) {
   const cv = createCanvas(cellW, cellH);
   const c = cv.getContext('2d');
   const dark = i >= 6;
   c.fillStyle = dark ? '#1D1619' : '#FFF8E6';
   c.fillRect(0, 0, cellW, cellH);
-  if (i < 4) drawPortrait(c, 'pencil', cleanLook('pencil', { finish: finishes[i], cap: i === 0 ? 'cork' : 'brass' }), cellW, cellH, motions[0], {});
-  else drawPortrait(c, 'eraser', cleanLook('eraser', { shape: shapes[i] }), cellW, cellH, motions[0], {});
+  if (i < 4) {
+    const m = pencilModels[i];
+    drawPortrait(c, 'pencil', lookFor('pencil', m), cellW, cellH, motions[0], {});
+    c.fillStyle = dark ? '#F5E7C9' : '#6A555A';
+    c.font = '12px "Courier Prime", monospace';
+    c.fillText('portrait: ' + m, 6, 15);
+  } else {
+    const m = eraserModels[i - 4] || eraserModels[0];
+    drawPortrait(c, 'eraser', lookFor('eraser', m), cellW, cellH, motions[0], {});
+    c.fillStyle = dark ? '#F5E7C9' : '#6A555A';
+    c.font = '12px "Courier Prime", monospace';
+    c.fillText('portrait: ' + m, 6, 15);
+  }
   jobs.push({ row: 3, col: i, cv });
 }
 
