@@ -247,6 +247,25 @@
   .btn{position:relative}
   .uiPress{animation:uiPress .18s cubic-bezier(.2,1.4,.4,1)}
   @keyframes uiPress{0%{transform:translate(0,0)}45%{transform:translate(3px,3px)}100%{transform:translate(0,0)}}
+  /* §88: the manuscript shuts. The cover is the last thing the player sees. */
+  .coverPanel{max-width:min(760px,92vw);background:
+    repeating-linear-gradient(94deg,rgba(255,255,255,.03) 0 2px,rgba(0,0,0,.05) 2px 4px),
+    linear-gradient(160deg,#2C3A44,#1B262E 55%,#24313A);color:var(--paper-hi);border-color:#0F171C;box-shadow:10px 12px 0 rgba(0,0,0,.35),inset 0 0 0 3px rgba(227,168,59,.5),inset 0 0 60px rgba(0,0,0,.5);overflow:hidden;text-align:center}
+  .coverPanel::before,.coverPanel::after{display:none}
+  .coverInner{position:relative;padding:30px 26px 24px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .coverFold{position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,.12),transparent 30%,rgba(0,0,0,.35) 82%);animation:coverOpen .9s cubic-bezier(.3,.9,.3,1) both}
+  @keyframes coverOpen{from{opacity:0;transform:translateX(-14%) skewX(-6deg)}to{opacity:1;transform:none}}
+  .coverKicker{font-family:var(--mono);font-size:11px;letter-spacing:.4em;text-transform:uppercase;color:rgba(245,231,201,.7);animation:paperIn .5s .1s both}
+  .coverTitle{margin:2px 0 0;font-family:var(--display);font-size:clamp(32px,5.6vw,60px);letter-spacing:.06em;color:#F6E7C9;text-shadow:0 2px 0 #0C1116,0 0 18px rgba(227,168,59,.25);animation:stampIn .6s .16s cubic-bezier(.2,1.5,.35,1) both}
+  .coverTitle .amp{color:var(--pencil)}
+  @keyframes stampIn{0%{opacity:0;transform:scale(1.5) rotate(-2deg);filter:blur(2px)}70%{opacity:1;transform:scale(.98) rotate(.4deg);filter:none}100%{transform:none}}
+  .coverRule{width:56%;height:2px;background:linear-gradient(90deg,transparent,rgba(227,168,59,.85),transparent);animation:ruleDraw .7s .3s both}
+  @keyframes ruleDraw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .coverSub{font-family:var(--mono);font-size:13px;letter-spacing:.08em;color:rgba(245,231,201,.82);margin:0;animation:paperIn .5s .38s both}
+  .coverCast{display:flex;gap:18px;align-items:flex-end;justify-content:center;margin:4px 0}
+  .coverCast canvas{width:96px;height:auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}
+  .coverPanel .btn{animation:paperIn .45s .5s both;margin-top:2px}
+  .coverPanel .pillRow{margin-top:6px}
   /* §56: settings toggles read as a switch on paper. */
   .musicHint{animation:slipIn .3s ease-out both}
 

@@ -61,6 +61,7 @@ const I18N = {
     lookPageTitle: 'Customize', readyBtn: 'Ready', readyTag: 'Ready', choosing: 'Choosing…', waitingPlayer: 'Waiting…',
     readyHint: 'Pick your look, then press Ready on your phone.', lookHintWait: 'Ready! Waiting for the other player…',
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
+    again: 'Play again', theEnd: 'Close the book',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.', musicHint: 'Tap the TV once to start the soundtrack.', dropTitle: 'A player dropped out', dropBody: 'The game is paused. On the missing phone, open Ink & Rubber, type this code and tap Join. The character returns to its own place.', dropWaiting: 'Waiting for', dropBack: 'Back in the game:',
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
     soundTest: 'Test', soundLive: 'Audio running', soundLocked: 'Audio locked - press the TV once anywhere',
@@ -87,6 +88,7 @@ const I18N = {
     level: 'Niveau', time: 'Temps', best: 'Meilleur', stars: 'Tampons d’encre',
     draw: 'Dessiner', erase: 'Gommer', pause: 'Pause', resume: 'Reprendre',
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
+    again: 'Rejouer', theEnd: 'Fermer le livre',
     paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.', musicHint: 'Touche la TV une fois pour lancer la musique.', dropTitle: 'Un joueur s’est déconnecté', dropBody: 'Le jeu est en pause. Sur le téléphone manquant, ouvre Ink & Rubber, entre ce code et touche Rejoindre. Le personnage revient à sa place.', dropWaiting: 'En attente de', dropBack: 'De retour :',
     soundTitle: 'Son', soundMusic: 'Musique', soundSfx: 'Effets', soundUi: 'Interface', back: 'Retour',
     soundTest: 'Essai', soundLive: 'Audio actif', soundLocked: 'Audio bloque - touchez la TV une fois',
@@ -320,6 +322,83 @@ function showCountdown(n) {
       <div id="countdownNum">${n}</div>
     </div>`, 'countdown');
 }
+
+// §86: the last level is not a boss. The manuscript has nothing left to hold it together, so the page
+// tears into strips and the writing falls off it.
+function drawPageCollapse(c, o, u) {
+  if (u <= 0) return;
+  const { ox, oy, t, W, H } = o;
+  const strips = 9;
+  c.save();
+  c.beginPath(); c.rect(ox, oy, W * t, H * t); c.clip();
+  for (let i = 0; i < strips; i++) {
+    const d = clamp((u - i * 0.055) / 0.8, 0, 1);
+    if (d <= 0) continue;
+    const x = ox + (i * W * t) / strips;
+    const w = (W * t) / strips;
+    const fall = d * d * H * t * 0.9;
+    const tilt = Math.sin(i * 2.1) * 0.18 * d;
+    c.save();
+    c.translate(x + w / 2, oy + H * t * 0.5 + fall);
+    c.rotate(tilt);
+    c.globalAlpha = 1 - d * 0.85;
+    c.fillStyle = '#FBF3DF';
+    c.fillRect(-w / 2, -(H * t) / 2, w - 1.5, H * t);
+    // The writing on the strip falls with it, so it never looks like a blank card.
+    c.strokeStyle = 'rgba(42,42,48,.35)';
+    c.lineWidth = 1.2;
+    for (let r = 0; r < 6; r++) {
+      const y = -(H * t) / 2 + (H * t) * (0.14 + r * 0.13);
+      c.beginPath(); c.moveTo(-w * 0.36, y); c.lineTo(w * 0.36, y + 2); c.stroke();
+    }
+    // A torn edge: two fibres per side.
+    c.strokeStyle = 'rgba(200,154,107,.8)';
+    c.beginPath();
+    c.moveTo(-w / 2, -(H * t) / 2); c.lineTo(-w / 2 + 3, -(H * t) / 2 + 8);
+    c.moveTo(w / 2 - 2, -(H * t) / 2); c.lineTo(w / 2 - 5, -(H * t) / 2 + 6);
+    c.stroke();
+    c.restore();
+  }
+  // The board underneath is the desk, once the page has gone.
+  c.globalAlpha = clamp(u * 1.4, 0, 0.85);
+  c.fillStyle = '#3B2A20';
+  c.fillRect(ox, oy, W * t, H * t);
+  c.restore();
+}
+
+// §88: the closing cover. The last page is turned and the manuscript is shut: a cover that reads
+// PENCIL & ERASER, with the two of them standing on it.
+function showCover() {
+  levelSelect = false;
+  clearScreen = true;
+  currentLevel = LEVELS.length - 1;
+  audio.setTrack('menu');
+  ensureMusic();
+  audio.sfx('victory');
+  setOverlay(`
+    <div class="panel coverPanel">
+      <div class="coverFold"></div>
+      <div class="coverInner">
+        <div class="coverKicker">A LIVING MANUSCRIPT</div>
+        <h1 class="coverTitle">PENCIL <span class="amp">&amp;</span> ERASER</h1>
+        <div class="coverRule"></div>
+        <p class="coverSub">Every page corrected. Every mark accounted for.</p>
+        <div class="coverCast">
+          <canvas class="castCv" data-kind="pencil" width="150" height="200"></canvas>
+          <canvas class="castCv" data-kind="eraser" width="150" height="200"></canvas>
+        </div>
+        <div class="pillRow">
+          <button class="btn mint" id="coverAgainBtn" type="button">${T('again') || 'Play again'} ${ICON.play}</button>
+          <button class="btn ghost" id="coverSelectBtn" type="button">${T('select')}</button>
+        </div>
+      </div>
+    </div>`, 'cover');
+  document.querySelectorAll('.coverPanel .castCv').forEach((cv) => drawCharacterPreview(cv, cv.dataset.kind, SKIN[cv.dataset.kind]));
+  const ab = $('coverAgainBtn'); if (ab) ab.onclick = () => startLevel(0);
+  const sb = $('coverSelectBtn'); if (sb) sb.onclick = () => showLevelSelect();
+  broadcast({ type: 'vibrate' });
+}
+
 function showClear() {
   hideTips();
   const L = LEVELS[currentLevel];
@@ -338,7 +417,8 @@ function showClear() {
         <div class="resultBox"><span>${T('best')}</span><b>${rec.after.bestTime.toFixed(1)}s</b></div>
       </div>
       <div class="pillRow">
-        ${hasNext ? `<button class="btn mint" id="tvNextBtn" type="button">${T('next')} ${ICON.play}</button>` : ''}
+        ${hasNext ? `<button class="btn mint" id="tvNextBtn" type="button">${T('next')} ${ICON.play}</button>`
+          : `<button class="btn mint" id="tvNextBtn" type="button">${T('theEnd') || 'Close the book'} ${ICON.play}</button>`}
         <button class="btn yellow" id="tvRetryBtn2" type="button">${ICON.retry} ${T('retry')}</button>
         <button class="btn ghost" id="tvSelectBtn" type="button">${T('select')}</button>
       </div>
@@ -757,7 +837,7 @@ function startLevel(i) {
 }
 function nextLevel() {
   if (currentLevel < LEVELS.length - 1) startLevel(currentLevel + 1);
-  else showLevelSelect();
+  else showCover(); // the last clear turns the final page and shuts the book (§88)
 }
 function broadcastHud() {
   try {
@@ -2099,6 +2179,10 @@ function drawTv(now) {
   if (anim.world.chapterIntro > 0) {
     const wd = worldOfLevel(LV.id, WORLDS);
     drawChapterIntro(ctx, canvas.width / dpr, canvas.height / dpr, anim.world.chapterIntro, chapterOf(LV.id), wd ? wd.name : LV.name);
+  }
+  if (cine.win > 0 && currentLevel === LEVELS.length - 1) {
+    // §86/§87: no monster, no boss bar — the manuscript simply gives way, and the stamp lands on it.
+    drawPageCollapse(ctx, { ox, oy, t, W, H }, clamp((cine.win - 0.25) / 0.75, 0, 1));
   }
   if (cine.win > 0) drawWinStamp(ctx, canvas.width / dpr, canvas.height / dpr, cine.win, t);
   drawAudioDiag(ctx, canvas.width / dpr, canvas.height / dpr);

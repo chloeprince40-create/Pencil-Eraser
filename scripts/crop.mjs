@@ -1,0 +1,11 @@
+import { loadImage, createCanvas } from '@napi-rs/canvas';
+import { writeFileSync } from 'node:fs';
+const [src, out, x, y, w, h, scale] = process.argv.slice(2);
+const img = await loadImage(src);
+const s = Number(scale || 3);
+const cv = createCanvas(w * s, h * s);
+const c = cv.getContext('2d');
+c.imageSmoothingEnabled = false;
+c.drawImage(img, Number(x), Number(y), w, h, 0, 0, w * s, h * s);
+writeFileSync(out, cv.toBuffer('image/png'));
+console.log('ok', out);
