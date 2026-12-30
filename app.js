@@ -6,7 +6,7 @@
 import { initState, step, starsFor, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
-import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, PAD_SPAN, reconnectDelayMs, LOOKS, ACCESSORIES, isLookFor } from './protocol.js';
+import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, PAD_SPAN, reconnectDelayMs, LOOK_PARTS, cleanLook } from './protocol.js';
 import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
@@ -1150,27 +1150,40 @@ function blush(c, x, y, r) {
   c.beginPath(); c.ellipse(x, y, r * 1.35, r * 0.78, 0, 0, TAU);
   c.fillStyle = 'rgba(255,120,150,.42)'; c.fill();
 }
-// Colour palettes for each look. Keys match the LOOKS list in protocol.js.
+// Colour palettes. Keys match the options in LOOK_PARTS (protocol.js): pencils by finish, erasers by sleeve.
 const PALETTE = {
   pencil: {
     yellow: { body: ['#FFE08A', '#FFC24B', '#F5A23A', '#E08520'] },
-    graphite: { body: ['#A29DB0', '#6B6578', '#4A4555', '#312C3B'] },
-    red: { body: ['#FFD0C4', '#FF8F7A', '#EC6A56', '#C44A3A'] },
+    cherry: { body: ['#FFB4A8', '#F25A4C', '#D63A30', '#A52A24'] },
+    forest: { body: ['#BDEFC9', '#4FBF73', '#2E9455', '#1D6B3C'] },
+    navy: { body: ['#B9D2F7', '#5F8FE0', '#3566B8', '#22447E'] },
+    lacquer: { body: ['#8C8796', '#4A4555', '#2B2735', '#17141E'] },
+    cedar: { body: ['#FBEBCB', '#EBC48A', '#CFA062', '#A7773F'] },
   },
   eraser: {
-    pink: { body: ['#FBE6EE', '#F3B2C6', '#E58AA8', '#D06A8E'], band: ['#BDEBFF', '#8ED2FF', '#3C92D9'], cap: ['#F2BCCD', '#E58AA8', '#C9557E'] },
-    white: { body: ['#FFFFFF', '#F6F6FA', '#E2E4EE', '#C7CAD9'], band: ['#FFD0E0', '#FF9CC0', '#E8609A'], cap: ['#FFFFFF', '#EDEFF6', '#C7CAD9'] },
-    blue: { body: ['#E4F5FF', '#A9DCFF', '#5AAEF0', '#3576C8'], band: ['#FFD9E8', '#FFA7C9', '#EE6F9E'], cap: ['#E4F5FF', '#A9DCFF', '#3576C8'] },
-    mint: { body: ['#EFFFFA', '#B6F0DD', '#7EDBC0', '#4FB89A'], band: ['#D6FFF3', '#9BE9D0', '#3FA58A'], cap: ['#D7F9EE', '#7EDBC0', '#3FA58A'] },
+    pearl: { body: ['#FBE6EE', '#F3B2C6', '#E58AA8', '#D06A8E'], band: ['#BDEBFF', '#8ED2FF', '#3C92D9'], cap: ['#F2BCCD', '#E58AA8', '#C9557E'] },
+    vinyl: { body: ['#FFFFFF', '#F6F6FA', '#E2E4EE', '#C7CAD9'], band: ['#FFD0E0', '#FF9CC0', '#E8609A'], cap: ['#FFFFFF', '#EDEFF6', '#C7CAD9'] },
+    monolith: { body: ['#E4F5FF', '#A9DCFF', '#5AAEF0', '#3576C8'], band: ['#FFD9E8', '#FFA7C9', '#EE6F9E'], cap: ['#E4F5FF', '#A9DCFF', '#3576C8'] },
+    sage: { body: ['#F4FBEF', '#D2EBC4', '#A6D394', '#7FB46F'], band: ['#FFF4D6', '#FFE08A', '#F2B94A'], cap: ['#E3F4D8', '#A6D394', '#7FB46F'] },
+    cream: { body: ['#FFFDF6', '#F7EBD0', '#E6CE9C', '#C8A767'], band: ['#D8F0FF', '#8ED2FF', '#3C92D9'], cap: ['#FFF7E3', '#E6CE9C', '#C8A767'] },
   },
 };
-// The look each character currently wears on the TV. Phones set it with a `skin` message.
-const SKIN = { pencil: { body: 'yellow', accessory: 'none' }, eraser: { body: 'pink', accessory: 'none' } };
+// The look each character wears on the TV: one option per layer (see cleanLook in protocol.js).
+const SKIN = { pencil: cleanLook('pencil', null), eraser: cleanLook('eraser', null) };
+function paletteKey(kind, look) { return kind === 'pencil' ? look.finish : look.sleeve; }
+// Pencil end caps (the eraser end at the bottom of the barrel): colours of the cap wedge.
+const CAP_COLOURS = {
+  none: ['#FFF0C8', '#FFD27A', '#E8A24A'], brass: ['#FFF0C8', '#FFD27A', '#E8A24A'],
+  pinkCap: ['#FFF4F8', '#F3B2C6', '#E58AA8'], whiteCap: ['#FFFFFF', '#EDEFF6', '#C7CAD9'],
+};
+// Lead darkness and the grade printed on the barrel.
+const LEAD = { HB: ['#5C5566', '#241F2A'], '2B': ['#4A4455', '#15121C'], '4H': ['#A29DB0', '#6B6578'], '6B': ['#2E2A36', '#070609'] };
 function applySkin(slot, msg) {
   const kind = slot === 0 ? 'pencil' : slot === 1 ? 'eraser' : null;
-  if (!kind || !isLookFor(kind, msg.body) || !ACCESSORIES.includes(msg.accessory)) return;
-  if (SKIN[kind].body === msg.body && SKIN[kind].accessory === msg.accessory) return;
-  SKIN[kind] = { body: msg.body, accessory: msg.accessory };
+  if (!kind || !msg || msg.role !== kind) return;
+  const look = cleanLook(kind, msg.look);
+  if (!look || JSON.stringify(look) === JSON.stringify(SKIN[kind])) return;
+  SKIN[kind] = look;
   drawAllAvatars(); // the HUD portraits show the new look
   if (overlayKind === 'room') drawRoomCast();
   broadcastLooks();
@@ -1180,19 +1193,23 @@ function broadcastLooks() { broadcast({ type: 'looks', pencil: { ...SKIN.pencil 
 
 function pencilBody(c, blink, look, skin) {
   const top = -188;
-  let g = c.createLinearGradient(0, top, 0, top + 17); g.addColorStop(0, '#5C5566'); g.addColorStop(1, '#241F2A');
+  let g = c.createLinearGradient(0, top, 0, top + 17); const lead = LEAD[skin.grade] || LEAD.HB;
+  g.addColorStop(0, lead[0]); g.addColorStop(1, lead[1]);
   c.beginPath(); c.moveTo(0, top - 1); c.lineTo(8.5, top + 16); c.lineTo(-8.5, top + 16); c.closePath(); c.fillStyle = g; c.fill();
   g = c.createLinearGradient(-24, top + 14, 24, top + 50); g.addColorStop(0, '#FFF0C8'); g.addColorStop(0.5, '#FFE08A'); g.addColorStop(1, '#F2B050');
   c.beginPath(); c.moveTo(-7.5, top + 13); c.bezierCurveTo(-13, top + 26, -20, top + 37, -25, top + 49); c.lineTo(25, top + 49);
   c.bezierCurveTo(20, top + 37, 13, top + 26, 7.5, top + 13); c.closePath(); c.fillStyle = g; c.fill();
-  g = c.createLinearGradient(0, top + 176, 0, top + 190); g.addColorStop(0, '#6B6478'); g.addColorStop(1, '#2A2533');
+  // Eraser end: a metal ferrule (brass or steel), then the cap wedge in the chosen colour.
+  g = c.createLinearGradient(0, top + 176, 0, top + 190);
+  if (skin.cap === 'brass') { g.addColorStop(0, '#FFE49A'); g.addColorStop(1, '#B98A2E'); } else { g.addColorStop(0, '#6B6478'); g.addColorStop(1, '#2A2533'); }
   c.beginPath(); c.moveTo(-10.5, top + 174); c.lineTo(10.5, top + 174); c.lineTo(0, top + 190); c.closePath(); c.fillStyle = g; c.fill();
-  g = c.createLinearGradient(-25, 0, 25, 0); g.addColorStop(0, '#FFF0C8'); g.addColorStop(0.42, '#FFD27A'); g.addColorStop(1, '#E8A24A');
+  const cap = CAP_COLOURS[skin.cap] || CAP_COLOURS.none;
+  g = c.createLinearGradient(-25, 0, 25, 0); g.addColorStop(0, cap[0]); g.addColorStop(0.42, cap[1]); g.addColorStop(1, cap[2]);
   c.beginPath(); c.moveTo(-25, top + 150); c.lineTo(25, top + 150); c.lineTo(10.5, top + 176); c.quadraticCurveTo(0, top + 180, -10.5, top + 176); c.closePath(); c.fillStyle = g; c.fill();
-  // Body: glossy yellow with a red-orange band.
+  // Barrel: the finish colour with the usual gloss.
   const by = top + 46, bh = 113;
+  const PB = (PALETTE.pencil[skin.finish] || PALETTE.pencil.yellow).body;
   g = c.createLinearGradient(-25, 0, 25, 0);
-  const PB = (PALETTE.pencil[skin.body] || PALETTE.pencil.yellow).body;
   g.addColorStop(0, PB[0]); g.addColorStop(0.2, PB[1]); g.addColorStop(0.6, PB[2]); g.addColorStop(1, PB[3]);
   c.beginPath(); c.roundRect(-25, by, 50, bh, 10); c.fillStyle = g; c.fill();
   c.save(); c.beginPath(); c.roundRect(-25, by, 50, bh, 10); c.clip();
@@ -1200,19 +1217,38 @@ function pencilBody(c, blink, look, skin) {
   c.fillStyle = 'rgba(120,50,10,.18)'; c.fillRect(14, by, 11, bh);
   c.fillStyle = '#F0F0F0'; c.fillRect(-25, by, 50, 6);
   c.fillStyle = 'rgba(120,50,10,.25)'; c.fillRect(-25, by + bh - 14, 50, 14);
+  // Wrap: none keeps the plain stripe; the other wraps sit above the face or below it.
+  if (skin.wrap === 'none') { c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.roundRect(-14, by + 58, 28, 3, 1.5); c.fill(); }
+  if (skin.wrap === 'band') { c.fillStyle = 'rgba(58,42,63,.55)'; c.fillRect(-25, by + 26, 50, 2.4); c.fillRect(-25, by + 31, 50, 2.4); }
+  if (skin.wrap === 'tape') {
+    c.fillStyle = 'rgba(255,156,192,.9)'; c.fillRect(-25, by + 13, 50, 11);
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.2;
+    for (let x = -30; x < 30; x += 8) { c.beginPath(); c.moveTo(x, by + 24); c.lineTo(x + 8, by + 13); c.stroke(); }
+  }
+  if (skin.wrap === 'label') { c.fillStyle = '#FFFBF0'; c.fillRect(-13, by + 80, 26, 17); c.fillStyle = 'rgba(58,42,63,.35)'; c.fillRect(-9, by + 85, 18, 1.4); c.fillRect(-9, by + 89, 14, 1.4); }
   c.restore();
-  // Pencil's "PENCIL" stripe marks.
-  c.fillStyle = 'rgba(255,255,255,.45)';
-  c.beginPath(); c.roundRect(-14, by + 58, 28, 3, 1.5); c.fill();
+  // The grade, printed near the foot of the barrel.
+  c.fillStyle = 'rgba(58,42,63,.75)'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillText(skin.grade, 0, by + 106);
   eye(c, -10.5, top + 93, 5.8, 7.4, look, blink);
   eye(c, 10.5, top + 93, 5.8, 7.4, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 6, top + 78); c.quadraticCurveTo(s * 10.5, top + 74, s * 10.5 + 6, top + 78); c.lineWidth = 2.3; c.lineCap = 'round'; c.strokeStyle = 'rgba(123,55,13,.6)'; c.stroke(); }
   smile(c, 0, top + 104.5, 6.4, 10);
   blush(c, -16.5, top + 103, 3.6); blush(c, 16.5, top + 103, 3.6);
-  drawAccessory(c, 'pencil', skin.accessory, top);
+}
+// Eraser outline by shape: block (rounded square), round (pill), wedge (narrow top, wide foot).
+function eraserPath(c, shape, top, bh) {
+  c.beginPath();
+  if (shape === 'round') { c.roundRect(-28, top, 56, bh, 28); return; }
+  if (shape === 'wedge') {
+    c.moveTo(-19, top); c.lineTo(19, top); c.quadraticCurveTo(22, top, 24, top + 8); c.lineTo(31, top + bh - 12);
+    c.quadraticCurveTo(31, top + bh, 22, top + bh); c.lineTo(-22, top + bh); c.quadraticCurveTo(-31, top + bh, -31, top + bh - 12);
+    c.lineTo(-24, top + 8); c.quadraticCurveTo(-22, top, -19, top); c.closePath(); return;
+  }
+  c.roundRect(-28, top, 56, bh, 19);
 }
 function eraserBody(c, blink, look, skin) {
-  const PE = PALETTE.eraser[skin.body] || PALETTE.eraser.pink;
+  const PE = PALETTE.eraser[skin.sleeve] || PALETTE.eraser.pearl;
   const top = -94, bh = 82;
   for (const s of [-1, 1]) {
     const lx = s < 0 ? -18 : 8;
@@ -1220,57 +1256,38 @@ function eraserBody(c, blink, look, skin) {
     c.beginPath(); c.roundRect(lx, -17, 10, 19, 4.5); c.fillStyle = g; c.fill();
   }
   let g = c.createLinearGradient(-28, top - 2, 28, top + bh); g.addColorStop(0, PE.body[0]); g.addColorStop(0.3, PE.body[1]); g.addColorStop(0.68, PE.body[2]); g.addColorStop(1, PE.body[3]);
-  c.beginPath(); c.roundRect(-28, top, 56, bh, 19); c.fillStyle = g; c.fill();
-  c.save(); c.beginPath(); c.roundRect(-28, top, 56, bh, 19); c.clip();
+  eraserPath(c, skin.shape, top, bh); c.fillStyle = g; c.fill();
+  c.save(); eraserPath(c, skin.shape, top, bh); c.clip();
   const hg = c.createRadialGradient(-12, top + 11, 1, -12, top + 11, 26); hg.addColorStop(0, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = hg; c.fillRect(-30, top, 40, 38);
-  // Sky-blue band with a little highlight line.
-  g = c.createLinearGradient(-28, 0, 28, 0); g.addColorStop(0, PE.band[0]); g.addColorStop(0.45, PE.band[1]); g.addColorStop(1, PE.band[2]);
-  c.fillStyle = g; c.fillRect(-30, top + 57, 60, 16);
+  // Collar: the sleeve band (default), a paper sleeve, or a metal ferrule.
+  if (skin.collar === 'paper') {
+    c.fillStyle = '#FFF7E3'; c.fillRect(-30, top + 57, 60, 16);
+    c.strokeStyle = 'rgba(120,90,50,.35)'; c.lineWidth = 0.8;
+    for (let y = top + 60; y < top + 73; y += 3) { c.beginPath(); c.moveTo(-30, y); c.lineTo(30, y); c.stroke(); }
+  } else if (skin.collar === 'silver' || skin.collar === 'copper') {
+    g = c.createLinearGradient(-28, 0, 28, 0);
+    if (skin.collar === 'silver') { g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.45, '#C9D0DA'); g.addColorStop(1, '#8C97A8'); }
+    else { g.addColorStop(0, '#FFD2B0'); g.addColorStop(0.45, '#D98A55'); g.addColorStop(1, '#9A5224'); }
+    c.fillStyle = g; c.fillRect(-30, top + 57, 60, 16);
+  } else {
+    g = c.createLinearGradient(-28, 0, 28, 0); g.addColorStop(0, PE.band[0]); g.addColorStop(0.45, PE.band[1]); g.addColorStop(1, PE.band[2]);
+    c.fillStyle = g; c.fillRect(-30, top + 57, 60, 16);
+  }
   c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-30, top + 59.3, 60, 2.2);
+  // Stamp on the upper sleeve.
+  if (skin.stamp === 'ring') { c.beginPath(); c.arc(15, top + 14, 5, 0, TAU); c.lineWidth = 1.6; c.strokeStyle = 'rgba(196,74,58,.8)'; c.stroke(); }
+  if (skin.stamp === 'tag') {
+    c.beginPath(); c.roundRect(10, top + 20, 11, 7, 1.5); c.fillStyle = '#FFE97A'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#3A2A3F'; c.stroke();
+    c.beginPath(); c.arc(11.8, top + 23.5, 0.9, 0, TAU); c.fillStyle = '#3A2A3F'; c.fill();
+  }
   c.restore();
   eye(c, -10.5, top + 31, 5.9, 7.3, look, blink);
   eye(c, 10.5, top + 31, 5.9, 7.3, look, blink);
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10.5 - 5.6, top + 17.5); c.quadraticCurveTo(s * 10.5, top + 14, s * 10.5 + 5.6, top + 17.5); c.lineWidth = 2.1; c.lineCap = 'round'; c.strokeStyle = 'rgba(132,45,76,.6)'; c.stroke(); }
   smile(c, 0, top + 41.5, 4.9, 8.5);
   blush(c, -18, top + 40, 3.4); blush(c, 18, top + 40, 3.4);
-  drawAccessory(c, 'eraser', skin.accessory, top);
   c.beginPath(); c.moveTo(-23, top + 25); c.quadraticCurveTo(-25.5, top + 38, -22.5, top + 51); c.lineWidth = 2.6; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke();
-}
-
-// Optional accessories, drawn on the character's own body. `top` is the body's top edge in sprite units.
-function drawAccessory(c, kind, acc, top) {
-  if (!acc || acc === 'none') return;
-  const pen = kind === 'pencil';
-  const ey = pen ? top + 93 : top + 31;
-  if (acc === 'glasses') {
-    c.lineWidth = 1.8; c.strokeStyle = '#3A2A3F';
-    for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * 10.5, ey, 8.2, 0, TAU); c.stroke(); }
-    c.beginPath(); c.moveTo(-2.3, ey); c.lineTo(2.3, ey); c.stroke();
-  } else if (acc === 'bow') {
-    const bx = pen ? 15 : 17, by = pen ? top + 62 : top + 12;
-    c.fillStyle = '#FF6B9A'; c.strokeStyle = '#3A2A3F'; c.lineWidth = 1.6;
-    for (const sx of [-1, 1]) {
-      c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + sx * 9, by - 6); c.lineTo(bx + sx * 9, by + 6); c.closePath(); c.fill(); c.stroke();
-    }
-    c.beginPath(); c.arc(bx, by, 2.4, 0, TAU); c.fillStyle = '#FFD1E0'; c.fill(); c.stroke();
-  } else if (acc === 'crown') {
-    // A gold crown on the head: on the pencil's ferrule, on the eraser's top.
-    const by = pen ? top + 12 : top + 2, w = pen ? 15 : 19, h = pen ? 12 : 14;
-    c.beginPath();
-    c.moveTo(-w, by); c.lineTo(-w, by - h); c.lineTo(-w / 2, by - h * 0.55); c.lineTo(0, by - h);
-    c.lineTo(w / 2, by - h * 0.55); c.lineTo(w, by - h); c.lineTo(w, by); c.closePath();
-    c.fillStyle = '#FFD84A'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#3A2A3F'; c.stroke();
-    for (const x of [-w, 0, w]) { c.beginPath(); c.arc(x, by - h, 2.2, 0, TAU); c.fillStyle = '#FF6B9A'; c.fill(); }
-  } else if (acc === 'sticker') {
-    const sx = pen ? -12 : -14, sy = pen ? top + 136 : top + 62;
-    c.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const r = i % 2 ? 2.8 : 6.5, a = -Math.PI / 2 + i * Math.PI / 5;
-      c.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
-    }
-    c.closePath(); c.fillStyle = '#FFD84A'; c.fill(); c.lineWidth = 1.4; c.strokeStyle = '#3A2A3F'; c.stroke();
-  }
 }
 
 /* Animation state per character: landing squash, walking, blinking, tilt. */
@@ -1309,7 +1326,7 @@ function sprite(kind) {
 function renderSprite(kind, blink, look) {
   const s = sprite(kind), c = s.cx;
   const skin = SKIN[kind];
-  const key = blink + ',' + look + ',' + skin.body + ',' + skin.accessory;
+  const key = blink + ',' + look + ',' + JSON.stringify(skin);
   if (s.key === key) return; // only re-render when the blink or facing state changes
   s.key = key;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.c.width, s.c.height);
@@ -1454,7 +1471,7 @@ function renderTvHud() {
 // Full-body preview for the phone's customize page and the TV's room screen: the sprite drawn in play, with its outline.
 const PREVIEWS = new Map();
 function characterSprite(kind, look) {
-  const key = kind + '|' + look.body + '|' + look.accessory;
+  const key = kind + '|' + JSON.stringify(look);
   if (PREVIEWS.has(key)) return PREVIEWS.get(key);
   const c = document.createElement('canvas'); c.width = SPR_W * SPR_S; c.height = SPR_H * SPR_S;
   const cx = c.getContext('2d');
@@ -1467,8 +1484,7 @@ function characterSprite(kind, look) {
 }
 function drawCharacterPreview(cv, kind, look) {
   if (!cv) return;
-  const lk = look && PALETTE[kind] && PALETTE[kind][look.body] ? look : { body: LOOKS[kind][0], accessory: 'none' };
-  const sp = characterSprite(kind, lk);
+  const sp = characterSprite(kind, cleanLook(kind, look));
   const c = cv.getContext('2d');
   c.clearRect(0, 0, cv.width, cv.height);
   const k = (cv.height - 16) / SPR_H;
@@ -1485,9 +1501,8 @@ function drawAllAvatars() {
 
 /* Round character portrait used by the TV HUD, the phone role icon and the pad. */
 function drawAvatar(c, kind, cx, cy, r, look) {
-  // The look picks the colours from PALETTE; an unknown look falls back to the role's first body.
-  const lk = look && PALETTE[kind] && PALETTE[kind][look.body] ? look : { body: LOOKS[kind][0] };
-  const pal = PALETTE[kind][lk.body];
+  // The look picks the colours from PALETTE; an unknown look falls back to the default.
+  const pal = PALETTE[kind][paletteKey(kind, cleanLook(kind, look))];
   c.save();
   c.beginPath(); c.arc(cx, cy, r, 0, TAU);
   const g = c.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.05, cx, cy, r);
@@ -1514,7 +1529,7 @@ function drawAvatar(c, kind, cx, cy, r, look) {
     const b = c.createLinearGradient(-9, -11, 9, 11); b.addColorStop(0, pal.body[0]); b.addColorStop(0.55, pal.body[1]); b.addColorStop(1, pal.body[2]);
     c.fillStyle = b; c.beginPath(); c.roundRect(-10, -11, 20, 22, 6); c.fill();
     c.save(); c.beginPath(); c.roundRect(-10, -11, 20, 22, 6); c.clip();
-    const band = c.createLinearGradient(-10, 0, 10, 0); band.addColorStop(0, PALETTE.eraser[lk.body].band[0]); band.addColorStop(1, PALETTE.eraser[lk.body].band[2]);
+    const band = c.createLinearGradient(-10, 0, 10, 0); band.addColorStop(0, pal.band[0]); band.addColorStop(1, pal.band[2]);
     c.fillStyle = band; c.fillRect(-11, 3, 22, 6.5);
     c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-11, 4.2, 22, 1.4);
     c.restore();
@@ -1676,6 +1691,7 @@ function showLookPage(on) {
 }
 function pressReady() {
   phoneReady = true;
+  sendLook(); // the final look goes first, so the TV has it even if quick taps were rate-limited
   sendReady();
   showLookPage(false);
   showPhoneMsg(T('lookHintWait'));
@@ -1683,51 +1699,78 @@ function pressReady() {
 function sendReady() {
   if (ws && ws.readyState === 1 && phoneChar) ws.send(JSON.stringify({ type: 'ready' }));
 }
-/* Look: each phone picks its character's colour and accessory. The choice is kept per role on this device
-   and sent to the TV when the phone joins. */
-const LOOK_NAMES = { yellow: 'Yellow', graphite: 'Graphite', red: 'Red', pink: 'Pink', white: 'White', blue: 'Blue', mint: 'Mint',
-  none: 'None', bow: 'Bow', glasses: 'Glasses', sticker: 'Star', crown: 'Crown' };
+/* Look: a Splatoon-style picker. Each character has layers (pencil: finish, lead, cap, wrap; eraser: sleeve,
+   shape, collar, stamp). The phone shows one layer at a time with the character above. The choice is kept per
+   role on this device and sent to the TV when the phone joins or reconnects. */
+const PART_LABELS = {
+  finish: { en: 'Finish', fr: 'Finition' }, grade: { en: 'Lead', fr: 'Mine' }, cap: { en: 'Cap', fr: 'Embout' }, wrap: { en: 'Wrap', fr: 'Bande' },
+  sleeve: { en: 'Sleeve', fr: 'Gaine' }, shape: { en: 'Shape', fr: 'Forme' }, collar: { en: 'Collar', fr: 'Virole' }, stamp: { en: 'Stamp', fr: 'Tampon' },
+};
+const OPT_LABELS = {
+  yellow: { en: 'Yellow', fr: 'Jaune' }, cherry: { en: 'Cherry', fr: 'Cerise' }, forest: { en: 'Forest', fr: 'Forêt' },
+  navy: { en: 'Navy', fr: 'Marine' }, lacquer: { en: 'Black lacquer', fr: 'Laque noire' }, cedar: { en: 'Unpainted cedar', fr: 'Cèdre brut' },
+  HB: { en: 'HB', fr: 'HB' }, '2B': { en: '2B', fr: '2B' }, '4H': { en: '4H', fr: '4H' }, '6B': { en: '6B', fr: '6B' },
+  none: { en: 'None', fr: 'Aucun' }, brass: { en: 'Brass ferrule', fr: 'Virole laiton' }, pinkCap: { en: 'Pink cap', fr: 'Embout rose' },
+  whiteCap: { en: 'White cap', fr: 'Embout blanc' }, band: { en: 'Rubber band', fr: 'Élastique' }, tape: { en: 'Washi tape', fr: 'Scotch décor' },
+  label: { en: 'Name label', fr: 'Étiquette' },
+  pearl: { en: 'Pink pearl', fr: 'Rose perle' }, vinyl: { en: 'Vinyl white', fr: 'Blanc vinyle' }, monolith: { en: 'Monolith blue', fr: 'Bleu monolith' },
+  sage: { en: 'Sage', fr: 'Sauge' }, cream: { en: 'Cream', fr: 'Crème' },
+  block: { en: 'Block', fr: 'Bloc' }, wedge: { en: 'Wedge', fr: 'Biseau' }, round: { en: 'Round', fr: 'Rond' },
+  paper: { en: 'Paper sleeve', fr: 'Manchon papier' }, silver: { en: 'Steel ferrule', fr: 'Virole acier' }, copper: { en: 'Copper ferrule', fr: 'Virole cuivre' },
+  ring: { en: 'Ring stamp', fr: 'Tampon rond' }, tag: { en: 'Price tag', fr: 'Étiquette prix' },
+};
+function labelOf(map, key) { const m = map[key]; return m ? (m[lang] || m.en) : key; }
 let phoneLook = null;
+let phoneLayer = null; // the layer tab that is open
 let teamLooks = null; // { pencil, eraser } as the TV shows them; used to draw the partner
 function loadLook(role) {
-  try {
-    const v = JSON.parse(localStorage.getItem('pe_look_' + role) || 'null');
-    if (v && isLookFor(role, v.body) && ACCESSORIES.includes(v.accessory)) return v;
-  } catch (e) { /* unreadable: use the default */ }
-  return { body: LOOKS[role][0], accessory: 'none' };
+  try { return cleanLook(role, JSON.parse(localStorage.getItem('pe_look_' + role) || 'null')); } catch (e) { return cleanLook(role, null); }
 }
 function saveLook() {
   try { localStorage.setItem('pe_look_' + phoneChar, JSON.stringify(phoneLook)); } catch (e) { /* storage full or off */ }
 }
 function sendLook() {
+  clearTimeout(lookSendTimer); lookSendTimer = 0;
   if (ws && ws.readyState === 1 && phoneChar && phoneLook) {
-    ws.send(JSON.stringify({ type: 'skin', body: phoneLook.body, accessory: phoneLook.accessory }));
+    ws.send(JSON.stringify({ type: 'skin', role: phoneChar, look: phoneLook }));
   }
 }
+// Quick taps across layers send one message after the taps settle, so the server's skin rate limit is not hit.
+let lookSendTimer = 0;
+function scheduleLookSend() { clearTimeout(lookSendTimer); lookSendTimer = setTimeout(sendLook, 250); }
 function renderLookPanel() {
   const role = phoneChar;
+  const layers = Object.keys(LOOK_PARTS[role]);
+  if (!phoneLayer || !layers.includes(phoneLayer)) phoneLayer = layers[0];
+  const swatchLayer = role === 'pencil' ? 'finish' : 'sleeve';
   setText($('lookTitle'), T('lookPageTitle'));
-  setText($('lookBodyLabel'), T('lookColour'));
-  setText($('lookAccLabel'), T('lookAccessory'));
   setText($('lookDone'), T('readyBtn'));
   drawCharacterPreview($('lookPreview'), role, phoneLook);
-  const bodies = $('lookBodies'), accs = $('lookAccs');
-  bodies.innerHTML = ''; accs.innerHTML = '';
-  for (const body of LOOKS[role]) {
+  const tabs = $('lookTabs'), opts = $('lookOpts');
+  tabs.innerHTML = ''; opts.innerHTML = '';
+  for (const layer of layers) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'swatch'; b.setAttribute('aria-label', LOOK_NAMES[body]);
-    b.setAttribute('aria-pressed', String(phoneLook.body === body));
-    const stops = PALETTE[role][body].body;
-    b.style.background = `linear-gradient(160deg, ${stops[0]}, ${stops[2]})`;
-    b.addEventListener('click', () => { phoneLook = { ...phoneLook, body }; saveLook(); sendLook(); renderLookPanel(); });
-    bodies.appendChild(b);
+    b.type = 'button'; b.className = 'lookChip';
+    b.textContent = labelOf(PART_LABELS, layer);
+    b.setAttribute('aria-pressed', String(layer === phoneLayer));
+    b.addEventListener('click', () => { phoneLayer = layer; renderLookPanel(); });
+    tabs.appendChild(b);
   }
-  for (const acc of ACCESSORIES) {
+  opts.className = phoneLayer === swatchLayer ? 'swatches' : 'chips';
+  for (const part of LOOK_PARTS[role][phoneLayer]) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'lookChip'; b.textContent = LOOK_NAMES[acc];
-    b.setAttribute('aria-pressed', String(phoneLook.accessory === acc));
-    b.addEventListener('click', () => { phoneLook = { ...phoneLook, accessory: acc }; saveLook(); sendLook(); renderLookPanel(); });
-    accs.appendChild(b);
+    const label = labelOf(OPT_LABELS, part);
+    b.type = 'button'; b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', String(phoneLook[phoneLayer] === part));
+    if (phoneLayer === swatchLayer) {
+      b.className = 'swatch';
+      const stops = PALETTE[role][part].body;
+      b.style.background = `linear-gradient(160deg, ${stops[0]}, ${stops[2]})`;
+    } else {
+      b.className = 'lookChip'; b.textContent = label;
+    }
+    b.addEventListener('click', () => { phoneLook = { ...phoneLook, [phoneLayer]: part }; saveLook(); scheduleLookSend(); renderLookPanel(); });
+    opts.appendChild(b);
   }
 }
 function refreshPhoneTexts() {
