@@ -294,19 +294,23 @@ function drawRoomCast() {
 function showRoomCode() {
   const tiles = roomCode.split('').map((ch, i) => `<span class="codeTile" style="--i:${i}">${ch}</span>`).join('');
   setOverlay(`
-    <div class="panel roomPanel">
-      <div class="langRow">
-        <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
-        <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
+    <div class="panel homePanel">
+      <div class="homeTop">
+        <div><div class="logo">Ink <span class="amp">&amp;</span> Rubber</div>
+        <div class="logoSub">A stationery co-op · pencil &amp; eraser</div></div>
+        <div class="langRow">
+          <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
+          <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
+        </div>
       </div>
-      <div class="logo">Ink <span class="amp">&amp;</span> Rubber</div>
-      <div class="logoSub">A stationery co-op · pencil &amp; eraser</div>
-      <div class="kicker">${T('roomCode')}</div>
-      <div class="codeTiles">${tiles}</div>
-      <p class="sub">${T('joinHint')}</p>
-      <div class="castRow">${castCard('pencil', 0)}${castCard('eraser', 1)}</div>
-      <p class="small">${T('readyHint')}</p>
-      <div class="pillRow"><button class="btn ghost" id="roomSelectBtn" type="button">${T('select')}</button><button class="btn ghost" id="roomSoundBtn" type="button">${T('soundTitle')}</button></div>
+      <section class="homeCode">
+        <div class="kicker">${T('roomCode')}</div>
+        <div class="codeTiles">${tiles}</div>
+        <p class="sub">${T('joinHint')}</p>
+      </section>
+      <section class="homeCast"><div class="castRow">${castCard('pencil', 0)}${castCard('eraser', 1)}</div>
+      <p class="small">${T('readyHint')}</p></section>
+      <div class="homeBar"><button class="btn ghost" id="roomSelectBtn" type="button">${T('select')}</button><button class="btn ghost" id="roomSoundBtn" type="button">${T('soundTitle')}</button></div>
     </div>`, 'room');
   drawRoomCast();
   const rsb = $('roomSelectBtn'); if (rsb) rsb.onclick = () => showLevelSelect();
@@ -1773,7 +1777,9 @@ function groundGap(p) {
 }
 // Units of the character drawing per tile of the board. The pencil stands about 1.5 tiles tall.
 const CHAR_SCALE = 140;
-function drawPlayer(kind, p, o, now, offX) {
+// A death spins the characters out over half a second; at the level reset they pop back up.
+let deathAt = 0, respawnAt = 0, wasDeadDraw = false;
+function drawPlayer(kind, p, o, now, offX, dying = 0, rise = 1) {
   const a = anim.char[kind];
   const { x: ox, y: oy, t } = o;
   const k = t / CHAR_SCALE;
@@ -1792,10 +1798,11 @@ function drawPlayer(kind, p, o, now, offX) {
       ctx.restore();
     }
   }
-  const pop = Math.max(0.0001, easeOutBack(a.pop));
+  const pop = Math.max(0.0001, easeOutBack(a.pop) * easeOutBack(rise) * (1 - dying));
   const bob = a.hop * t * 0.1 + a.cheer * t * 0.18;
   ctx.save();
   ctx.translate(x, y - bob);
+  ctx.rotate(dying * TAU * 1.25); // a dying character spins out
   ctx.scale(a.face * k * pop * (1 - a.squash * 0.12), k * pop * (1 + a.squash * 0.16));
   drawCharacter(ctx, kind, SKIN[kind], a, { time: now / 1000 });
   ctx.restore();
@@ -2245,9 +2252,14 @@ function drawTv(now) {
   const pp = V.players.pencil, ep = V.players.eraser;
   const overlap = Math.abs(pp.x - ep.x) < 0.75 && Math.abs(pp.y - ep.y) < 0.9;
   const pOff = overlap ? -0.28 : 0, eOff = overlap ? 0.28 : 0;
-  if (!V.dead) {
-    drawPlayer('eraser', ep, o, now, eOff);
-    drawPlayer('pencil', pp, o, now, pOff);
+  if (V.dead && !wasDeadDraw) deathAt = now;
+  if (!V.dead && wasDeadDraw) respawnAt = now;
+  wasDeadDraw = !!V.dead;
+  const dying = V.dead ? Math.min(1, Math.max(0, (now - deathAt) / 500)) : 0;
+  const rise = Math.min(1, Math.max(0, (now - respawnAt) / 420));
+  if (!V.dead || dying < 1) {
+    drawPlayer('eraser', ep, o, now, eOff, dying, rise);
+    drawPlayer('pencil', pp, o, now, pOff, dying, rise);
   }
   drawGag(ctx, o);
   backdrop.drawRipples({ ctx, ox, oy, t, ripples: anim.world.ripples });
