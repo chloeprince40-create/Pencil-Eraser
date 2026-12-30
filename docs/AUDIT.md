@@ -29,7 +29,8 @@ are kept below for reference, newest first.
 - Levels 1–11 (seeded from nothing): all won. Attempts: L4 needed 2 (first attempt failed at 18.8 s). Pause on phone 0, resume on phone 1: passed. No page errors.
 - Levels 12–30 (levels 1–11 seeded as cleared): all won within 4 attempts, no page errors. First-attempt failures: L14 (117.5 s), L16 (51.5 s and 10.2 s), L18 (7.5 s), L29 (98.9 s), L30 (106.2 s), and L20 (34.3 s, old timed-gate layout, then the new layout). Causes not found. Later attempts won.
 - Level 20 had a timed-gate layout that failed all four attempts in the browser (sim passed). It was replaced by a four-tile spike pit crossed in two ink strokes. The browser then won on attempt 2 with the default tolerance, and levels 21–30 ran with `TOL=0.45`, the setting of the final stage 8 run.
-- Not re-run after the `skin` rate class (the browser copy predates it). Protocol tests pass.
+- Looks, two phones and a TV (`/tmp/browser/look_check.mjs`, not in the repo): Pencil picks Graphite with Bow; the TV shows it; the TV is reloaded and shows it again (the room code survives). No page errors.
+- Partner look: the TV now broadcasts a `looks` message (both characters' looks) after a change and when a phone joins. The Eraser's pad draws the Pencil in the look the TV shows. Before this, the pad drew the partner in the default look. Fixed and checked in the browser.
 
 ### Browser (earlier, levels 1–15 on `cffbe55`)
 - Two-phone playthrough of levels 1–15 on a copy of the tree (`/tmp/pe-v13`, not committed), with plans from `tests/plans.mjs` and the browser script `playthrough_v13.mjs` (kept outside the repo). Final run: levels 1–15 all won on attempt 1 (L1 63 s, L2 78 s, L3 89 s, L4 64 s, L5 101 s, L6–10 31–38 s, L11 33 s, L12 42 s, L13 78 s, L14 33 s, L15 33 s). Pause from one phone and resume from the other passed.

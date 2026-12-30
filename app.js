@@ -153,7 +153,7 @@ function newAnim(kind) {
   return { kind, ground: true, squash: 0, face: 1, walk: 0, tilt: 0, blink: 0, blinkAt: 0, blinkEnd: 0, moving: false };
 }
 function syncHooks() {
-  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, skin: { pencil: SKIN.pencil.body, eraser: SKIN.eraser.body } };
+  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } } };
   window.gameState = gameState;
 }
 
@@ -379,6 +379,7 @@ function onPeerJoin() {
   if (peerCount >= 2) { pausedByDrop = false; if (overlayKind === 'pause' && !pausedByUser) hideOverlay(); }
   if (!started) showRoomCode();
   broadcastLang();
+  broadcastLooks();
   maybeStartGame();
 }
 function maybeStartGame() {
@@ -416,6 +417,8 @@ function onPhoneSideMessage(msg) {
   switch (msg.type) {
     case 'hud': applyPhoneHud(msg); if (msg.lang) setLangFromNet(msg.lang); break;
     case 'lang': setLangFromNet(msg.lang); break;
+    // The server passes the TV's broadcast payload straight through, so `looks` arrives unwrapped.
+    case 'looks': teamLooks = { pencil: msg.pencil, eraser: msg.eraser }; drawPadPreview(performance.now()); break;
     case 'vibrate': vibrate(220); break;
     case 'broadcast': {
       const p = msg.payload || {};
@@ -1013,7 +1016,10 @@ function applySkin(slot, msg) {
   if (SKIN[kind].body === msg.body && SKIN[kind].accessory === msg.accessory) return;
   SKIN[kind] = { body: msg.body, accessory: msg.accessory };
   drawAllAvatars(); // the HUD portraits show the new look
+  broadcastLooks();
 }
+// Both looks go to every phone, so each phone can draw its partner in the look the TV shows.
+function broadcastLooks() { broadcast({ type: 'looks', pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } }); }
 
 function pencilBody(c, blink, look, skin) {
   const top = -188;
@@ -1477,6 +1483,7 @@ function onPhoneWelcome(msg) {
 const LOOK_NAMES = { yellow: 'Yellow', graphite: 'Graphite', pink: 'Pink', white: 'White', blue: 'Blue',
   none: 'None', bow: 'Bow', glasses: 'Glasses', sticker: 'Star' };
 let phoneLook = null;
+let teamLooks = null; // { pencil, eraser } as the TV shows them; used to draw the partner
 function loadLook(role) {
   try {
     const v = JSON.parse(localStorage.getItem('pe_look_' + role) || 'null');
@@ -1782,7 +1789,8 @@ function drawPadPreview(now) {
   if (other && Math.abs(other.x - cx) <= 3.2 && Math.abs(other.y - cy) <= 2.8) {
     const q = toPx(other.x, other.y);
     c.fillStyle = 'rgba(58,42,63,.18)'; c.beginPath(); c.ellipse(q.x, q.y + scale * 0.32, scale * 0.3, scale * 0.08, 0, 0, TAU); c.fill();
-    drawAvatar(c, phoneChar === 'pencil' ? 'eraser' : 'pencil', q.x, q.y, scale * 0.3);
+    const partner = phoneChar === 'pencil' ? 'eraser' : 'pencil';
+    drawAvatar(c, partner, q.x, q.y, scale * 0.3, teamLooks ? teamLooks[partner] : null);
   }
   // Live stroke under the finger.
   if (stroke.length > 1) {
