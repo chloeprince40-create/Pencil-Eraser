@@ -413,8 +413,9 @@ export function handleFallingPlatforms(state, dt) {
 export function handleSwitches(state) {
   for (const sw of state.switches) {
     const p = state.players[sw.owner];
-    const [px, py] = sw.plate;
-    const standing = !p.dead && Math.floor(p.x) === px && Math.floor(p.y + 0.05) === py && p.onGround;
+    // A switch may name several plate tiles (sw.plates); standing on any one of them counts.
+    const plates = sw.plates && sw.plates.length ? sw.plates : [sw.plate];
+    const standing = !p.dead && p.onGround && plates.some(([px, py]) => Math.floor(p.x) === px && Math.floor(p.y + 0.05) === py);
     const wasOpen = sw.open;
     sw.open = standing;
     if (standing && !wasOpen) state.events.push("plate");

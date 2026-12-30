@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initState, step, applyStrokeToState, TG_HALF } from "../game.js";
 import { validateLevel } from "../level-validator.js";
+import { LEVELS } from "../levels.js";
 
 const dt = 1 / 60;
 function level(tiles, extra) {
@@ -69,6 +70,42 @@ test("a pressure plate holds its gate open only while its owner stands on it", (
   frames(s, 90, { right: true });
   assert.ok(s.players.pencil.x > 1.5, "the pencil walked off the plate");
   assert.ok(!s.openGates.has("4,2"), "the gate closes when the plate is released");
+});
+
+test("a wide plate opens its gate when either of its tiles is stood on", () => {
+  // Two plate tiles side by side in the floor; the switch names both in `plates`.
+  const rows = ["##########", "#........#", "#...g....#", "##=====###", "##########"];
+  const lvl = level(rows, {
+    pencilStart: [1, 3], eraserStart: [8, 3], pencilDoor: [7, 3], eraserDoor: [8, 3],
+    switches: [{ id: 1, plate: [2, 3], plates: [[2, 3], [3, 3]], owner: "pencil", gates: [[4, 2]] }],
+  });
+  const s = initState(lvl);
+  s.players.pencil.x = 2.5; s.players.pencil.y = 3;
+  const ev = frames(s, 5);
+  assert.ok(ev.includes("plate") && s.openGates.has("4,2"), "standing on the first plate tile opens the gate");
+
+  const s2 = initState(lvl);
+  s2.players.pencil.x = 3.5; s2.players.pencil.y = 3;
+  frames(s2, 5);
+  assert.ok(s2.openGates.has("4,2"), "standing on the second plate tile also opens the gate");
+});
+
+test("a switch with a plate outside its plates list is rejected", () => {
+  // Built without level(): this fixture is meant to be invalid, so it must not be asserted valid.
+  const rows = ["##########", "#........#", "#...g....#", "##=====###", "##########"];
+  const lvl = {
+    id: 96, name: "mechanic", par: 60, width: 10, height: 5, tiles: rows,
+    pencilStart: [1, 3], eraserStart: [8, 3], pencilDoor: [7, 3], eraserDoor: [8, 3],
+    switches: [{ id: 1, plate: [4, 3], plates: [[2, 3]], owner: "pencil", gates: [[4, 2]] }],
+  };
+  const r = validateLevel(lvl);
+  assert.ok(r.errors.some((e) => /plate must be one of its plates/.test(e)), JSON.stringify(r.errors));
+});
+
+test("level 3's plate is two tiles wide and both are plate tiles", () => {
+  const L3 = LEVELS.find((l) => l.id === 3);
+  assert.deepEqual(L3.switches[0].plates, [[10, 8], [11, 8]]);
+  for (const [x, y] of L3.switches[0].plates) assert.equal(L3.tiles[y][x], "=");
 });
 
 test("a timed gate shuts after TG_HALF seconds and crushes a body inside it", () => {

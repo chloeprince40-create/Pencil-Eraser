@@ -155,6 +155,7 @@ export function initState(level) {
   const grid = level.tiles.map((row) => (typeof row === "string" ? row.split("") : row.slice()));
   const switches = (level.switches || []).map((s) => ({
     id: s.id, plate: s.plate.slice(), owner: s.owner,
+    plates: (s.plates && s.plates.length ? s.plates : [s.plate]).map((q) => q.slice()),
     gates: s.gates.map((g) => g.slice()), open: false,
   }));
   // convert predefined 'i' tiles into ink strokes? Keep as solid tiles for collision; also add as stroke polylines for rendering consistency.

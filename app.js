@@ -11,7 +11,7 @@ import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
-import { deskProps, levelTipKeys } from './decor.js';
+import { deskProps, levelTipKeys, boardFit } from './decor.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
 
@@ -636,9 +636,8 @@ function resizeCanvas() {
 /* Board origin + tile size: the level is fitted and centred in the canvas. */
 function origin() {
   const L = LEVELS[currentLevel];
-  const w = canvas.width, h = canvas.height;
-  const t = Math.min((w * 0.92) / L.width, (h * 0.9) / L.height);
-  return { x: (w - L.width * t) / 2, y: (h - L.height * t) / 2, t };
+  const f = boardFit(L, canvas.width, canvas.height);
+  return { x: f.ox, y: f.oy, t: f.t };
 }
 window.origin = origin;
 
@@ -1050,7 +1049,7 @@ function drawDynamicTiles(V, now, ox, oy, t) {
         if (v < 0.98) drawGate(ctx, px, py, t, v);
       } else if (code === '=' || code === 'o') {
         drawLedge(ctx, px, py, t);
-        const sw = (V.switches || []).find((s) => s.plate && s.plate[0] === x && s.plate[1] === y);
+        const sw = (V.switches || []).find((s) => (s.plates && s.plates.length ? s.plates : [s.plate]).some((q) => q && q[0] === x && q[1] === y));
         const owner = sw ? sw.owner : 'pencil';
         const v = approach(plateVis, key, sw && sw.open ? 1 : 0, dt);
         drawPlate(ctx, px, py, t, owner, v);
