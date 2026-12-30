@@ -3,7 +3,7 @@
 // the death/win flow, doors, and scoring.
 
 import { kill, crushedInGate, movePlayer, handlePortals, handleSwitches, handleFallingPlatforms,
-         tileSolidAt, computeSafeCells, eraseInkCircle, erasePaperTiles } from './physics.js';
+         tileSolidAt, computeSafeCells, eraseInkCircle, erasePaperTiles, distToStrokes } from './physics.js';
 
 export { distToStrokes, collidesBox, eraseInkCircle, erasePaperTiles } from './physics.js';
 
@@ -45,6 +45,37 @@ export function inBodyZone(state, x, y) {
   return false;
 }
 
+// A stroke point 0.49 to 0.84 tile to the side of a body is refused when it would wedge the body:
+// if a solid (wall, tile or ink) stands on the far side, the room left between the body and the
+// new line must be at least WEDGE_ROOM. A body with less room can move about 0.05 tile and is stuck.
+// Walls are fixed, so this is checked at the moment the line is drawn.
+const WEDGE_ROOM = 0.35;
+const WEDGE_OUTER = 0.84;   // ink farther than this from the centre never wedges a body
+function wedgesBody(state, pt) {
+  for (const key of ['pencil', 'eraser']) {
+    const p = state.players[key];
+    if (!p || p.dead) continue;
+    const dx = pt.x - p.x, ad = Math.abs(dx);
+    if (ad <= BODY_HALF_W + ZONE_PAD || ad > WEDGE_OUTER) continue;
+    if (pt.y < p.y - BODY_TOP - ZONE_PAD || pt.y > p.y - BODY_FEET) continue;
+    const dir = dx > 0 ? -1 : 1;
+    // Distance to the nearest solid on the far side, at three heights of the body.
+    let far = Infinity;
+    for (const hy of [0.2, 0.5, 0.8]) {
+      const y = p.y - hy;
+      for (let s = 0.25; s <= far && s <= 3; s += 0.01) {
+        const x = p.x + dir * s;
+        if (tileSolidAt(state, x, y) || distToStrokes(state, x, y) <= 0.2) { far = Math.min(far, s); break; }
+      }
+    }
+    if (!Number.isFinite(far)) continue;
+    // Room = how far the body can move between the far solid and the new line.
+    const room = (ad - ZONE_PAD) - BODY_HALF_W + far - BODY_HALF_W;
+    if (room < WEDGE_ROOM) return true;
+  }
+  return false;
+}
+
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
 // Applies one stroke from a phone to the TV state. Returns { ok, reason?, points, ink, dust }.
@@ -79,7 +110,7 @@ export function applyStrokeToState(state, slot, stroke) {
     const lines = [];
     let line = null;
     for (const p of usable) {
-      if (inBodyZone(state, p.x, p.y)) { line = null; continue; }
+      if (inBodyZone(state, p.x, p.y) || wedgesBody(state, p)) { line = null; continue; }
       if (!line) { line = [p]; lines.push(line); continue; }
       const prev = line[line.length - 1];
       const seg = Math.hypot(p.x - prev.x, p.y - prev.y);
