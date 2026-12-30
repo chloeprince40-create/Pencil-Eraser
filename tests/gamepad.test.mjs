@@ -86,6 +86,33 @@ test("a pad that was not held at the change keeps working immediately", () => {
   assert.equal(gate.filter(gamepadIntent(pad), 0).right, true);
 });
 
+test("left then right during a level never cancel when only one source is live", () => {
+  // The reported bug: mid-level, left/right appeared to die because phone and pad fought.
+  const frames = [
+    mergeIntent({ left: true, right: false }, null),
+    mergeIntent({ left: true, right: false }, { left: false, right: false }),
+    mergeIntent({ left: false, right: false }, { left: false, right: true }),
+    mergeIntent({ left: false, right: true }, { left: false, right: false }),
+    mergeIntent({ left: false, right: false }, { left: false, right: false }),
+  ];
+  assert.deepEqual(frames[0], { left: true, right: false });
+  assert.deepEqual(frames[1], { left: true, right: false });
+  assert.deepEqual(frames[2], { left: false, right: true });
+  assert.deepEqual(frames[3], { left: false, right: true });
+  assert.deepEqual(frames[4], { left: false, right: false }, "neutral is actually neutral");
+});
+
+test("a pad that reconnects after a disconnect is live once it recentres", () => {
+  const gate = createPadGate();
+  const held = pad({ x: -0.9 });
+  gate.reset([held, null]);
+  assert.equal(gate.filter(gamepadIntent(held), 0).left, false, "held left is latched off");
+  gate.clear();
+  const centred = pad({ x: 0 });
+  gate.reset([centred, null]);
+  assert.equal(gate.filter(gamepadIntent(pad({ x: -0.9 })), 0).left, true, "a fresh pad can steer");
+});
+
 test("filtering one pad leaves the other pad alone", () => {
   const gate = createPadGate();
   const a = { connected: true, mapping: "standard", axes: [0, 0], buttons: [] };

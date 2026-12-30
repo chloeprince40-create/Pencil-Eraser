@@ -8,7 +8,7 @@ import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
 import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, PAD_SPAN, reconnectDelayMs, LOOK_PARTS, cleanLook, modelPreset, MODELS, MODEL_LABELS, USER_LAYERS } from './protocol.js';
 import { audio } from './audio-manager.js';
-import { WORLDS, worldOfLevel } from './worlds.js';
+import { WORLDS, worldOfLevel, chapterLook } from './worlds.js';
 import { bus, EV } from './events.js';
 import { createBackdrop } from './backdrop.js';
 import { createSaveManager } from './save-manager.js';
@@ -914,34 +914,38 @@ function paintDeskProp(c, p) {
   const s = p.side;
   c.save();
   c.translate(p.x, p.y); c.rotate(p.rot);
-  c.shadowColor = 'rgba(40,19,5,.35)'; c.shadowBlur = s * 0.12; c.shadowOffsetY = s * 0.06;
+  c.shadowColor = 'rgba(30,22,18,.28)'; c.shadowBlur = s * 0.1; c.shadowOffsetY = s * 0.05;
   c.lineCap = 'round'; c.lineJoin = 'round';
-  if (p.kind === 'clip') {
-    c.strokeStyle = '#9AA4AE'; c.lineWidth = s * 0.08;
-    c.beginPath(); c.roundRect(-0.3 * s, -0.42 * s, 0.6 * s, 0.84 * s, 0.3 * s); c.stroke();
-    c.beginPath(); c.roundRect(-0.17 * s, -0.27 * s, 0.34 * s, 0.54 * s, 0.17 * s); c.stroke();
-  } else if (p.kind === 'stub') {
-    c.fillStyle = '#F2C14E'; c.fillRect(-0.42 * s, -0.1 * s, 0.62 * s, 0.2 * s);
-    c.fillStyle = '#F4A7C0'; c.fillRect(-0.5 * s, -0.1 * s, 0.1 * s, 0.2 * s);
-    c.fillStyle = '#E8C9A0'; c.beginPath(); c.moveTo(0.2 * s, -0.1 * s); c.lineTo(0.46 * s, 0); c.lineTo(0.2 * s, 0.1 * s); c.fill();
-    c.fillStyle = '#3A2A3F'; c.beginPath(); c.arc(0.44 * s, 0, 0.035 * s, 0, TAU); c.fill();
-  } else if (p.kind === 'note') {
-    c.fillStyle = '#FFF0A0'; c.fillRect(-0.4 * s, -0.4 * s, 0.8 * s, 0.8 * s);
+  if (p.kind === 'caret') {
+    c.strokeStyle = '#C4362F'; c.lineWidth = s * 0.08;
+    c.beginPath(); c.moveTo(-0.28 * s, 0.12 * s); c.lineTo(0, -0.32 * s); c.lineTo(0.28 * s, 0.12 * s); c.stroke();
+  } else if (p.kind === 'stet') {
+    c.strokeStyle = '#2A2A30'; c.lineWidth = s * 0.055;
+    c.beginPath(); c.moveTo(-0.32 * s, 0.08 * s); c.quadraticCurveTo(0, -0.22 * s, 0.32 * s, 0.08 * s); c.stroke();
+    c.beginPath(); c.moveTo(-0.18 * s, 0.2 * s); c.lineTo(-0.08 * s, -0.02 * s);
+    c.moveTo(0.04 * s, 0.2 * s); c.lineTo(0.14 * s, -0.02 * s); c.stroke();
+  } else if (p.kind === 'folio') {
+    c.fillStyle = '#F6E6C4'; c.beginPath(); c.roundRect(-0.36 * s, -0.42 * s, 0.72 * s, 0.84 * s, 0.04 * s); c.fill();
     c.shadowColor = 'transparent';
-    c.strokeStyle = 'rgba(58,42,63,.35)'; c.lineWidth = s * 0.04;
-    for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-0.26 * s, (-0.16 + i * 0.16) * s); c.lineTo((0.22 - i * 0.08) * s, (-0.16 + i * 0.16) * s); c.stroke(); }
-  } else if (p.kind === 'ring') {
-    c.strokeStyle = 'rgba(110,60,25,.38)'; c.lineWidth = s * 0.08;
-    c.beginPath(); c.arc(0, 0, 0.36 * s, 0, TAU); c.stroke();
-    c.fillStyle = 'rgba(110,60,25,.07)'; c.beginPath(); c.arc(0, 0, 0.36 * s, 0, TAU); c.fill();
-  } else if (p.kind === 'band') {
-    c.strokeStyle = '#F08CA8'; c.lineWidth = s * 0.12;
-    c.beginPath(); c.ellipse(0, 0, 0.4 * s, 0.2 * s, 0.3, 0, TAU); c.stroke();
-  } else { // tape
-    c.fillStyle = 'rgba(255,255,255,.62)'; c.fillRect(-0.46 * s, -0.13 * s, 0.92 * s, 0.26 * s);
-    c.shadowColor = 'transparent';
-    c.strokeStyle = 'rgba(160,140,110,.3)'; c.lineWidth = s * 0.03;
-    c.strokeRect(-0.46 * s, -0.13 * s, 0.92 * s, 0.26 * s);
+    c.strokeStyle = 'rgba(42,42,48,.4)'; c.lineWidth = s * 0.035; c.stroke();
+    c.strokeStyle = 'rgba(42,42,48,.28)'; c.lineWidth = s * 0.03;
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-0.22 * s, (-0.22 + i * 0.14) * s); c.lineTo((0.2 - i * 0.04) * s, (-0.22 + i * 0.14) * s); c.stroke(); }
+  } else if (p.kind === 'seal') {
+    c.fillStyle = 'rgba(196,54,47,.82)';
+    c.beginPath(); c.arc(0, 0, 0.28 * s, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(42,42,48,.45)'; c.lineWidth = s * 0.04; c.stroke();
+    c.strokeStyle = '#FFF8E6'; c.lineWidth = s * 0.035;
+    c.beginPath(); c.arc(0, 0, 0.16 * s, 0, TAU); c.stroke();
+  } else if (p.kind === 'fold') {
+    c.fillStyle = '#E9D2A6';
+    c.beginPath(); c.moveTo(-0.3 * s, -0.28 * s); c.lineTo(0.34 * s, -0.1 * s); c.lineTo(0.18 * s, 0.32 * s); c.lineTo(-0.34 * s, 0.16 * s); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(42,42,48,.35)'; c.lineWidth = s * 0.04; c.stroke();
+    c.beginPath(); c.moveTo(-0.3 * s, -0.28 * s); c.lineTo(0.06 * s, 0.04 * s); c.stroke();
+  } else { // query — a proofreader's question mark in the margin
+    c.strokeStyle = '#C4362F'; c.lineWidth = s * 0.07;
+    c.beginPath(); c.arc(0, -0.12 * s, 0.16 * s, 0.9, TAU - 0.4); c.stroke();
+    c.beginPath(); c.moveTo(0.14 * s, 0.02 * s); c.lineTo(0, 0.16 * s); c.stroke();
+    c.fillStyle = '#C4362F'; c.beginPath(); c.arc(0, 0.28 * s, 0.04 * s, 0, TAU); c.fill();
   }
   c.restore();
 }
@@ -955,26 +959,26 @@ function rebuildBoard() {
   const { x: ox, y: oy, t } = origin();
   c.clearRect(0, 0, W, H);
 
-  // Warm wooden desk with planks and a little grain.
+  // Blotter, not a varnished table: muted so the page stays the brightest thing on screen.
+  const look = chapterLook(chapterOf(L.id));
   let g = c.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#C8A184'); g.addColorStop(0.5, '#AE8567'); g.addColorStop(1, '#8E6A50');
+  g.addColorStop(0, '#4A3C34'); g.addColorStop(0.5, '#3E322C'); g.addColorStop(1, '#322822');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
-  const plank = Math.max(60, H / 4);
-  for (let i = 0; i * plank < H; i++) {
-    const y = i * plank;
-    c.fillStyle = i % 2 ? 'rgba(255,224,176,.07)' : 'rgba(60,28,8,.07)';
-    c.fillRect(0, y, W, plank);
-    c.fillStyle = 'rgba(70,34,12,.35)'; c.fillRect(0, y, W, Math.max(2, H / 360));
-  }
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  c.lineWidth = Math.max(1, H / 500);
-  for (let i = 0; i < 90; i++) {
-    const y = rnd() * H, x0 = rnd() * W, len = (120 + rnd() * 380) * (W / 1280);
-    c.strokeStyle = rnd() < 0.5 ? 'rgba(90,40,12,.10)' : 'rgba(255,230,190,.08)';
+  c.lineWidth = Math.max(1, H / 520);
+  for (let i = 0; i < 70; i++) {
+    const y = rnd() * H, x0 = rnd() * W, len = (80 + rnd() * 260) * (W / 1280);
+    c.strokeStyle = rnd() < 0.5 ? 'rgba(20,14,10,.18)' : 'rgba(90,70,50,.08)';
     c.beginPath(); c.moveTo(x0, y);
-    c.bezierCurveTo(x0 + len * 0.3, y + rnd() * 6 - 3, x0 + len * 0.6, y + rnd() * 6 - 3, x0 + len, y + rnd() * 4 - 2);
+    c.bezierCurveTo(x0 + len * 0.3, y + rnd() * 5 - 2.5, x0 + len * 0.6, y + rnd() * 5 - 2.5, x0 + len, y + rnd() * 3 - 1.5);
     c.stroke();
+  }
+  // A darker leather pad under the sheet, so the page reads as the focal plane.
+  {
+    const padX = ox - t * 0.55, padY = oy - t * 0.4, padW = L.width * t + t * 1.1, padH = L.height * t + t * 0.9;
+    c.fillStyle = 'rgba(24,18,16,.45)';
+    c.beginPath(); c.roundRect(padX, padY, padW, padH, t * 0.18); c.fill();
   }
 
   // Paper sheet with a soft drop shadow.
@@ -984,7 +988,7 @@ function rebuildBoard() {
   c.fillStyle = '#FFF8E8'; c.beginPath(); c.roundRect(sx, sy, sw, sh, R); c.fill();
   c.restore();
   g = c.createLinearGradient(sx, sy, sx + sw, sy + sh);
-  g.addColorStop(0, '#FFFCF2'); g.addColorStop(0.5, '#FFF6E3'); g.addColorStop(1, '#F6E6C4');
+  g.addColorStop(0, look.paper); g.addColorStop(0.55, '#FFF6E3'); g.addColorStop(1, look.shade);
   c.fillStyle = g; c.beginPath(); c.roundRect(sx, sy, sw, sh, R); c.fill();
   // Ruled manuscript paper: faint writing rules, a red margin, and a folded corner. The page is the
   // world (docs/THEME.md), so it carries the same marks the level is about.
@@ -1093,33 +1097,54 @@ function paintLedge1(c, px, py, t) {
   c.restore();
 }
 
-// Portal: an envelope that sends you to its twin. 'n' is violet, 'm' is mint. A dashed ring turns around it.
+// Portal: a manuscript cross-reference. A fold in the page, a red editorial arrow, the twin's number.
+// Not a glowing circle. 'n' and 'm' are a pair of marks that send you to each other.
 function drawPortal(c, px, py, t, code, now) {
-  const cx = px + t * 0.5, cy = py + t * 0.5, w = t * 0.76, h = t * 0.56;
-  const x0 = cx - w / 2, y0 = cy - h / 2;
-  const col = code === 'n' ? '#9B7BFF' : '#5EE2D0';
-  const paper = code === 'n' ? '#EEE8FF' : '#E6FBF7';
-  const spin = (now || 0) * (code === 'n' ? 2.4 : -2.4);
-  const glow = c.createRadialGradient(cx, cy, t * 0.2, cx, cy, t * 0.7);
-  glow.addColorStop(0, col + 'AA'); glow.addColorStop(1, col + '00');
-  c.fillStyle = glow; c.beginPath(); c.arc(cx, cy, t * 0.7, 0, TAU); c.fill();
+  const cx = px + t * 0.5, cy = py + t * 0.5;
+  const spin = (now || 0) * 0.0012 * (code === 'n' ? 1 : -1);
+  const breath = 1 + Math.sin((now || 0) * 0.0024 + (code === 'n' ? 0 : 1.4)) * 0.04;
   c.save();
-  c.translate(cx, cy); c.rotate(spin);
-  c.strokeStyle = col; c.lineWidth = Math.max(2, t * 0.05); c.setLineDash([t * 0.1, t * 0.08]);
-  c.beginPath(); c.arc(0, 0, t * 0.47, 0, TAU); c.stroke();
+  c.translate(cx, cy);
+  c.scale(breath, breath);
+  // Paper fold: a crease that opens slightly.
+  c.fillStyle = 'rgba(217,196,154,.55)';
+  c.beginPath();
+  c.moveTo(-t * 0.38, -t * 0.08);
+  c.quadraticCurveTo(0, -t * 0.42, t * 0.38, -t * 0.08);
+  c.quadraticCurveTo(t * 0.1, t * 0.36, -t * 0.38, -t * 0.08);
+  c.fill();
+  c.strokeStyle = 'rgba(42,42,48,.55)';
+  c.lineWidth = Math.max(1.4, t * 0.028);
+  c.beginPath();
+  c.moveTo(-t * 0.36, 0);
+  c.quadraticCurveTo(0, -t * 0.34, t * 0.36, 0);
+  c.stroke();
+  // Ink spiral gathering at the fold.
+  c.strokeStyle = 'rgba(42,42,48,.7)';
+  c.lineWidth = Math.max(1.2, t * 0.022);
+  c.beginPath();
+  for (let i = 0; i <= 18; i++) {
+    const u = i / 18;
+    const a = spin + u * 4.2;
+    const r = t * 0.06 + u * t * 0.22;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.72;
+    if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+  }
+  c.stroke();
+  // Red editorial arrow pointing into the fold.
+  c.strokeStyle = '#C4362F';
+  c.lineWidth = Math.max(2, t * 0.04);
+  c.beginPath();
+  c.moveTo(-t * 0.28, t * 0.28);
+  c.quadraticCurveTo(-t * 0.05, t * 0.18, t * 0.02, t * 0.04);
+  c.moveTo(-t * 0.02, t * 0.12); c.lineTo(t * 0.02, t * 0.04); c.lineTo(t * 0.1, t * 0.12);
+  c.stroke();
+  // Twin number, handwritten.
+  c.fillStyle = 'rgba(42,42,48,.7)';
+  c.font = `${Math.round(t * 0.22)}px "Courier Prime", monospace`;
+  c.textAlign = 'center';
+  c.fillText(code === 'n' ? '↔1' : '↔2', 0, t * 0.42);
   c.restore();
-  c.save();
-  c.shadowColor = 'rgba(46,22,8,.3)'; c.shadowBlur = t * 0.08; c.shadowOffsetY = t * 0.04;
-  c.fillStyle = paper; c.beginPath(); c.roundRect(x0, y0, w, h, t * 0.05); c.fill();
-  c.restore();
-  c.strokeStyle = '#3A2A3F'; c.lineWidth = Math.max(1.2, t * 0.02);
-  c.beginPath(); c.roundRect(x0, y0, w, h, t * 0.05); c.stroke();
-  // Flap.
-  c.beginPath(); c.moveTo(x0, y0); c.lineTo(cx, cy + h * 0.1); c.lineTo(x0 + w, y0); c.closePath();
-  c.fillStyle = col; c.fill(); c.stroke();
-  // Stamp in the corner.
-  c.fillStyle = '#FFF7E3'; c.fillRect(x0 + w * 0.72, y0 + h * 0.6, w * 0.18, h * 0.26);
-  c.strokeRect(x0 + w * 0.72, y0 + h * 0.6, w * 0.18, h * 0.26);
 }
 // Timed gate: barred while shut, a faint dashed frame while open.
 // Timed gate: a binder clip while shut (its wire handles hold the sheet), a dashed frame while open.
@@ -1150,13 +1175,32 @@ function chapterOf(levelId) {
 // Marks left on the sheet before the level starts: margin notes, struck passages, pasted slips, and
 // finally a page that is nearly blank. Deterministic per level, so a board always looks the same.
 function paintPageState(c, ox, oy, L, t, ch) {
-  if (ch <= 1) return;
   let seed = ((L.id * 48271) % 2147483647) || 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pw = L.width * t, ph = L.height * t;
   c.save();
   c.lineCap = 'round';
   c.lineJoin = 'round';
+
+  if (ch === 1) {
+    // First pass: light graphite construction marks, unfinished diagrams, almost no red.
+    c.strokeStyle = 'rgba(42,42,48,.16)';
+    c.lineWidth = Math.max(1, t * 0.014);
+    for (let i = 0; i < 4; i++) {
+      const nx = ox + t * (0.6 + rnd() * (L.width - 2));
+      const ny = oy + t * (0.7 + rnd() * (L.height - 1.6));
+      const w2 = t * (0.7 + rnd() * 1.1);
+      c.beginPath();
+      for (let j = 0; j <= 8; j++) {
+        const u = j / 8;
+        c.lineTo(nx + w2 * u, ny + Math.sin(u * 7 + i) * t * 0.03);
+      }
+      c.stroke();
+    }
+    c.setLineDash([t * 0.06, t * 0.08]);
+    c.strokeRect(ox + t * (L.width - 2.4), oy + t * 0.5, t * 1.6, t * 1.1);
+    c.setLineDash([]);
+  }
 
   if (ch === 2) {
     // Marginalia: the editor's notes crowding the gutter, and numbers referring to insertions.
@@ -1667,7 +1711,8 @@ function drawInk(V, ox, oy, t) {
     } else {
       pass(pts, t * 0.36, 'rgba(40,30,50,.2)', 0, t * 0.07);
       pass(pts, t * 0.29, main, 0, 0);
-      pass(pts, t * 0.08, 'rgba(255,255,255,.3)', -t * 0.035, -t * 0.05);
+      pass(pts, t * 0.1, main, 0, t * 0.012);
+      pass(pts, t * 0.08, 'rgba(255,248,230,.22)', -t * 0.03, -t * 0.04);
     }
   }
   c.lineCap = 'butt'; c.lineJoin = 'miter';
@@ -1686,6 +1731,19 @@ let deadPrev = false;                              // death / respawn edge for i
 let doorReact = { pencil: 0, eraser: 0 };         // doors breathe and react (§32)
 let hazardT = 0, padSquash = new Map();           // hazards move (§43), pads compress (§42)
 let devAudio = params.get('audio') === '1';        // §61 audio diagnostics overlay: ?audio=1
+const showcase = params.get('anim') === '1';       // developer animation reel: ?mode=tv&anim=1
+const SHOWCASE_REEL = [
+  { name: 'idle', vx: 0, ground: true },
+  { name: 'walk', vx: 2.6, ground: true },
+  { name: 'run', vx: 5.2, ground: true },
+  { name: 'jump', vx: 1.2, ground: false, vy: -5 },
+  { name: 'draw', vx: 0, ground: true, tool: 'pencil' },
+  { name: 'erase', vx: 0, ground: true, tool: 'eraser' },
+  { name: 'hurt', vx: 0, ground: true, hurt: true },
+  { name: 'victory', vx: 0, ground: true, won: true },
+  { name: 'look', vx: 0, ground: true, look: true },
+];
+let showcaseT = 0, showcaseI = 0;
 function applySkin(slot, msg) {
   const kind = slot === 0 ? 'pencil' : slot === 1 ? 'eraser' : null;
   if (!kind || !msg || msg.role !== kind) return;
@@ -1743,20 +1801,31 @@ function drawPlayer(kind, p, o, now, offX) {
   ctx.restore();
 }
 
-/* Dust motes: warm specks that drift and shimmer over the board, so the page never sits still. */
+/* Graphite grains and paper fibres drifting over the board — materials, not sparkles. */
 const MOTES = [];
-for (let i = 0; i < 34; i++) MOTES.push({ x: (i * 0.7547) % 1, y: (i * 0.5698) % 1, r: 0.03 + (i % 4) * 0.012, v: 0.012 + (i % 5) * 0.006, ph: i * 1.7 });
+for (let i = 0; i < 34; i++) MOTES.push({ x: (i * 0.7547) % 1, y: (i * 0.5698) % 1, r: 0.018 + (i % 4) * 0.008, v: 0.008 + (i % 5) * 0.004, ph: i * 1.7, kind: i % 3 });
 function drawMotes(now, ox, oy, t, W, H) {
   ctx.save();
   ctx.beginPath(); ctx.rect(ox, oy, W * t, H * t); ctx.clip();
+  ctx.lineCap = 'round';
   for (const m of MOTES) {
     const sec = now / 1000;
-    const px = ((m.x + Math.sin(sec * 0.4 + m.ph) * 0.02) % 1 + 1) % 1;
+    const px = ((m.x + Math.sin(sec * 0.35 + m.ph) * 0.02) % 1 + 1) % 1;
     const py = ((m.y - sec * m.v) % 1 + 1) % 1;
-    const a = 0.28 + 0.22 * Math.sin(sec * 2.1 + m.ph);
-    ctx.globalAlpha = Math.max(0.05, a);
-    ctx.fillStyle = '#FFF6D8';
-    ctx.beginPath(); ctx.arc(ox + px * W * t, oy + py * H * t, m.r * t, 0, TAU); ctx.fill();
+    const a = 0.18 + 0.14 * Math.sin(sec * 1.6 + m.ph);
+    ctx.globalAlpha = Math.max(0.04, a);
+    const x = ox + px * W * t, y = oy + py * H * t;
+    if (m.kind === 0) {
+      ctx.strokeStyle = '#3A3540';
+      ctx.lineWidth = Math.max(0.8, t * 0.012);
+      ctx.beginPath(); ctx.moveTo(x - m.r * t * 1.4, y); ctx.quadraticCurveTo(x, y - m.r * t, x + m.r * t * 1.4, y + m.r * t * 0.3); ctx.stroke();
+    } else if (m.kind === 1) {
+      ctx.fillStyle = '#E9B9C7';
+      ctx.beginPath(); ctx.ellipse(x, y, m.r * t * 0.7, m.r * t * 0.45, 0.4, 0, TAU); ctx.fill();
+    } else {
+      ctx.fillStyle = '#4A4450';
+      ctx.beginPath(); ctx.ellipse(x, y, m.r * t * 0.55, m.r * t * 0.4, 0.3, 0, TAU); ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -2074,6 +2143,7 @@ function drawIntroSequence(c, o, u) {
   if (u >= 1) return;
   const { ox, oy, t, W, H } = o;
   const e = 1 - Math.pow(1 - u, 2.2);
+  const L = LEVELS[currentLevel];
   c.save();
   // The border is ruled first, then the sheet is already there.
   c.strokeStyle = 'rgba(42,42,48,.55)';
@@ -2089,6 +2159,18 @@ function drawIntroSequence(c, o, u) {
   c.moveTo(ox + t * 0.42, oy + t * 0.2);
   c.lineTo(ox + t * 0.42, oy + t * 0.2 + (H * t - t * 0.4) * e);
   c.stroke();
+  // Handwritten title appears as a stroke, then settles.
+  if (L && u > 0.18 && u < 0.92) {
+    const fade = u < 0.38 ? (u - 0.18) / 0.2 : u > 0.72 ? (0.92 - u) / 0.2 : 1;
+    c.globalAlpha = Math.max(0, fade) * 0.85;
+    c.fillStyle = '#2A2A30';
+    c.textAlign = 'center';
+    c.font = `${Math.round(t * 0.28)}px "Courier Prime", monospace`;
+    const title = (L.name || '').toUpperCase();
+    const shown = title.slice(0, Math.max(1, Math.floor(title.length * clamp((u - 0.18) / 0.35, 0, 1))));
+    c.fillText(shown, ox + W * t * 0.5, oy + t * 0.55);
+    c.globalAlpha = 1;
+  }
   // A soft vignette while the page settles.
   const g = c.createRadialGradient(ox + W * t / 2, oy + H * t / 2, Math.min(W, H) * t * 0.2, ox + W * t / 2, oy + H * t / 2, Math.max(W, H) * t * 0.75);
   g.addColorStop(0, 'rgba(30,26,24,0)');
@@ -2125,8 +2207,8 @@ function drawTv(now) {
 
   // §47: shake only when something earned it — a hard landing, a page tear, a gate, a chapter change.
   const shake = FX.shakeNow();
-  const sx = (shake > 0.01 ? (Math.random() * 2 - 1) * shake * t * 0.2 : 0) + cam.x * t + (anim.world.shakeX || 0) * t;
-  const sy = (shake > 0.01 ? (Math.random() * 2 - 1) * shake * t * 0.2 : 0) + cam.y * t + (anim.world.shakeY || 0) * t;
+  const sx = (shake > 0.01 ? Math.sin(now * 0.091) * shake * t * 0.2 : 0) + cam.x * t + (anim.world.shakeX || 0) * t;
+  const sy = (shake > 0.01 ? Math.cos(now * 0.073) * shake * t * 0.14 : 0) + cam.y * t + (anim.world.shakeY || 0) * t;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -2187,6 +2269,18 @@ function drawTv(now) {
     drawPageCollapse(ctx, { ox, oy, t, W, H }, clamp((cine.win - 0.25) / 0.75, 0, 1));
   }
   if (cine.win > 0) drawWinStamp(ctx, canvas.width / dpr, canvas.height / dpr, cine.win, t);
+  if (showcase) {
+    const beat = SHOWCASE_REEL[showcaseI];
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    ctx.save();
+    ctx.fillStyle = 'rgba(29,22,25,.72)';
+    ctx.fillRect(16, h - 52, 280, 36);
+    ctx.fillStyle = '#F5E7C9';
+    ctx.font = '16px "Courier Prime", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('ANIM  ' + (beat ? beat.name : '').toUpperCase(), 28, h - 28);
+    ctx.restore();
+  }
   drawAudioDiag(ctx, canvas.width / dpr, canvas.height / dpr);
 
   // Screen-space paper scraps.
@@ -2397,7 +2491,15 @@ function setupEventBus() {
     const key = Math.round(ev.x - 0.5) + ',' + Math.round(ev.y);
     padSquash.set(key, 1);
     audio.sfx('bounce'); FX.worldBurst(ev.x, ev.y, { material: 'red', count: 7, speed: 2.4, lift: 0.8 }); });
-  bus.on(EV.LEVEL_COMPLETE, () => { audio.sfx('clear'); FX.confettiBurst(150); });
+  bus.on(EV.LEVEL_COMPLETE, (ev) => {
+    audio.sfx('clear');
+    FX.confettiBurst(120);
+    if (ev && ev.x != null) {
+      FX.worldBurst(ev.x, ev.y, { material: 'red', count: 16, speed: 3.4, lift: 1.4 });
+      FX.worldBurst(ev.x, ev.y, { material: 'graphite', count: 12, speed: 2.6, lift: 1.1 });
+      FX.worldBurst(ev.x, ev.y, { material: 'paper', count: 10, speed: 2.2, lift: 1.8 });
+    }
+  });
   bus.on(EV.LEVEL_START, () => { cine = { win: 0, winAt: 0, stamped: false }; });
 }
 
@@ -2478,6 +2580,30 @@ function handleSimEvents(now) {
   prevFallKeys = cur;
 }
 
+function runShowcase(dt) {
+  showcaseT += dt;
+  if (showcaseT > 1.8) { showcaseT = 0; showcaseI = (showcaseI + 1) % SHOWCASE_REEL.length; }
+  const beat = SHOWCASE_REEL[showcaseI];
+  const L = LEVELS[currentLevel] || LEVELS[0];
+  const py = (L.pencilStart && L.pencilStart[1]) || 8;
+  const ey = (L.eraserStart && L.eraserStart[1]) || 8;
+  const players = {
+    pencil: { x: 6.4, y: py, vx: beat.vx, vy: beat.vy || 0, onGround: beat.ground, dead: false },
+    eraser: { x: 9.6, y: ey, vx: beat.vx, vy: beat.vy || 0, onGround: beat.ground, dead: false },
+  };
+  previewCache = {
+    level: currentLevel,
+    grid: L.tiles.map((r) => r.split('')),
+    players,
+    inkStrokes: [], fallTimers: {}, switches: (L.switches || []).map((s) => ({ ...s, open: false })),
+    openGates: new Set(), meters: { pencil: 5, eraser: 4 }, dead: false,
+  };
+  const tools = { pencil: beat.tool === 'pencil', eraser: beat.tool === 'eraser' };
+  if (beat.hurt) { anim.char.pencil.hurtT = 0.4; anim.char.eraser.hurtT = 0.4; }
+  anim.update(dt, players, tools, { won: !!beat.won, dead: false });
+  backdrop.update(dt, { level: currentLevel, chapter: chapterOf(L.id), players, camera: anim.camera });
+}
+
 function tvLoop(now) {
   requestAnimationFrame(tvLoop);
   const realDt = (now - lastTime) / 1000;
@@ -2485,6 +2611,13 @@ function tvLoop(now) {
   lastTime = now;
   frameDt = dt || 1 / 60;
   if (canvas.width < 4) return;
+  if (showcase) {
+    runShowcase(dt);
+    FX.update(dt);
+    drawTv(now);
+    syncHooks();
+    return;
+  }
 
   // Pause: latched by the phone Pause buttons; also held while a phone is missing.
   const wantUserPause = userPause;
@@ -3072,6 +3205,12 @@ function initPhone() {
 /* ================= boot ================= */
 function initTv() {
   $('tv').hidden = false;
+  if (showcase) {
+    started = true;
+    currentLevel = 0;
+    anim.startLevel({ chapter: 1 });
+    hideOverlay();
+  }
   // The loading page is drawn, not spun: it leaves as soon as the first frame exists (§89).
   setTimeout(() => {
     const lp = $('tvLoad');

@@ -122,7 +122,7 @@ const TRACKS = {
   },
 };
 
-const DEFAULT_VOLUMES = { music: 0.7, sfx: 0.9, ui: 0.8 };
+const DEFAULT_VOLUMES = { music: 0.88, sfx: 0.72, ui: 0.8 };
 const LOOP = 32;
 
 const audio = (() => {
@@ -140,10 +140,11 @@ const audio = (() => {
       const AC = host.AudioContext || host.webkitAudioContext;
       if (!AC) return;
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = 0.85;
+      master = ctx.createGain(); master.gain.value = 0.95;
       comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -10; comp.knee.value = 12; comp.ratio.value = 4;
-      comp.attack.value = 0.004; comp.release.value = 0.16;
+      // A gentle limiter, not a duck: SFX used to squash the score into silence.
+      comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 2.4;
+      comp.attack.value = 0.008; comp.release.value = 0.22;
       master.connect(comp); comp.connect(ctx.destination);
       musicBus = ctx.createGain(); musicBus.gain.value = volumes.music; musicBus.connect(master);
       musicFilter = ctx.createBiquadFilter();
@@ -360,7 +361,7 @@ const audio = (() => {
     o.frequency.setValueAtTime(f * 1.02, t);
     o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
     o2.frequency.value = f * 2;
-    env(g, t, 0.21, 0.006, dur);
+    env(g, t, 0.28, 0.006, dur);
     o.connect(g); o2.connect(g); g.connect(dest);
     o.start(t); o2.start(t); o.stop(t + dur + 0.04); o2.stop(t + dur + 0.04);
   }
@@ -431,18 +432,18 @@ const audio = (() => {
     const loud = intensity;
     // Chord comping: a sustained warm bed on bar 1 plus syncopated stabs on off-beats.
     if (step % 8 === 0) {
-      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 7.2, dest, tr.comp === 'warm' ? 0.075 : 0.08);
+      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 7.2, dest, tr.comp === 'warm' ? 0.12 : 0.14);
     }
     if (step % 8 === 3 || step % 8 === 6) {
-      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 1.2, dest, 0.07);
+      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 1.2, dest, 0.11);
     }
     const bassLine = (bSection && tr.bassB) ? tr.bassB : tr.bass;
     const b = bassLine ? bassLine[step] : (step % 4 === 0 ? tr.pads[bar][0] - 12 : 0);
     if (b) bassNote(b, t, (60 / tr.bpm / 2) * 0.9, dest);
     const melLine = (bSection && tr.melB) ? tr.melB : tr.mel;
     const m = melLine[step];
-    if (m) voiceNote(tr.lead || tr.voice, m, t, (60 / tr.bpm / 2) * 1.7, dest, 0.12 + 0.07 * loud);
-    if (tr.arp && tr.arp[step]) voiceNote(tr.voice, tr.arp[step], t, (60 / tr.bpm / 2) * 0.85, dest, 0.07);
+    if (m) voiceNote(tr.lead || tr.voice, m, t, (60 / tr.bpm / 2) * 1.7, dest, 0.22 + 0.1 * loud);
+    if (tr.arp && tr.arp[step]) voiceNote(tr.voice, tr.arp[step], t, (60 / tr.bpm / 2) * 0.85, dest, 0.12);
         // Layers come and go with the action: no hats on a still page, the arpeggio only once it is busy.
     if (tr.perc !== 'none' && (loud > 0.28 || step % 4 === 0)) percussion(tr.groove || tr.perc, step, t);
     if (loud > 0.55 && step % 2 === 1) hat(t, 0.025 + 0.03 * loud);
@@ -674,7 +675,11 @@ const audio = (() => {
 
   function unlock() {
     ensure();
-    if (wanted && enabled && ctx && ctx.state === 'running' && !mTimer) startMusic(trackName || 'menu');
+    if (!ctx || !enabled) return;
+    if (wanted) {
+      if (!mTimer) startMusic(trackName || 'menu');
+      else if (ctx.state === 'running') fadeMusic(1, 0.35);
+    }
   }
 
   // Every gain in the chain, plus what the scheduler has done. This is what the dev overlay prints

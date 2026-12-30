@@ -266,17 +266,21 @@ function update(self, dt, players, tools, opts = {}) {
 
   const p = players.pencil, e = players.eraser;
   const mid = ((p ? p.x : 8) + (e ? e.x : 8)) / 2 - 8;
+  const sep = Math.abs((p ? p.x : 8) - (e ? e.x : 8));
 
-  // ---- camera (§46): follow, look-ahead, landing/door/victory pushes, never constant shake ----
+  // ---- camera: follow, look-ahead, cooperation framing, never constant shake ----
   const c = self.camera;
   const lead = (((p && p.vx) || 0) + ((e && e.vx) || 0)) * 0.5;
   c.x = approach(c.x, mid * 0.014 + clamp(lead, -4, 4) * 0.006, dt, 2.2);
-  c.y = approach(c.y, Math.sin(W.time * 0.55) * 0.01, dt, 2);
+  c.y = approach(c.y, Math.sin(W.time * 0.55) * 0.012, dt, 2);
   c.tilt = approach(c.tilt, Math.sin(W.time * 0.3) * 0.0025, dt, 2);
   if (c.zoomPush) { c.zoom += c.zoomPush; c.zoomPush = 0; }
   let zoomTarget = 1;
   if (opts.won) zoomTarget = 1.06;
-  else if (opts.doorHug) zoomTarget = 1.025;
+  else if (opts.doorHug) zoomTarget = 1.028;
+  else if (sep > 7) zoomTarget = 0.97;          // they split: the page widens to hold both
+  else if (sep < 2.2) zoomTarget = 1.03;        // they reunite: the frame tightens
+  else if (tools.pencil || tools.eraser) zoomTarget = 1.016;
   else if (opts.hazardNear) zoomTarget = 1.012;
   c.zoom = approach(c.zoom, zoomTarget, dt, opts.won ? 1.1 : 2.4);
   c.push = approach(c.push, opts.won ? 1 : 0, dt, 1.2);
@@ -438,14 +442,17 @@ function holdFor(state) {
 function idleState(a, dt) {
   a.idleTimer -= dt;
   if (a.idleTimer <= 0) {
-    a.idleVar = (a.idleVar + 1) % 4;
-    a.idleTimer = 2.4 + Math.random() * 3.2;
+    a.idleVar = (a.idleVar + 1) % 6;
+    a.idleTimer = 2.2 + Math.random() * 2.8;
     if (a.idleVar === 0) return STATES.LOOK_UP;
     if (a.idleVar === 1) return STATES.IDLE_VARIATION_1;
-    if (a.idleVar === 2) return STATES.IDLE_VARIATION_2;
+    if (a.idleVar === 2) return STATES.LOOK_PARTNER;
+    if (a.idleVar === 3) return STATES.IDLE_VARIATION_2;
+    if (a.idleVar === 4) return STATES.LOOK_DOWN;
     return STATES.IDLE;
   }
-  if (a.state === STATES.IDLE_VARIATION_1 || a.state === STATES.IDLE_VARIATION_2 || a.state === STATES.LOOK_UP || a.state === STATES.LOOK_DOWN) {
+  if (a.state === STATES.IDLE_VARIATION_1 || a.state === STATES.IDLE_VARIATION_2
+    || a.state === STATES.LOOK_UP || a.state === STATES.LOOK_DOWN || a.state === STATES.LOOK_PARTNER) {
     if (a.stateT < 1.4) return a.state;
   }
   return STATES.IDLE;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WORLDS, worldOfLevel, levelIdsIn, validateWorlds } from "../worlds.js";
+import { WORLDS, worldOfLevel, levelIdsIn, validateWorlds, CHAPTER_LOOK, chapterLook } from "../worlds.js";
 import { LEVELS } from "../levels.js";
 
 test("the shipped worlds are valid for the shipped levels", () => {
@@ -32,6 +32,16 @@ test("overlap, gaps and a misplaced boss are caught", () => {
   assert.equal(r.ok, false);
   assert.ok(r.errors.some((e) => /levels 5 is in worlds|level 5/.test(e)));
   assert.ok(r.errors.some((e) => /boss must be its last level/.test(e)));
+});
+
+test("each chapter has a visual identity (palette, density, feeling)", () => {
+  for (let i = 1; i <= 6; i++) {
+    const look = chapterLook(i);
+    assert.ok(look.feeling && look.accent && look.paper, `chapter ${i}`);
+    assert.ok(look.density >= 0 && look.density <= 1);
+    assert.equal(CHAPTER_LOOK[i].feeling, look.feeling);
+  }
+  assert.equal(chapterLook(99).feeling, CHAPTER_LOOK[1].feeling);
 });
 
 test("an available world may not list levels that do not exist", () => {

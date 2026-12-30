@@ -1,8 +1,3 @@
-// The six worlds of the game. A world is a contiguous range of level IDs. Worlds marked
-// 'planned' are not finished yet; their level IDs are reserved so save data keeps its meaning
-// when the levels are added. Twelve levels are built: 1-10 fill the first two worlds, and 11-12
-// are the first two of the Eraser Factory.
-
 // The six drafts of the manuscript the game takes place in (see docs/THEME.md). A chapter is a state
 // of the page, not a place: the further in, the more of it has been struck out.
 export const WORLDS = [
@@ -14,6 +9,21 @@ export const WORLDS = [
   { id: 5, name: 'Rewrite', chapter: 'V', first: 21, last: 25, status: 'planned', boss: null },
   { id: 6, name: 'Final Proof', chapter: 'VI', first: 26, last: 30, status: 'planned', boss: 30 },
 ];
+
+// Visual identity of each chapter: palette, mark density, motion. Gameplay is unchanged; this is
+// what the page *looks like* while you play it. Backdrop, board and FX all read from here.
+export const CHAPTER_LOOK = Object.freeze({
+  1: { feeling: 'discovery', accent: '#5A5A66', paper: '#FFFCF2', shade: '#F2E2C4', density: 0.28, motion: 0.45, marks: 'graphite' },
+  2: { feeling: 'curiosity', accent: '#3A4A62', paper: '#FFF8EC', shade: '#E9D6B4', density: 0.55, motion: 0.7, marks: 'notes' },
+  3: { feeling: 'mystery', accent: '#8E1F1B', paper: '#F7EBD6', shade: '#D9C49A', density: 0.62, motion: 0.85, marks: 'ghost' },
+  4: { feeling: 'pressure', accent: '#C4362F', paper: '#F6E4D0', shade: '#DCC09A', density: 0.78, motion: 1.05, marks: 'red' },
+  5: { feeling: 'chaos', accent: '#6A4526', paper: '#F3E2C4', shade: '#CDB48A', density: 0.9, motion: 1.2, marks: 'rewrite' },
+  6: { feeling: 'finale', accent: '#2A2A30', paper: '#FFFDF6', shade: '#E7D7B6', density: 0.4, motion: 0.95, marks: 'proof' },
+});
+
+export function chapterLook(chapter) {
+  return CHAPTER_LOOK[chapter] || CHAPTER_LOOK[1];
+}
 
 export function worldOfLevel(levelId, worlds = WORLDS) {
   return worlds.find((w) => levelId >= w.first && levelId <= w.last) || null;
