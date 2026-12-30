@@ -82,6 +82,7 @@ export const RATE_CLASSES = {
   input: { rate: 30, burst: 60 },      // controller frames (client sends about 12.5/s)
   stroke: { rate: 20, burst: 40 },     // draw / rub strokes
   control: { rate: 5, burst: 10 },     // select, retry, next, pause
+  skin: { rate: 1, burst: 5 },         // look changes (a few per session; one resend on reconnect)
   ping: { rate: 4, burst: 8 },
   room: { rate: 0.5, burst: 5 },       // hello (join / reconnect)
   admin: { rate: 100, burst: 200 },    // TV relay traffic
@@ -93,6 +94,7 @@ export function rateClassFor(type, role) {
   if (type === "input") return "input";
   if (type === "draw" || type === "rub") return "stroke";
   if (type === "ping") return "ping";
+  if (type === "skin") return "skin";
   return "control";
 }
 
