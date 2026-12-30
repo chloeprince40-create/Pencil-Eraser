@@ -6,7 +6,7 @@
 import { initState, step, starsFor, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
-import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, PAD_SPAN, reconnectDelayMs, LOOK_PARTS, cleanLook } from './protocol.js';
+import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, PAD_SPAN, reconnectDelayMs, LOOK_PARTS, cleanLook, modelPreset } from './protocol.js';
 import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel } from './worlds.js';
 import { createSaveManager } from './save-manager.js';
@@ -61,6 +61,11 @@ const I18N = {
     clear: 'Level cleared!', next: 'Next level', select: 'Choose a level', close: 'Close', retry: 'Retry',
     paused: 'Paused', pauseHint: 'Press Pause on a controller to resume.', musicHint: 'Tap the TV once to start the soundtrack.', dropTitle: 'A player dropped out', dropBody: 'The game is paused. On the missing phone, open Ink & Rubber, type this code and tap Join. The character returns to its own place.', dropWaiting: 'Waiting for', dropBack: 'Back in the game:',
     soundTitle: 'Sound', soundMusic: 'Music', soundSfx: 'Effects', soundUi: 'Interface', back: 'Back',
+    soundTest: 'Test', soundLive: 'Audio running', soundLocked: 'Audio locked - press the TV once anywhere',
+    soundTestHint: 'A test plays on that channel only. If the music test is silent, the music is muted, not missing.',
+    sfxHint: 'Each mark on the page has its own sound. Tap one to hear it before you decide it is wrong.',
+    sfx_draw: 'graphite', sfx_rub: 'rub', sfx_paper: 'page', sfx_tear: 'tear',
+    sfx_plate: 'stamp', sfx_gate: 'clip', sfx_sharpen: 'sharpen', sfx_clear: 'revision',
     tipScissors: 'Scissors: touch them and the level starts again.', tipBand: 'Rubber band: stand on it to spring up.',
     tipRuler: 'Ruler: a one-way ledge. Stand on it, or jump up through it from below.', tipClipGate: 'Paper clip: a gate that lifts when its button is pressed.',
     tipBinderClip: 'Binder clip: it opens and shuts on a timer.', tipNote: 'Sticky note: it drops a moment after you stand on it.',
@@ -82,6 +87,11 @@ const I18N = {
     clear: 'Niveau terminé !', next: 'Niveau suivant', select: 'Choisir un niveau', close: 'Fermer', retry: 'Rejouer',
     paused: 'Pause', pauseHint: 'Appuie sur Pause sur une manette pour reprendre.', musicHint: 'Touche la TV une fois pour lancer la musique.', dropTitle: 'Un joueur s’est déconnecté', dropBody: 'Le jeu est en pause. Sur le téléphone manquant, ouvre Ink & Rubber, entre ce code et touche Rejoindre. Le personnage revient à sa place.', dropWaiting: 'En attente de', dropBack: 'De retour :',
     soundTitle: 'Son', soundMusic: 'Musique', soundSfx: 'Effets', soundUi: 'Interface', back: 'Retour',
+    soundTest: 'Essai', soundLive: 'Audio actif', soundLocked: 'Audio bloque - touchez la TV une fois',
+    soundTestHint: "Un essai ne joue que sur ce canal. Si l'essai musique est muet, la musique est coupee, pas absente.",
+    sfxHint: "Chaque marque sur la page a son propre son. Touchez-en une pour l'entendre avant de la juger.",
+    sfx_draw: 'mine', sfx_rub: 'gomme', sfx_paper: 'page', sfx_tear: 'dechirure',
+    sfx_plate: 'tampon', sfx_gate: 'trombone', sfx_sharpen: 'taille', sfx_clear: 'revision',
     tipScissors: 'Ciseaux : si vous les touchez, le niveau recommence.', tipBand: 'Élastique : posez-vous dessus pour rebondir.',
     tipRuler: 'Règle : une marche à sens unique. Posez-vous dessus, ou sautez à travers par en dessous.', tipClipGate: 'Trombone : une porte qui se lève quand son bouton est pressé.',
     tipBinderClip: 'Pince à dossier : elle s\'ouvre et se ferme à intervalles.', tipNote: 'Post-it : il tombe peu après que vous vous êtes posé dessus.',
@@ -236,7 +246,8 @@ let prevFallKeys = new Set();
 let lastTime = performance.now();
 let frameDt = 1 / 60;
 function syncHooks() {
-  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, musicRunning: audio.running, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } }, start: (i) => startLevel(i) };
+  window.__pe = { mode, peerCount, started, overlayKind, level: currentLevel, levelStarted: !!gameState, music: audio.playing, musicTrack: audio.track, musicRunning: audio.running, skin: { pencil: { ...SKIN.pencil }, eraser: { ...SKIN.eraser } }, volumes: audio.getVolumes(),
+    audioLocked: !audio.running, start: (i) => startLevel(i) };
   window.gameState = gameState;
 }
 
@@ -379,7 +390,19 @@ function showLevelSelect() {
       <div class="pillRow"><button class="btn ghost" id="closeSelect" type="button">${T('close')}</button></div>
     </div>`, 'select');
   const grid = $('levelGrid');
+  // The select is grouped by draft, not by number: each chapter is a state of the page, so the
+  // heading is the chapter's number and name (docs/THEME.md §7).
   LEVELS.forEach((L, i) => {
+    const w = worldOfLevel(L.id, WORLDS);
+    const key = w ? w.id : 0;
+    let group = grid.querySelector(`[data-world="${key}"]`);
+    if (!group) {
+      group = document.createElement('section');
+      group.className = 'chapterGroup';
+      group.dataset.world = String(key);
+      group.innerHTML = `<h3 class="chapterHead"><span class="chapterNum">${w ? w.chapter : '—'}</span><span class="chapterName">${w ? w.name.toUpperCase() : ''}</span></h3><div class="chapterGrid"></div>`;
+      grid.appendChild(group);
+    }
     const rec = progress.get(L.id);
     const cleared = rec.cleared;
     const open = progress.isUnlocked(L.id);
@@ -388,7 +411,7 @@ function showLevelSelect() {
     const card = document.createElement('button');
     card.type = 'button';
     card.disabled = !open;
-    card.className = 'lvlCard w' + Math.floor(i / 5) + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '') + (open ? '' : ' locked');
+    card.className = 'lvlCard' + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '') + (open ? '' : ' locked');
     card.style.setProperty('--i', i);
     card.innerHTML = `<canvas width="240" height="140"></canvas>
       <div class="lvlNum">${T('level')} ${i + 1}</div>
@@ -397,7 +420,7 @@ function showLevelSelect() {
       <div class="lvlTime">${bt ? T('best') + ' ' + bt.toFixed(1) + 's' : ''}</div>`;
     drawThumb(card.querySelector('canvas'), L);
     card.onclick = () => { if (!open) return; levelSelect = false; audio.sfx('tap'); startLevel(i); };
-    grid.appendChild(card);
+    group.querySelector('.chapterGrid').appendChild(card);
   });
   const cb = $('closeSelect'); if (cb) cb.onclick = () => { levelSelect = false; hideOverlay(); };
   bindLangButtons();
@@ -405,17 +428,44 @@ function showLevelSelect() {
 // Volume panel (TV). Changes apply live and are saved per device. `back` is 'room' or 'pause'.
 function showSound(back) {
   const v = audio.getVolumes();
-  const row = (id, label, val) => `<label class="volRow"><span>${T(label)}</span><input id="${id}" type="range" min="0" max="100" step="5" value="${Math.round(val * 100)}"></label>`;
+  // Every bus gets its own level, a live percentage and a test phrase: if the music is silent while
+  // the effects are not, this panel says in one press whether the music chain or the score is at fault.
+  const row = (id, label, val) => `
+    <div class="volRow">
+      <span>${T(label)}</span>
+      <input id="${id}" type="range" min="0" max="100" step="5" value="${Math.round(val * 100)}">
+      <output class="volNum" id="${id}Num">${Math.round(val * 100)}%</output>
+      <button class="btn ghost volTest" id="${id}Test" type="button">${T('soundTest')}</button>
+    </div>`;
   setOverlay(`
     <div class="panel">
       <h2>${T('soundTitle')}</h2>
+      <p class="hint">${audio.running ? T('soundLive') : T('soundLocked')}</p>
       ${row('volMusic', 'soundMusic', v.music)}
       ${row('volSfx', 'soundSfx', v.sfx)}
       ${row('volUi', 'soundUi', v.ui)}
+      <p class="hint">${T('soundTestHint')}</p>
+      <p class="hint">${T('sfxHint')}</p>
+      <div class="pillRow sfxRow">${['draw', 'rub', 'paper', 'tear', 'plate', 'gate', 'sharpen', 'clear']
+        .map((n) => `<button class="btn ghost sfxTest" data-sfx="${n}" type="button">${T('sfx_' + n)}</button>`).join('')}</div>
       <div class="pillRow"><button class="btn mint" id="soundBackBtn" type="button">${T('back')}</button></div>
     </div>`, 'sound');
-  const bind = (id, bus) => { const el = $(id); if (el) el.oninput = () => { audio.setVolume(bus, Number(el.value) / 100); saveVolumes(); }; };
+  const bind = (id, bus) => {
+    const el = $(id), num = $(id + 'Num'), test = $(id + 'Test');
+    if (el) el.oninput = () => {
+      const pct = Number(el.value);
+      audio.setVolume(bus, pct / 100);
+      if (num) num.textContent = pct + '%';
+      saveVolumes();
+    };
+    if (test) test.onclick = () => { audio.unlock(); audio.testBus(bus); };
+  };
   bind('volMusic', 'music'); bind('volSfx', 'sfx'); bind('volUi', 'ui');
+  // Each effect can be auditioned on its own, so "I do not like the sounds" can be answered with
+  // "here is the one you do not like" instead of turning the bus down.
+  document.querySelectorAll('.sfxTest').forEach((b) => {
+    b.onclick = () => { audio.unlock(); audio.sfx(b.dataset.sfx); };
+  });
   const bb = $('soundBackBtn');
   if (bb) bb.onclick = () => { if (back === 'pause') showPaused(); else showRoomCode(); };
 }
@@ -816,7 +866,7 @@ function rebuildBoard() {
 
   // Warm wooden desk with planks and a little grain.
   let g = c.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#E9B47E'); g.addColorStop(0.5, '#CF8D56'); g.addColorStop(1, '#A66839');
+  g.addColorStop(0, '#C8A184'); g.addColorStop(0.5, '#AE8567'); g.addColorStop(1, '#8E6A50');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   const plank = Math.max(60, H / 4);
   for (let i = 0; i * plank < H; i++) {
@@ -845,10 +895,32 @@ function rebuildBoard() {
   g = c.createLinearGradient(sx, sy, sx + sw, sy + sh);
   g.addColorStop(0, '#FFFCF2'); g.addColorStop(0.5, '#FFF6E3'); g.addColorStop(1, '#F6E6C4');
   c.fillStyle = g; c.beginPath(); c.roundRect(sx, sy, sw, sh, R); c.fill();
-  // Dot-grid paper.
-  c.fillStyle = 'rgba(122,103,131,.22)';
-  for (let x = ox + t / 2; x < ox + L.width * t; x += t / 2) for (let y = oy + t / 2; y < oy + L.height * t; y += t / 2) {
-    c.beginPath(); c.arc(x, y, Math.max(1, t * 0.016), 0, TAU); c.fill();
+  // Ruled manuscript paper: faint writing rules, a red margin, and a folded corner. The page is the
+  // world (docs/THEME.md), so it carries the same marks the level is about.
+  c.save();
+  c.beginPath(); c.roundRect(sx, sy, sw, sh, R); c.clip();
+  c.strokeStyle = 'rgba(90,120,160,.20)';
+  c.lineWidth = Math.max(1, t * 0.012);
+  for (let y = oy + t * 0.9; y < oy + L.height * t; y += t * 0.5) {
+    c.beginPath(); c.moveTo(ox, y); c.lineTo(ox + L.width * t, y); c.stroke();
+  }
+  c.strokeStyle = 'rgba(196,54,47,.30)';
+  c.lineWidth = Math.max(1.5, t * 0.02);
+  c.beginPath(); c.moveTo(ox + t * 0.42, oy); c.lineTo(ox + t * 0.42, oy + L.height * t); c.stroke();
+  // The state of the draft. Chapter I is a clean pass; by VI almost everything is struck out.
+  paintPageState(c, ox, oy, L, t, chapterOf(L.id));
+  c.restore();
+  // Folded corner: a page that has been handled.
+  {
+    const fx = ox + L.width * t, fy = oy, fr = t * 0.34;
+    c.save();
+    c.fillStyle = 'rgba(217,196,154,.85)';
+    c.beginPath(); c.moveTo(fx - fr, fy); c.lineTo(fx, fy + fr); c.lineTo(fx, fy); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,252,242,.9)';
+    c.beginPath(); c.moveTo(fx - fr, fy); c.lineTo(fx, fy + fr); c.lineTo(fx - fr * 0.15, fy + fr * 0.15); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(42,42,48,.28)'; c.lineWidth = Math.max(1, t * 0.012);
+    c.beginPath(); c.moveTo(fx - fr, fy); c.lineTo(fx, fy + fr); c.stroke();
+    c.restore();
   }
 
   // Desk props around the sheet: decoration only, kept outside the grid (decor.js).
@@ -860,7 +932,7 @@ function rebuildBoard() {
       const code = G[y][x];
       const px = ox + x * t, py = oy + y * t;
       if (code === '#' || code === 'p') paintWall(c, G, x, y, px, py, t);
-      else if (code === 'i') paintInkTile(c, px, py, t);
+      else if (code === 'i') paintInkTile(c, G, x, y, px, py, t);
       else if (code === '^') paintSpikes(c, px, py, t);
       else if (code === 'b') paintBounce(c, px, py, t);
       else if (code === 'u') paintLedge1(c, px, py, t);
@@ -880,9 +952,21 @@ function rebuildBoard() {
   c.fillStyle = lamp; c.fillRect(0, 0, W, H);
   boardDirty = false;
 }
+// The four materials of the manuscript (docs/THEME.md). Every symbol below draws from this palette,
+// so nothing on the page can drift into toy colours.
+const MAT = {
+  paper: '#FFFCF2', paperShade: '#F2E2C4', paperDeep: '#D9C49A',
+  ink: '#2A2A30', inkSoft: '#5A5A66', inkPale: '#9A9AA6',
+  red: '#C4362F', redDeep: '#8E1F1B', redPale: 'rgba(196,54,47,.35)',
+  dust: '#F3D3DC', dustDeep: '#E9B9C7',
+  steel: '#8D97A3',
+};
+
+// Both doors are editorial marks, not house doors: the Pencil's is a drawn opening with a caret
+// ('insert here') over it, the Eraser's is a hole rubbed through the page. See docs/THEME.md.
 const DOOR = {
-  pencil: { frame: '#FFE3A3', frameDark: '#D9913A', light: '#FFD77A', main: '#FFC24B', dark: '#E8921F', flag: '#FF9E3D', flagLight: '#FFD08A' },
-  eraser: { frame: '#FFD0E0', frameDark: '#E0588A', light: '#FFC4DA', main: '#FF8FB1', dark: '#E0588A', flag: '#FF6F9C', flagLight: '#FFB0CB' },
+  pencil: { kind: 'insert', ink: '#2A2A30', inkSoft: '#5A5A66', mark: '#C4362F', paper: '#FFFCF2', shadow: 'rgba(42,42,48,.22)' },
+  eraser: { kind: 'delete', ink: '#2A2A30', inkSoft: '#7A6A72', mark: '#8E1F1B', paper: '#F6E6C4', shadow: 'rgba(42,42,48,.20)' },
 };
 
 function archPath(c, cx, top, base, w) {
@@ -897,26 +981,31 @@ function archPath(c, cx, top, base, w) {
 function paintBounce(c, px, py, t) {
   c.save();
   const y0 = py + t * 0.72;
-  c.fillStyle = '#6B7280';
+  c.fillStyle = MAT.inkSoft;
   for (const x of [0.12, 0.88]) { c.beginPath(); c.arc(px + t * x, y0, t * 0.06, 0, TAU); c.fill(); }
   c.lineCap = 'round';
-  c.strokeStyle = '#D9644C'; c.lineWidth = Math.max(3, t * 0.12);
+  c.strokeStyle = MAT.red; c.lineWidth = Math.max(3, t * 0.12);
   c.beginPath(); c.moveTo(px + t * 0.12, y0); c.quadraticCurveTo(px + t * 0.5, py + t * 0.25, px + t * 0.88, y0); c.stroke();
-  c.strokeStyle = '#FF9B82'; c.lineWidth = Math.max(1.5, t * 0.035);
+  c.strokeStyle = MAT.dust; c.lineWidth = Math.max(1.5, t * 0.035);
   c.beginPath(); c.moveTo(px + t * 0.2, y0 - t * 0.02); c.quadraticCurveTo(px + t * 0.5, py + t * 0.3, px + t * 0.8, y0 - t * 0.02); c.stroke();
   c.restore();
 }
 // One-way ledge: a thin wooden plank that you can stand on or rise through.
 // One-way ledge: a wooden ruler laid flat. You can stand on it or rise through it from below.
 function paintLedge1(c, px, py, t) {
-  const r = Math.max(2, t * 0.05);
-  c.fillStyle = '#E9CD9C'; c.beginPath(); c.roundRect(px + t * 0.02, py + t * 0.04, t * 0.96, t * 0.2, r); c.fill();
-  c.strokeStyle = 'rgba(122,88,44,.6)'; c.lineWidth = Math.max(1, t * 0.012);
-  for (let k = 1; k < 10; k++) {
-    const x = px + t * (0.02 + k * 0.096);
-    c.beginPath(); c.moveTo(x, py + t * 0.04); c.lineTo(x, py + t * (k % 5 ? 0.11 : 0.15)); c.stroke();
-  }
+  // A fold in the page: lit on the near side, shadowed under the crease. You can stand on it or rise
+  // through it from below, which is what a fold in paper actually does.
+  const r = Math.max(2, t * 0.04);
+  c.save();
+  c.fillStyle = MAT.paper;
+  c.beginPath(); c.roundRect(px + t * 0.02, py + t * 0.02, t * 0.96, t * 0.2, r); c.fill();
+  c.fillStyle = 'rgba(217,196,154,.55)';
+  c.beginPath(); c.roundRect(px + t * 0.02, py + t * 0.16, t * 0.96, t * 0.07, [0, 0, r, r]); c.fill();
+  c.strokeStyle = 'rgba(42,42,48,.4)'; c.lineWidth = Math.max(1, t * 0.012);
+  c.beginPath(); c.moveTo(px + t * 0.04, py + t * 0.2); c.lineTo(px + t * 0.96, py + t * 0.2); c.stroke();
+  c.restore();
 }
+
 // Portal: an envelope that sends you to its twin. 'n' is violet, 'm' is mint. A dashed ring turns around it.
 function drawPortal(c, px, py, t, code, now) {
   const cx = px + t * 0.5, cy = py + t * 0.5, w = t * 0.76, h = t * 0.56;
@@ -960,114 +1049,387 @@ function drawTimedGate(c, px, py, t, shut) {
     c.strokeRect(px + t * 0.1, py + t * 0.14, t * 0.8, t * 0.72); c.setLineDash([]);
   }
 }
-// Wall: a kraft cardboard box with a strip of tape across it. A walkable top shows the box's lid edge.
+// The page's dark masses are ink: a hand-filled block with a rough double outline. Paper ('p') is the
+// opposite material - an ivory card with a torn edge and a red delete tick - which is why only the
+// Eraser can take it away. See docs/THEME.md for the material rules.
+// Which draft a level belongs to (I…VI). The page keeps the state of the chapter it is in.
+const CHAPTERS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+function chapterOf(levelId) {
+  const w = worldOfLevel(levelId, WORLDS);
+  const i = w ? CHAPTERS.indexOf(w.chapter) : 0;
+  return i < 0 ? 1 : i + 1;
+}
+
+// Marks left on the sheet before the level starts: margin notes, struck passages, pasted slips, and
+// finally a page that is nearly blank. Deterministic per level, so a board always looks the same.
+function paintPageState(c, ox, oy, L, t, ch) {
+  if (ch <= 1) return;
+  let seed = ((L.id * 48271) % 2147483647) || 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pw = L.width * t, ph = L.height * t;
+  c.save();
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+
+  if (ch === 2) {
+    // Marginalia: the editor's notes crowding the gutter, and numbers referring to insertions.
+    c.strokeStyle = 'rgba(42,42,48,.38)';
+    c.lineWidth = Math.max(1.2, t * 0.016);
+    const notes = 7;
+    for (let i = 0; i < notes; i++) {
+      const nx = ox + t * (0.52 + rnd() * 0.22);
+      const ny = oy + ph * (0.1 + 0.78 * ((i + 0.5) / notes)) + (rnd() - 0.5) * t * 0.25;
+      const w2 = t * (0.55 + rnd() * 0.7);
+      for (let k = 0; k < 3; k++) {
+        const ly = ny + k * t * 0.12;
+        c.beginPath();
+        for (let j = 0; j <= 7; j++) {
+          const u = j / 7;
+          c.lineTo(nx + w2 * u, ly + Math.sin(u * 9 + k * 2.1 + i) * t * 0.022);
+        }
+        c.stroke();
+      }
+    }
+    // Numbered insertions out in the right margin, each with a small arrow back into the text.
+    c.fillStyle = 'rgba(42,42,48,.4)';
+    c.font = `${Math.round(t * 0.22)}px "Courier Prime", monospace`;
+    c.textAlign = 'center';
+    c.strokeStyle = 'rgba(42,42,48,.34)';
+    c.lineWidth = Math.max(1, t * 0.013);
+    for (let i = 0; i < 3; i++) {
+      const nx = ox + pw - t * (1.05 + rnd() * 0.25);
+      const ny = oy + ph * (0.16 + 0.62 * (i / 3)) + rnd() * t * 0.3;
+      c.fillText(String(1 + Math.floor(rnd() * 12)), nx, ny);
+      c.beginPath();
+      c.moveTo(nx - t * 0.1, ny - t * 0.06);
+      c.quadraticCurveTo(nx - t * 0.3, ny - t * 0.12, nx - t * 0.5, ny - t * 0.24);
+      c.stroke();
+    }
+  }
+
+  if (ch >= 3) {
+    // Struck passages: long correction-red slashes over whole lines of the page.
+    const lines = ch >= 6 ? 14 : ch >= 5 ? 9 : ch >= 4 ? 6 : 4;
+    for (let i = 0; i < lines; i++) {
+      const ly = oy + t * (0.55 + rnd() * (L.height - 1.1));
+      const x1 = ox + t * (0.15 + rnd() * 0.5), x2 = Math.min(ox + pw - t * 0.1, x1 + t * (1.2 + rnd() * 3.4));
+      c.strokeStyle = `rgba(196,54,47,${(0.18 + rnd() * 0.28).toFixed(3)})`;
+      c.lineWidth = Math.max(1.4, t * (0.02 + rnd() * 0.02));
+      c.beginPath();
+      c.moveTo(x1, ly);
+      c.quadraticCurveTo((x1 + x2) / 2, ly + t * 0.03, x2, ly + t * 0.005);
+      c.stroke();
+    }
+  }
+
+  if (ch >= 4) {
+    // The editor's hand: a ring around a phrase, a stet mark in the margin.
+    for (let i = 0; i < 3; i++) {
+      const cx = ox + t * (0.8 + rnd() * (L.width - 2));
+      const cy = oy + t * (0.9 + rnd() * (L.height - 2));
+      c.strokeStyle = 'rgba(142,31,27,.3)';
+      c.lineWidth = Math.max(1.4, t * 0.022);
+      c.beginPath(); c.ellipse(cx, cy, t * (0.35 + rnd() * 0.5), t * (0.16 + rnd() * 0.16), rnd() * 0.4 - 0.2, 0, TAU); c.stroke();
+    }
+  }
+
+  if (ch >= 5) {
+    // Rewrite: slips pasted over the old text, seams and torn lower edges showing.
+    for (let i = 0; i < (ch >= 6 ? 2 : 3); i++) {
+      const sx2 = ox + t * (0.3 + rnd() * (L.width - 3));
+      const sy2 = oy + t * (0.8 + rnd() * (L.height - 2.6));
+      const sw = t * (0.9 + rnd() * 1.3), sh = t * (0.7 + rnd() * 0.9);
+      c.save();
+      c.translate(sx2, sy2);
+      c.rotate((rnd() - 0.5) * 0.06);
+      c.shadowColor = 'rgba(58,42,63,.22)'; c.shadowBlur = t * 0.1; c.shadowOffsetY = t * 0.06;
+      c.fillStyle = 'rgba(255,248,230,.92)';
+      c.beginPath();
+      c.moveTo(0, 0); c.lineTo(sw, 0);
+      c.lineTo(sw, sh * 0.82);
+      for (let k = 0; k <= 6; k++) c.lineTo(sw - (sw / 6) * k, sh * (k % 2 ? 0.82 : 1));
+      c.lineTo(0, sh);
+      c.closePath(); c.fill();
+      c.shadowColor = 'transparent';
+      c.strokeStyle = 'rgba(42,42,48,.18)'; c.lineWidth = Math.max(1, t * 0.012); c.stroke();
+      c.restore();
+    }
+  }
+
+  if (ch >= 6) {
+    // Final proof: the page is going blank.
+    c.fillStyle = 'rgba(255,252,242,.5)';
+    c.fillRect(ox, oy, pw, ph);
+  }
+  c.restore();
+}
 function paintWall(c, G, x, y, px, py, t) {
   const H = G.length, W = G[0].length;
   const leftAir = x > 0 && !isSolid(G[y][x - 1]);
   const rightAir = x < W - 1 && !isSolid(G[y][x + 1]);
   const topAir = y > 0 && !isSolid(G[y - 1][x]);
   const botAir = y < H - 1 && !isSolid(G[y + 1][x]);
-  const r = Math.max(4, t * 0.12);
+  const r = Math.max(4, t * 0.1);
   const tl = leftAir && topAir ? r : 0, tr = rightAir && topAir ? r : 0;
   const br = rightAir && botAir ? r : 0, bl = leftAir && botAir ? r : 0;
   const shape = () => { c.beginPath(); c.roundRect(px, py, t, t, [tl, tr, br, bl]); };
+  const isPaper = G[y][x] === 'p';
+
   c.save();
-  c.shadowColor = 'rgba(46,23,9,.3)'; c.shadowBlur = t * 0.1; c.shadowOffsetX = t * 0.04; c.shadowOffsetY = t * 0.06;
-  c.fillStyle = '#B07A42'; shape(); c.fill();
+  c.shadowColor = isPaper ? 'rgba(58,42,63,.24)' : 'rgba(20,20,26,.26)';
+  c.shadowBlur = t * 0.08; c.shadowOffsetX = t * 0.02; c.shadowOffsetY = t * 0.04;
+  c.fillStyle = isPaper ? '#F3E3C2' : '#1F1F26';
+  shape(); c.fill();
   c.restore();
-  const g = c.createLinearGradient(0, py, 0, py + t);
-  g.addColorStop(0, '#E4BA7C'); g.addColorStop(1, '#B98347');
+
+  const g = c.createLinearGradient(0, isPaper ? py : py - y * t, 0, isPaper ? py + t : py - y * t + H * t);
+  if (isPaper) {
+    g.addColorStop(0, '#FFFDF4'); g.addColorStop(1, '#F2E2C4');
+  } else {
+    g.addColorStop(0, '#3A3A45'); g.addColorStop(0.5, '#2A2A33'); g.addColorStop(1, '#1D1D24');
+  }
   c.fillStyle = g; shape(); c.fill();
+
   c.save(); shape(); c.clip();
-  if (topAir) {
-    c.fillStyle = '#F3DBA9'; c.fillRect(px, py, t, t * 0.16);
-    c.fillStyle = 'rgba(122,80,36,.4)'; c.fillRect(px, py + t * 0.16, t, Math.max(1, t * 0.02));
-  }
-  // Tape across the middle of each box.
-  c.fillStyle = 'rgba(255,247,222,.85)'; c.fillRect(px, py + t * 0.42, t, t * 0.16);
-  c.fillStyle = 'rgba(122,80,36,.28)';
-  c.fillRect(px, py + t * 0.42, t, Math.max(1, t * 0.02)); c.fillRect(px, py + t * 0.56, t, Math.max(1, t * 0.02));
-  c.fillStyle = 'rgba(70,40,12,.2)'; c.fillRect(px, py + t * 0.9, t, t * 0.1);
-  c.restore();
-  c.strokeStyle = 'rgba(92,54,20,.5)'; c.lineWidth = Math.max(1, t * 0.02);
-  c.beginPath(); c.roundRect(px + 0.5, py + 0.5, t - 1, t - 1, [tl, tr, br, bl]); c.stroke();
-}
-function paintInkTile(c, px, py, t) {
-  // A blank sketched square: cream card with a dashed pencil outline.
-  c.save();
-  c.fillStyle = '#FFF7E3';
-  c.beginPath(); c.roundRect(px + 2, py + 2, t - 4, t - 4, t * 0.14); c.fill();
-  c.setLineDash([t * 0.08, t * 0.07]);
-  c.strokeStyle = '#D2BE97'; c.lineWidth = Math.max(1.5, t * 0.02);
-  c.stroke();
-  c.restore();
-}
-// Scissors standing open: three pairs of blades, points up, a pivot screw in the middle and finger loops at the base.
-function paintSpikes(c, px, py, t) {
-  c.save();
-  c.lineJoin = 'round';
-  const ink = '#3A2A3F', lw = Math.max(1.2, t * 0.02);
-  for (let k = 0; k < 3; k++) {
-    const cx = px + (k + 0.5) * t / 3, pivot = py + t * 0.6;
-    for (const side of [-1, 1]) {
+  if (isPaper) {
+    // Ruled lines and a torn edge, so the card looks like it was removed from a notebook.
+    c.strokeStyle = 'rgba(90,120,160,.22)'; c.lineWidth = Math.max(1, t * 0.014);
+    for (let k = 1; k <= 2; k++) {
+      const ly = py + t * (0.22 + k * 0.26);
+      c.beginPath(); c.moveTo(px + t * 0.1, ly); c.lineTo(px + t * 0.9, ly); c.stroke();
+    }
+    if (rightAir || leftAir) {
+      const ex = rightAir ? px + t : px;
+      const dir = rightAir ? -1 : 1;
+      c.fillStyle = 'rgba(217,196,154,.85)';
       c.beginPath();
-      c.moveTo(cx + side * t * 0.03, pivot + t * 0.04);
-      c.lineTo(cx + side * t * 0.1, py + t * 0.06);
-      c.lineTo(cx - side * t * 0.01, pivot - t * 0.04);
-      c.closePath();
-      c.fillStyle = side < 0 ? '#E6EDF5' : '#B9C7D6';
-      c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+      c.moveTo(ex, py);
+      for (let k = 0; k <= 6; k++) c.lineTo(ex + dir * t * (0.03 + (k % 2) * 0.11), py + t * (k / 6));
+      c.lineTo(ex, py + t); c.closePath(); c.fill();
     }
-    // Finger loops: a shaft from the pivot to each orange ring.
-    for (const side of [-1, 1]) {
-      c.beginPath(); c.moveTo(cx, pivot); c.lineTo(cx + side * t * 0.07, py + t * 0.8);
-      c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
-      c.beginPath(); c.ellipse(cx + side * t * 0.07, py + t * 0.86, t * 0.06, t * 0.08, side * 0.35, 0, TAU);
-      c.strokeStyle = ink; c.lineWidth = Math.max(2, t * 0.05); c.stroke();
-      c.strokeStyle = '#FF9E3D'; c.lineWidth = Math.max(1.2, t * 0.025); c.stroke();
+    // The red delete tick: this card is marked to come off the page.
+    c.strokeStyle = 'rgba(196,54,47,.75)'; c.lineWidth = Math.max(1.5, t * 0.03); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(px + t * 0.68, py + t * 0.1); c.lineTo(px + t * 0.86, py + t * 0.3); c.stroke();
+  } else {
+    // Ink never fills evenly: a lighter wash near the top and a few darker pools.
+    if (topAir) {
+      // The top of a blot catches the light as paper fibre, not as a gloss.
+      c.fillStyle = 'rgba(150,150,168,.10)'; c.fillRect(px, py, t, t * 0.12);
     }
-    c.beginPath(); c.arc(cx, pivot, t * 0.035, 0, TAU);
-    c.fillStyle = '#7D8794'; c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+    let seed = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 6; k++) {
+      c.fillStyle = rnd() > 0.4 ? 'rgba(8,8,12,.20)' : 'rgba(140,140,158,.05)';
+      const sx2 = px + rnd() * t, sy2 = py + rnd() * t, rr = t * (0.02 + rnd() * 0.05);
+      c.beginPath(); c.ellipse(sx2, sy2, rr, rr * 0.6, rnd() * 3, 0, TAU); c.fill();
+    }
   }
   c.restore();
-}
-// Exit: a manila folder standing up, with a tab, a label and a pennant on a pole.
-function drawDoor(c, cx, top, t, cs) {
-  const base = top + t, ow = t * 0.8, ot = top - t * 0.1;
-  const x0 = cx - ow / 2, bodyTop = ot + t * 0.14;
-  c.save();
-  c.fillStyle = 'rgba(58,42,63,.22)';
-  c.beginPath(); c.ellipse(cx + t * 0.06, base + t * 0.02, ow * 0.6, t * 0.06, 0, 0, TAU); c.fill();
-  c.restore();
-  c.save();
-  c.shadowColor = 'rgba(46,22,8,.35)'; c.shadowBlur = t * 0.1; c.shadowOffsetY = t * 0.06;
-  c.fillStyle = cs.main; c.beginPath(); c.roundRect(x0, ot, ow * 0.42, t * 0.2, [t * 0.06, t * 0.06, 0, 0]); c.fill();
-  c.beginPath(); c.roundRect(x0, bodyTop, ow, base - bodyTop, [0, t * 0.05, t * 0.05, t * 0.05]);
-  const g = c.createLinearGradient(x0, bodyTop, x0 + ow, base);
-  g.addColorStop(0, cs.frame); g.addColorStop(1, cs.frameDark);
-  c.fillStyle = g; c.fill();
-  c.restore();
-  c.strokeStyle = 'rgba(58,42,63,.35)'; c.lineWidth = Math.max(1.2, t * 0.016);
-  c.beginPath(); c.roundRect(x0, bodyTop, ow, base - bodyTop, [0, t * 0.05, t * 0.05, t * 0.05]); c.stroke();
-  // Paper label with two lines.
-  c.fillStyle = '#FFFDF5';
-  c.beginPath(); c.roundRect(x0 + ow * 0.14, bodyTop + t * 0.14, ow * 0.72, t * 0.26, t * 0.03); c.fill();
-  c.strokeStyle = 'rgba(58,42,63,.3)'; c.lineWidth = Math.max(1, t * 0.012);
-  for (let k = 0; k < 2; k++) {
-    const ly = bodyTop + t * (0.22 + k * 0.09);
-    c.beginPath(); c.moveTo(x0 + ow * 0.22, ly); c.lineTo(x0 + ow * 0.78, ly); c.stroke();
+
+  // Outline only where the mass meets air: a wall is one drawn shape, never a grid of tiles. The
+  // line wobbles by a pixel or two and is drawn twice, a hair out of register, like a nib pass.
+  if (!isPaper) {
+    const sd = ((x * 733 + y * 97) % 12) * 0.5;
+    if (topAir) inkEdge(c, px - 1, py, px + t + 1, py, t, sd, false);
+    if (botAir) inkEdge(c, px - 1, py + t, px + t + 1, py + t, t, sd + 1, false);
+    if (leftAir) inkEdge(c, px, py - 1, px, py + t + 1, t, sd + 2, false);
+    if (rightAir) inkEdge(c, px + t, py - 1, px + t, py + t + 1, t, sd + 3, false);
+  } else {
+    c.strokeStyle = 'rgba(42,42,48,.45)'; c.lineWidth = Math.max(1, t * 0.016);
+    c.beginPath(); c.roundRect(px + 0.5, py + 0.5, t - 1, t - 1, [tl, tr, br, bl]); c.stroke();
   }
-  // Pennant on a pole, rising from the tab.
-  const pxp = x0 + ow * 0.2, pyTop = ot - t * 0.46;
-  c.beginPath(); c.moveTo(pxp, ot + t * 0.02); c.lineTo(pxp, pyTop);
-  c.lineWidth = Math.max(2, t * 0.035); c.strokeStyle = '#3A2A3F'; c.lineCap = 'round'; c.stroke();
-  c.beginPath(); c.moveTo(pxp, pyTop); c.quadraticCurveTo(pxp + t * 0.22, pyTop - t * 0.06, pxp + t * 0.32, pyTop + t * 0.06);
-  c.quadraticCurveTo(pxp + t * 0.18, pyTop + t * 0.12, pxp, pyTop + t * 0.2); c.closePath();
-  c.fillStyle = cs.flag; c.fill(); c.strokeStyle = 'rgba(58,42,63,.5)'; c.lineWidth = 1.5; c.stroke();
 }
 
-/* ---------- dynamic tiles: plates, gates, falling paper, shadows ---------- */
-// Ledge: a strip of masking tape with torn ends. You can stand on it.
+function drawDoor(c, cx, top, t, cs) {
+  const base = top + t;
+  const ow = t * 0.84;
+  const x0 = cx - ow / 2;
+  const y0 = base - t * 0.96;
+  const wob = t * 0.012;
+  c.save();
+
+  // The page dips under the mark, so the door always reads as something printed on the sheet.
+  c.fillStyle = cs.shadow;
+  c.beginPath(); c.ellipse(cx, base + t * 0.02, ow * 0.52, t * 0.05, 0, 0, TAU); c.fill();
+
+  if (cs.kind === 'insert') {
+    // A doorway drawn in graphite, twice, a hair out of register: the hand that drew it was quick.
+    c.fillStyle = 'rgba(255,252,242,.94)';
+    c.beginPath(); c.roundRect(x0, y0, ow, base - y0 - t * 0.02, [t * 0.05, t * 0.05, 0, 0]); c.fill();
+    for (const [dx, dy, alpha, w] of [[0, 0, 0.9, 0.036], [wob * 1.4, -wob, 0.35, 0.018]]) {
+      c.strokeStyle = `rgba(42,42,48,${alpha})`;
+      c.lineWidth = t * w;
+      c.beginPath();
+      c.moveTo(x0 + dx, base - t * 0.02 + dy);
+      c.lineTo(x0 + dx, y0 + t * 0.1 + dy);
+      c.quadraticCurveTo(cx + dx, y0 - t * 0.06 + dy, x0 + ow + dx, y0 + t * 0.1 + dy);
+      c.lineTo(x0 + ow + dx, base - t * 0.02 + dy);
+      c.stroke();
+    }
+    // Insertion caret above the lintel, the mark that means "put something here".
+    c.strokeStyle = cs.mark;
+    c.lineWidth = t * 0.05; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(cx - t * 0.15, y0 - t * 0.12);
+    c.lineTo(cx, y0 - t * 0.28);
+    c.lineTo(cx + t * 0.15, y0 - t * 0.12);
+    c.stroke();
+    // A hand-drawn arrow inside, pointing in.
+    c.strokeStyle = 'rgba(42,42,48,.65)';
+    c.lineWidth = t * 0.03;
+    c.beginPath();
+    c.moveTo(cx, y0 + t * 0.3);
+    c.lineTo(cx, base - t * 0.22);
+    c.moveTo(cx - t * 0.08, base - t * 0.34);
+    c.lineTo(cx, base - t * 0.2);
+    c.lineTo(cx + t * 0.08, base - t * 0.34);
+    c.stroke();
+  } else {
+    // A hole rubbed through the page: torn fibres around the edge, dust falling from it.
+    // Rubbed paper first: a pale bloom where the eraser lifted the surface.
+    const bloom = c.createRadialGradient(cx, y0 + t * 0.5, t * 0.1, cx, y0 + t * 0.5, ow * 0.95);
+    bloom.addColorStop(0, 'rgba(252,246,228,.95)');
+    bloom.addColorStop(0.7, 'rgba(243,211,220,.55)');
+    bloom.addColorStop(1, 'rgba(243,211,220,0)');
+    c.fillStyle = bloom;
+    c.beginPath(); c.ellipse(cx, y0 + t * 0.5, ow * 0.72, (base - y0) * 0.62, 0, 0, TAU); c.fill();
+    const g = c.createRadialGradient(cx, y0 + t * 0.5, t * 0.05, cx, y0 + t * 0.5, ow * 0.66);
+    g.addColorStop(0, 'rgba(24,20,26,.96)');
+    g.addColorStop(0.6, 'rgba(40,34,42,.9)');
+    g.addColorStop(0.9, 'rgba(70,60,68,.55)');
+    g.addColorStop(1, 'rgba(70,60,68,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    const pts = 14;
+    for (let i = 0; i <= pts; i++) {
+      const a = (i / pts) * TAU;
+      const r = 0.58 + 0.09 * Math.sin(a * 3 + 1.2) + 0.05 * Math.cos(a * 5);
+      const px = cx + Math.cos(a) * ow * r * 0.62;
+      const py = y0 + t * 0.5 + Math.sin(a) * (base - y0) * r * 0.5;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath(); c.fill();
+    // Red deletion stroke across the top, the mark that means "remove".
+    c.strokeStyle = cs.mark;
+    c.lineWidth = t * 0.05; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x0 - t * 0.04, y0 - t * 0.1); c.lineTo(x0 + ow + t * 0.04, y0 - t * 0.14); c.stroke();
+    // Eraser crumbs at the foot of the hole.
+    c.fillStyle = 'rgba(243,211,220,.85)';
+    for (let i = 0; i < 5; i++) {
+      const px = cx + (i - 2) * ow * 0.19, py = base - t * 0.06 - (i % 2) * t * 0.05;
+      c.beginPath(); c.ellipse(px, py, t * 0.05, t * 0.03, 0.4, 0, TAU); c.fill();
+    }
+  }
+  c.restore();
+}
+
+// Where ink or graphite meets air, the mark has to end in a wet edge, not a cut. One helper for
+// both tile types: a wobbly line, a soaked halo, and a drip or two where the ink ran.
+function inkEdge(c, x1, y1, x2, y2, t, seed, wet) {
+  const wob = t * 0.019;
+  c.save();
+  c.lineCap = 'round';
+  c.strokeStyle = 'rgba(96,96,108,.16)';
+  c.lineWidth = Math.max(1.6, t * (wet ? 0.055 : 0.04));
+  const path = (off) => {
+    c.beginPath();
+    for (let k = 0; k <= 6; k++) {
+      const u = k / 6;
+      const px2 = x1 + (x2 - x1) * u, py2 = y1 + (y2 - y1) * u;
+      // Two waves that do not line up: a nib wandering, not a decorative scallop.
+      const n = (Math.sin(u * 8.3 + seed) * 0.62 + Math.sin(u * 15.7 + seed * 1.7) * 0.38) * wob + off;
+      if (y1 === y2) { if (k === 0) c.moveTo(px2, py2 + n); else c.lineTo(px2, py2 + n); }
+      else { if (k === 0) c.moveTo(px2 + n, py2); else c.lineTo(px2 + n, py2); }
+    }
+  };
+  path(0); c.stroke();
+  c.strokeStyle = wet ? 'rgba(16,16,22,.92)' : 'rgba(20,20,26,.72)';
+  c.lineWidth = Math.max(1.2, t * (wet ? 0.026 : 0.02));
+  path(0); c.stroke();
+  c.restore();
+}
+
+// A dried blot of ink, seen from above. Walls of one mass must read as one mass: no per-tile
+// outline, no per-tile gradient restart — only the edges that touch air are drawn.
+function paintInkTile(c, G, x, y, px, py, t) {
+  const mass = (xx, yy) => {
+    const row = G[yy];
+    if (!row) return false;
+    const v = row[xx];
+    return v === '#' || v === 'i';
+  };
+  const airL = !mass(x - 1, y), airR = !mass(x + 1, y);
+  const airT = !mass(x, y - 1), airB = !mass(x, y + 1);
+  const oy = py - y * t, bh = G.length * t;
+  c.save();
+  if (airL || airR || airT || airB) {
+    c.shadowColor = 'rgba(18,18,26,.26)';
+    c.shadowBlur = t * 0.08; c.shadowOffsetX = t * 0.02; c.shadowOffsetY = t * 0.04;
+  }
+  const g = c.createLinearGradient(0, oy, 0, oy + bh);
+  g.addColorStop(0, '#33333D');
+  g.addColorStop(0.45, '#282830');
+  g.addColorStop(1, '#1C1C23');
+  c.fillStyle = g;
+  c.fillRect(px - 0.6, py - 0.6, t + 1.2, t + 1.2);
+  c.restore();
+
+  // Grain: ink dries unevenly, so the fill carries fine speckle rather than a glossy highlight.
+  let seed = (((x * 2654435761) ^ (y * 40503)) >>> 0) % 2147483647;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  c.save();
+  c.beginPath(); c.rect(px, py, t, t); c.clip();
+  for (let k = 0; k < 9; k++) {
+    c.fillStyle = rnd() > 0.45 ? 'rgba(10,10,14,.22)' : 'rgba(140,140,158,.06)';
+    const sx2 = px + rnd() * t, sy2 = py + rnd() * t, rr = t * (0.015 + rnd() * 0.05);
+    c.beginPath(); c.ellipse(sx2, sy2, rr, rr * 0.7, rnd() * 3, 0, TAU); c.fill();
+  }
+  c.restore();
+
+  const wet = y > G.length * 0.4;
+  const sd = rnd() * 3;
+  if (airT) inkEdge(c, px - 1, py, px + t + 1, py, t, sd, wet);
+  if (airB) inkEdge(c, px - 1, py + t, px + t + 1, py + t, t, sd + 1, wet);
+  if (airL) inkEdge(c, px, py - 1, px, py + t + 1, t, sd + 2, wet);
+  if (airR) inkEdge(c, px + t, py - 1, px + t, py + t + 1, t, sd + 3, wet);
+
+  // Drips: where the blot ran down the page, two half-lobes hang off the lower edge.
+  if (airB) {
+    for (let k = 0; k < 2; k++) {
+      const dx = px + t * (0.28 + 0.42 * rnd());
+      const rr = t * (0.035 + rnd() * 0.03);
+      c.beginPath();
+      c.ellipse(dx, py + t, rr, rr * 1.5, 0, 0, Math.PI);
+      c.fillStyle = 'rgba(30,30,38,.92)';
+      c.fill();
+    }
+  }
+}
+// Scissors standing open: three pairs of blades, points up, a pivot screw in the middle and finger loops at the base.
+// A struck-out line: graphite baseline with three red deletion slashes leaning over it. The hazard
+// wears the editor's mark, not a cartoon blade (docs/THEME.md).
+function paintSpikes(c, px, py, t) {
+  c.save();
+  c.lineCap = 'round';
+  c.strokeStyle = 'rgba(42,42,48,.72)';
+  c.lineWidth = Math.max(1.5, t * 0.05);
+  c.beginPath();
+  c.moveTo(px + t * 0.06, py + t * 0.84);
+  c.quadraticCurveTo(px + t * 0.5, py + t * 0.8, px + t * 0.94, py + t * 0.85);
+  c.stroke();
+  for (let k = 0; k < 3; k++) {
+    const cx = px + (k + 0.5) * (t / 3);
+    const lean = t * 0.1;
+    c.strokeStyle = k % 2 ? 'rgba(196,54,47,.95)' : 'rgba(142,31,27,.95)';
+    c.lineWidth = Math.max(2.2, t * 0.075);
+    c.beginPath();
+    c.moveTo(cx - lean, py + t * 0.92);
+    c.lineTo(cx + lean * 0.55, py + t * 0.12);
+    c.stroke();
+  }
+  c.restore();
+}
+
 function drawLedge(c, px, py, t) {
   c.save();
   c.fillStyle = 'rgba(242,228,190,.94)';
@@ -1078,18 +1440,27 @@ function drawLedge(c, px, py, t) {
 // Pressure plate: an ink stamp pad in a metal tin. Standing on it squashes the pad.
 // Gold ink for the Pencil's plates, blue ink for the Eraser's.
 function drawPlate(c, px, py, t, owner, v) {
+  // An ink stamp the proof is initialled with. Held down, it sinks into the page and the ink square
+  // prints darker; the owner's initial sits in the pad.
   const cx = px + t / 2;
-  const ry = t * 0.12 * (1 - v * 0.45);
-  const cy = py + t * 0.1 + v * t * 0.05;
-  const main = owner === 'pencil' ? '#FFD86B' : '#A8DDFF';
-  const dark = owner === 'pencil' ? '#D9781D' : '#3C92D9';
+  const sink = v * t * 0.06;
+  const w = t * 0.7, h = t * 0.22;
+  const x0 = cx - w / 2, y0 = py + t * 0.5 + sink;
   c.save();
-  c.fillStyle = '#7D8794'; c.beginPath(); c.ellipse(cx, cy + ry * 0.55, t * 0.36, ry, 0, 0, TAU); c.fill();
-  c.fillStyle = '#C9D0D8'; c.beginPath(); c.ellipse(cx, cy, t * 0.36, ry * 1.12, 0, 0, TAU); c.fill();
-  c.strokeStyle = '#3A2A3F'; c.lineWidth = Math.max(1.5, t * 0.02); c.stroke();
-  c.fillStyle = main; c.beginPath(); c.ellipse(cx, cy, t * 0.3, ry * 0.8, 0, 0, TAU); c.fill();
-  c.fillStyle = dark; c.beginPath(); c.arc(cx - t * 0.1, cy + ry * 0.1, t * 0.02, 0, TAU); c.arc(cx + t * 0.06, cy - ry * 0.1, t * 0.02, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(cx - t * 0.12, cy - ry * 0.3, t * 0.08, ry * 0.25, 0, 0, TAU); c.fill();
+  // Wooden handle.
+  c.fillStyle = 'rgba(217,196,154,.95)';
+  c.beginPath(); c.roundRect(cx - w * 0.22, y0 - t * 0.2 + sink * 0.4, w * 0.44, t * 0.16, t * 0.04); c.fill();
+  c.strokeStyle = 'rgba(42,42,48,.55)'; c.lineWidth = Math.max(1, t * 0.014); c.stroke();
+  // Pad.
+  c.fillStyle = MAT.inkSoft;
+  c.beginPath(); c.roundRect(x0, y0, w, h, t * 0.03); c.fill();
+  c.fillStyle = v > 0.5 ? MAT.redDeep : MAT.red;
+  c.beginPath(); c.roundRect(x0 + t * 0.05, y0 + t * 0.03, w - t * 0.1, h - t * 0.06, t * 0.02); c.fill();
+  // Initial.
+  c.fillStyle = v > 0.5 ? MAT.paper : 'rgba(255,252,242,.85)';
+  c.font = `700 ${Math.round(t * 0.14)}px ui-monospace, monospace`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(owner === 'pencil' ? 'P' : 'E', cx, y0 + h * 0.52);
   c.restore();
 }
 // Gate: a paper clip standing up. It lifts out of the way when its plate is pressed.
@@ -1195,9 +1566,16 @@ function drawInk(V, ox, oy, t) {
     // A new stroke grows out from the pencil tip over about 0.2 s, so ink looks written rather than stamped.
     const age = Math.min(1, (nowMs - inkBorn[i]) / 200);
     const pts = age < 1 ? s.slice(0, Math.max(2, Math.ceil(s.length * (1 - (1 - age) * (1 - age))))) : s;
-    pass(pts, t * 0.36, 'rgba(40,30,50,.2)', 0, t * 0.07);
-    pass(pts, t * 0.29, main, 0, 0);
-    pass(pts, t * 0.08, 'rgba(255,255,255,.3)', -t * 0.035, -t * 0.05);
+    if (s.fixed) {
+      // Ink that is part of the page (level tiles): a wet pool sitting in the blot, with no white
+      // sheen — sheen is for ink the pencil has just laid down.
+      pass(pts, t * 0.5, 'rgba(14,14,20,.45)', 0, t * 0.05);
+      pass(pts, t * 0.4, 'rgba(26,26,34,.9)', 0, 0);
+    } else {
+      pass(pts, t * 0.36, 'rgba(40,30,50,.2)', 0, t * 0.07);
+      pass(pts, t * 0.29, main, 0, 0);
+      pass(pts, t * 0.08, 'rgba(255,255,255,.3)', -t * 0.035, -t * 0.05);
+    }
   }
   c.lineCap = 'butt'; c.lineJoin = 'miter';
 }
@@ -1379,7 +1757,10 @@ function renderTvHud() {
   const st = gameState ? starsFor(L, elapsed) : 0;
   setText($('hudLevelCircle'), String(currentLevel + 1));
   { const badge = $('hudLevelCircle'), w = 'hw' + Math.floor(currentLevel / 5); if (!badge.classList.contains(w)) { badge.classList.remove('hw0', 'hw1', 'hw2'); badge.classList.add(w); } }
-  setText($('hudLevelName'), L.name.toUpperCase());
+  {
+    const wd = worldOfLevel(L.id, WORLDS);
+    setText($('hudLevelName'), ((wd ? wd.chapter + ' · ' : '') + L.name).toUpperCase());
+  }
   setText($('hudTime'), elapsed.toFixed(1) + 's');
   setStarHtml($('hudStars'), st);
   const pP = clamp01(V.meters.pencil / 5), pE = clamp01(V.meters.eraser / 4);
@@ -1685,7 +2066,14 @@ function renderLookPanel() {
     } else {
       b.className = 'lookChip'; b.textContent = label;
     }
-    b.addEventListener('click', () => { phoneLook = { ...phoneLook, [phoneLayer]: part }; saveLook(); scheduleLookSend(); renderLookPanel(); });
+    b.addEventListener('click', () => {
+      // A model brings its own coherent set of layers; every other layer is the player's to tweak.
+      const preset = phoneLayer === 'model' ? modelPreset(role, part) : null;
+      phoneLook = preset
+        ? { ...phoneLook, ...preset, model: part }
+        : { ...phoneLook, [phoneLayer]: part };
+      saveLook(); scheduleLookSend(); renderLookPanel();
+    });
     opts.appendChild(b);
   }
 }

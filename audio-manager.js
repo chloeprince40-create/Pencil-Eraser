@@ -46,7 +46,7 @@ const TRACKS = {
     arp: [0, 72, 0, 76, 0, 79, 0, 76, 0, 69, 0, 72, 0, 76, 0, 72,
           0, 74, 0, 77, 0, 81, 0, 77, 0, 71, 0, 74, 0, 79, 0, 74],
   },
-  // Notebook Kingdom: cheerful adventure in G major, marimba + bright brass, snappy kit.
+  // I The First Pass: clean ruled paper, G major, marimba and bright brass, paper-tick kit.
   world1: {
     bpm: 126, lp: 3600, voice: 'marimba', perc: 'pop', groove: 'pop', swing: 0.04, lead: 'brass', comp: 'marimba',
     pads: [[55, 59, 62, 67], [60, 64, 67, 71], [57, 60, 64, 69], [62, 66, 69, 74]],
@@ -59,7 +59,7 @@ const TRACKS = {
     arp: [67, 0, 71, 0, 74, 0, 79, 0, 69, 0, 72, 0, 76, 0, 81, 0,
           69, 0, 72, 0, 76, 0, 79, 0, 71, 0, 74, 0, 78, 0, 81, 0],
   },
-  // Graphite Mountains: exploratory D dorian, celesta lead over plucked strings and toms.
+  // II Marginalia: D dorian, celesta over plucked strings, brushed page turns.
   world2: {
     bpm: 104, lp: 2800, voice: 'pluck', perc: 'tom', groove: 'explore', swing: 0.08, lead: 'bell', comp: 'pluck',
     pads: [[50, 53, 57, 60], [57, 60, 64, 67], [53, 57, 60, 64], [55, 58, 62, 65]],
@@ -70,7 +70,7 @@ const TRACKS = {
     bass: [38, 0, 0, 45, 38, 0, 41, 0,   45, 0, 0, 52, 45, 0, 48, 0,
            41, 0, 0, 48, 41, 0, 45, 0,   43, 0, 0, 50, 38, 0, 45, 0],
   },
-  // Eraser Factory: funky clockwork in A minor, muted brass stabs and a nimble bass line.
+  // III The Struck Page: A minor, dry struck paper, muted brass stabs, clockwork bass.
   world3: {
     bpm: 132, lp: 3800, voice: 'brass', perc: 'hat', groove: 'funk', swing: 0.10, lead: 'brass', comp: 'epiano',
     pads: [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65], [52, 55, 59, 62]],
@@ -83,7 +83,7 @@ const TRACKS = {
     arp: [0, 69, 72, 0, 76, 0, 72, 69, 0, 65, 69, 0, 72, 0, 69, 65,
           0, 67, 71, 0, 74, 0, 71, 67, 0, 64, 67, 0, 71, 0, 67, 64],
   },
-  // Coloring Studio: sunlit F major bossa-jazz with bell leads and shaker.
+  // IV The Red Pen: F major played too politely, bells over typewriter keys.
   world4: {
     bpm: 118, lp: 3700, voice: 'bell', perc: 'shaker', groove: 'bossa', swing: 0.12, lead: 'bell', comp: 'epiano',
     pads: [[53, 57, 60, 64], [57, 60, 64, 67], [50, 53, 57, 60], [55, 58, 62, 65]],
@@ -96,7 +96,7 @@ const TRACKS = {
     arp: [0, 65, 69, 72, 0, 76, 72, 69, 0, 69, 72, 76, 0, 79, 76, 72,
           0, 62, 65, 69, 0, 72, 69, 65, 0, 67, 70, 74, 0, 77, 74, 70],
   },
-  // Magical Desk: dreamy E dorian, celesta and warm strings with a gentle pulse.
+  // V Rewrite: E dorian, warm strings and celesta over pasted slips and tape hiss.
   world5: {
     bpm: 98, lp: 2600, voice: 'warm', perc: 'brush', groove: 'soft', swing: 0.06, lead: 'bell', comp: 'warm',
     pads: [[52, 55, 59, 62], [57, 60, 64, 67], [50, 54, 57, 62], [52, 55, 59, 64]],
@@ -107,7 +107,7 @@ const TRACKS = {
     bass: [40, 0, 0, 0, 40, 0, 47, 0,   45, 0, 0, 0, 45, 0, 52, 0,
            38, 0, 0, 0, 38, 0, 45, 0,   40, 0, 47, 0, 40, 0, 0, 0],
   },
-  // Master Sketchbook: heroic B-flat major finale with brass fanfares and a driving kit.
+  // VI Final Proof: B-flat major, almost everything taken away, one line left.
   world6: {
     bpm: 138, lp: 3900, voice: 'brass', perc: 'pop', groove: 'hero', swing: 0.02, lead: 'brass', comp: 'epiano',
     pads: [[58, 62, 65, 70], [55, 58, 62, 67], [53, 57, 60, 65], [60, 64, 67, 72]],
@@ -153,7 +153,13 @@ const audio = (() => {
       sfxBus = ctx.createGain(); sfxBus.gain.value = volumes.sfx; sfxBus.connect(master);
       uiBus = ctx.createGain(); uiBus.gain.value = volumes.ui; uiBus.connect(master);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') {
+      // A fade scheduled while the context was suspended can land on a stale value and leave the
+      // music chain at 0.0001 for good, which sounds exactly like "there is no music".
+      const p = ctx.resume();
+      const reopen = () => { if (wanted && enabled && mTimer && ctx.state === 'running') fadeMusic(0.9, 0.35); };
+      if (p && typeof p.then === 'function') p.then(reopen).catch(() => {}); else reopen();
+    }
   }
 
   function noise() {
@@ -208,6 +214,59 @@ const audio = (() => {
     env(g, t0, vol, Math.min(0.02, dur * 0.2), dur);
     src.connect(f); f.connect(g); g.connect(dest || sfxBus);
     src.start(t0); src.stop(t0 + dur + 0.03);
+  }
+
+  // ---- stationery voices ---------------------------------------------------
+  // The effects are not game bleeps; each one is a friction sound of paper, graphite, rubber, wood
+  // or wire (docs/THEME.md §5). They are built from noise and short bodies, never from melodies.
+  function thock(t0, freq, dur, vol, dest) {
+    if (!ctx) return;
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq * 1.7, t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.82), t0 + dur * 0.65);
+    env(g, t0, vol, 0.004, dur);
+    o.connect(g); g.connect(dest || sfxBus);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+    noiseHit(t0, Math.min(0.05, Math.max(0.012, dur * 0.35)), Math.max(120, freq * 3.2), 0.7, vol * 0.45, 'lowpass', dest);
+  }
+
+  // Graphite or chalk dragging on paper: grains of filtered noise, never a tone.
+  function scratch(t0, dur, vol, dest, bright = 2400) {
+    if (!ctx) return;
+    const grains = Math.max(3, Math.round(dur / 0.02));
+    for (let i = 0; i < grains; i++) {
+      const at = t0 + (i / grains) * dur + Math.random() * 0.008;
+      const v = vol * (0.45 + Math.random() * 0.75);
+      noiseHit(at, 0.012 + Math.random() * 0.014, bright * (0.8 + Math.random() * 0.55), 2.6, v, 'bandpass', dest);
+    }
+  }
+
+  // Rubber dragged across fibres: a soft, wide, low friction with no attack.
+  function rubNoise(t0, dur, vol, dest) {
+    if (!ctx) return;
+    noiseSweep(t0, dur, 1400, 480, 0.7, vol, 'lowpass', dest);
+    noiseSweep(t0 + dur * 0.28, dur * 0.72, 760, 320, 0.9, vol * 0.6, 'lowpass', dest);
+    for (let i = 0; i < 4; i++) {
+      noiseHit(t0 + dur * (0.15 + i * 0.2), 0.02, 2200 + Math.random() * 900, 3.2, vol * 0.2, 'bandpass', dest);
+    }
+  }
+
+  // A paper clip biting: a metal tick, then the wire's ring.
+  function snap(t0, vol, dest, pitch = 3200) {
+    if (!ctx) return;
+    noiseHit(t0, 0.012, 5400, 1.2, vol * 0.8, 'highpass', dest);
+    const b = blip(pitch, t0, 0.12, 'sine', vol * 0.45, dest);
+    if (b) b.o.frequency.exponentialRampToValueAtTime(pitch * 0.58, t0 + 0.12);
+    noiseHit(t0 + 0.015, 0.05, 1900, 1.7, vol * 0.22, 'bandpass', dest);
+  }
+
+  // A page turning: a swish of paper with a soft landing on the desk.
+  function pageTurn(t0, dur, vol, dest) {
+    if (!ctx) return;
+    noiseSweep(t0, dur, 480, 2700, 0.85, vol, 'bandpass', dest);
+    noiseSweep(t0 + dur * 0.45, dur * 0.55, 2500, 850, 0.85, vol * 0.45, 'bandpass', dest);
+    noiseHit(t0 + dur * 0.9, 0.06, 380, 0.8, vol * 0.35, 'lowpass', dest);
   }
 
   // ---- music voices -------------------------------------------------------
@@ -382,6 +441,10 @@ const audio = (() => {
     if (!ctx || !track || !mTimer) return;
     const stepS = 60 / track.bpm / 2;
     const swing = track.swing || 0;
+    // The clock stands still while the context is suspended (the browser's autoplay gate, or a
+    // backgrounded tab) but the scheduler keeps running. Without this the first thing the player
+    // hears is the whole backlog dumped at once, or nothing at all if the notes were swallowed.
+    if (mNext < ctx.currentTime - 0.2) mNext = ctx.currentTime + 0.02;
     while (mNext < ctx.currentTime + 0.13) {
       const swung = mStep % 2 ? mNext + stepS * swing : mNext;
       scheduleStep(track, mStep, swung);
@@ -444,96 +507,110 @@ const audio = (() => {
     const bus = UI_SFX.has(name) ? uiBus : sfxBus;
     switch (name) {
       case 'draw':
-        noiseSweep(t, 0.05, 2600, 1500, 1.5, 0.10, 'bandpass', bus);
-        noiseHit(t + 0.02, 0.03, 1800, 1, 0.06, 'bandpass', bus);
+        // Graphite touching down and dragging.
+        scratch(t, 0.06, 0.10, bus, 2600);
         break;
       case 'rub':
-        noiseSweep(t, 0.09, 1100, 500, 0.8, 0.10, 'lowpass', bus);
+        rubNoise(t, 0.12, 0.11, bus);
         break;
       case 'step':
-        blip(170 + Math.random() * 40, t, 0.045, 'sine', 0.055, bus);
-        noiseHit(t, 0.02, 900, 1, 0.025, 'bandpass', bus);
+        thock(t, 150 + Math.random() * 30, 0.05, 0.05, bus);
         break;
       case 'tap':
-        blip(660, t, 0.06, 'triangle', 0.09, uiBus);
+        thock(t, 240, 0.06, 0.10, uiBus);
         break;
       case 'ui_move':
-        blip(540, t, 0.045, 'triangle', 0.06, uiBus);
+        thock(t, 300, 0.04, 0.05, uiBus);
         break;
       case 'ui_select':
-        blip(660, t, 0.07, 'triangle', 0.09, uiBus);
-        blip(990, t + 0.055, 0.11, 'sine', 0.06, uiBus);
+        thock(t, 210, 0.07, 0.10, uiBus);
+        noiseHit(t + 0.01, 0.02, 3200, 2.2, 0.03, 'highpass', uiBus);
         break;
-      case 'pop': {
-        const b = blip(720, t, 0.13, 'sine', 0.17, bus);
-        if (b) b.o.frequency.exponentialRampToValueAtTime(280, t + 0.13);
+      case 'pop':
+        // Paper letting go: a tick and a tiny body.
+        thock(t, 330, 0.08, 0.12, bus);
+        noiseHit(t, 0.02, 2600, 1.4, 0.06, 'bandpass', bus);
         break;
-      }
       case 'plate':
       case 'button':
-        blip(880, t, 0.16, 'sine', 0.13, bus);
-        blip(1320, t + 0.02, 0.18, 'sine', 0.08, bus);
+        // A stamp coming down on the page.
+        thock(t, 95, 0.17, 0.15, bus);
+        noiseHit(t + 0.004, 0.035, 2200, 0.9, 0.05, 'bandpass', bus);
         break;
       case 'gate':
-        blip(523, t, 0.13, 'triangle', 0.13, bus);
-        blip(784, t + 0.07, 0.16, 'triangle', 0.11, bus);
+        snap(t, 0.13, bus);
         break;
       case 'empty': {
-        const b = blip(160, t, 0.18, 'square', 0.09, bus);
-        if (b) b.o.frequency.setValueAtTime(110, t + 0.18);
+        // Nothing left on the nib: a dry rasp.
+        scratch(t, 0.11, 0.05, bus, 1400);
+        thock(t + 0.03, 120, 0.09, 0.05, bus);
         break;
       }
-      case 'chime':
-        blip(784, t, 0.22, 'sine', 0.12, bus);
-        blip(1175, t + 0.02, 0.22, 'sine', 0.07, bus);
+      case 'chime': {
+        // Detuned music box, the only pitched sound the world allows itself.
+        blip(1046, t, 0.34, 'sine', 0.055, bus);
+        blip(2890, t, 0.16, 'sine', 0.018, bus);
         break;
+      }
       case 'collect':
-        [784, 988, 1175].forEach((f, i) => blip(f, t + i * 0.07, 0.2, 'sine', 0.1, bus));
+        pageTurn(t, 0.2, 0.06, bus);
+        blip(880, t + 0.07, 0.26, 'sine', 0.05, bus);
+        thock(t + 0.06, 280, 0.08, 0.04, bus);
         break;
       case 'paper':
-        noiseSweep(t, 0.22, 1600, 500, 0.8, 0.08, 'bandpass', bus);
+        pageTurn(t, 0.24, 0.08, bus);
         break;
       case 'sharpen':
-        noiseSweep(t, 0.4, 900, 3200, 2.5, 0.07, 'bandpass', bus);
-        for (let i = 0; i < 4; i++) noiseHit(t + 0.08 + i * 0.07, 0.02, 4000, 1, 0.05, 'highpass', bus);
+        // Wood being cut away: a longer scratch that brightens as the blade bites.
+        scratch(t, 0.42, 0.075, bus, 1600);
+        scratch(t + 0.16, 0.26, 0.06, bus, 3000);
         break;
       case 'graphite':
-        noiseSweep(t, 0.3, 3000, 1800, 1.2, 0.05, 'bandpass', bus);
+        scratch(t, 0.3, 0.07, bus, 2500);
         break;
       case 'crayon':
-        for (let i = 0; i < 5; i++) noiseHit(t + i * 0.05, 0.05, 1100 + (i % 2) * 300, 2.2, 0.05, 'bandpass', bus);
+        // Wax on paper is duller and breaks up more than graphite.
+        scratch(t, 0.34, 0.075, bus, 1150);
         break;
       case 'stretch': {
-        const b = blip(220, t, 0.3, 'sawtooth', 0.04, bus);
-        if (b) b.o.frequency.exponentialRampToValueAtTime(520, t + 0.3);
+        // A rubber band pulled: the one effect that is a glide, because rubber is a pitch.
+        const b = blip(210, t, 0.28, 'sawtooth', 0.035, bus);
+        if (b) b.o.frequency.exponentialRampToValueAtTime(520, t + 0.28);
+        noiseHit(t, 0.03, 1400, 1.2, 0.02, 'bandpass', bus);
         break;
       }
       case 'tear':
-        noiseSweep(t, 0.26, 4000, 500, 0.6, 0.12, 'bandpass', bus);
-        noiseHit(t + 0.2, 0.05, 300, 0.7, 0.08, 'lowpass', bus);
+        // Fibres giving way in a jagged line.
+        noiseSweep(t, 0.24, 4200, 700, 0.9, 0.09, 'bandpass', bus);
+        for (let i = 0; i < 5; i++) noiseHit(t + i * 0.04 + Math.random() * 0.02, 0.03, 1800 + Math.random() * 2200, 2.4, 0.05, 'bandpass', bus);
+        noiseHit(t + 0.2, 0.06, 320, 0.7, 0.06, 'lowpass', bus);
         break;
-      case 'react': {
-        const b = blip(440, t, 0.14, 'triangle', 0.10, bus);
-        if (b) b.o.frequency.exponentialRampToValueAtTime(880, t + 0.12);
+      case 'react':
+        noiseHit(t, 0.02, 2100, 2.2, 0.05, 'bandpass', bus);
+        thock(t + 0.01, 270, 0.05, 0.04, bus);
         break;
-      }
       case 'death':
       case 'defeat': {
-        const b1 = blip(330, t, 0.42, 'sawtooth', 0.12, bus);
-        if (b1) b1.o.frequency.exponentialRampToValueAtTime(110, t + 0.42);
-        const b2 = blip(247, t + 0.05, 0.42, 'sawtooth', 0.10, bus);
-        if (b2) b2.o.frequency.exponentialRampToValueAtTime(82, t + 0.47);
+        // The page crumpling around you.
+        for (let i = 0; i < 6; i++) {
+          noiseHit(t + i * 0.045, 0.06, 2600 - i * 300, 2.0, 0.06, 'bandpass', bus);
+        }
+        thock(t, 110, 0.5, 0.08, bus);
+        const sink = blip(180, t + 0.06, 0.4, 'triangle', 0.05, bus);
+        if (sink) sink.o.frequency.exponentialRampToValueAtTime(70, t + 0.46);
         break;
       }
       case 'clear':
       case 'victory': {
-        const seq = [523, 659, 784, 1046];
-        const tt = [0, 0.10, 0.20, 0.34];
-        seq.forEach((f, i) => {
-          blip(f, t + tt[i], 0.32, 'triangle', 0.14, bus);
-          blip(f * 2, t + tt[i], 0.22, 'sine', 0.05, bus);
+        // The revision lands: a page turn, then three warm strokes of a marimba.
+        pageTurn(t, 0.26, 0.07, bus);
+        [0, 0.1, 0.2].forEach((d, i) => {
+          const f = [523, 659, 784][i];
+          const b = blip(f, t + 0.08 + d, 0.42, 'sine', 0.075, bus);
+          blip(f * 4, t + 0.08 + d, 0.1, 'sine', 0.012, bus);
+          if (b) b.o.frequency.exponentialRampToValueAtTime(f * 0.995, t + 0.5 + d);
         });
-        for (let i = 0; i < 5; i++) noiseHit(t + 0.42 + i * 0.05, 0.05, 3200, 1, 0.05, 'highpass', bus);
+        noiseHit(t + 0.44, 0.07, 500, 0.8, 0.04, 'lowpass', bus);
         break;
       }
       default: break;
@@ -565,13 +642,25 @@ const audio = (() => {
   function getVolumes() { return { ...volumes }; }
   // Called from a user gesture so the browser allows audio to start. If music was requested
   // before the gesture was allowed, start it now.
+  // Plays a short phrase straight into one bus. 'music' exercises the whole music chain (gain, filter,
+  // bus), which is the only way to tell a broken route from a track that never started.
+  function testBus(bus) {
+    const dest = bus === 'music' ? null : bus === 'sfx' ? sfxBus : bus === 'ui' ? uiBus : null;
+    if (bus === 'music') { ensure(); if (!ctx || !musicGain) return false; fadeMusic(0.9, 0.05); }
+    else { ensure(); if (!ctx || !dest) return false; }
+    const target = bus === 'music' ? musicGain : dest;
+    const t0 = ctx.currentTime + 0.04;
+    [72, 76, 79, 84].forEach((n, i) => voiceNote('bell', n, t0 + i * 0.17, 0.6, target, 0.55));
+    return true;
+  }
+
   function unlock() {
     ensure();
     if (wanted && enabled && ctx && ctx.state === 'running' && !mTimer) startMusic(trackName || 'menu');
   }
 
   return {
-    init, setEnabled, setVolume, getVolumes, unlock, setTrack, startMusic, stopMusic, sfx,
+    init, setEnabled, setVolume, getVolumes, testBus, unlock, setTrack, startMusic, stopMusic, sfx,
     get enabled() { return enabled; }, get track() { return trackName; }, get playing() { return !!mTimer; },
     // True only when the browser lets the audio context run; browsers hold it silent until a press on that page.
     get running() { return !!ctx && ctx.state === 'running'; },

@@ -1,7 +1,49 @@
 # Audit: inventory, fixes and open items
 
-Last updated for stage 8 (playtest feedback: ink traps, levels 1–15 redone, customisation). Earlier stages
-are kept below for reference, newest first.
+Last updated for stage 9 (original theme "DRAFTS", model-based customisation, stationery effects).
+Earlier stages are kept below for reference, newest first.
+
+## Stage 9: theme, customisation, sound
+
+The game is now set inside a manuscript that keeps being rewritten (`docs/THEME.md`). Everything the
+player sees is a mark on that page; everything they hear is a friction sound of paper, graphite,
+rubber, wood or wire.
+
+### Done (branch `arena/8675b6d9-pencil-eraser`, PR #22)
+- **The page carries the chapter.** Ruled sheet, red margin, folded corner on a blotter; the draft
+  number is in the HUD. `paintPageState` adds the state of the chapter to the sheet: I is clean,
+  II grows margin notes and numbered insertions, III adds struck passages, IV rings phrases and
+  adds the editor's hand, V pastes slips over the old text, VI washes the page out. Deterministic
+  per level, so a board always looks the same.
+- **Walls and ink read as one mass.** `paintWall` and `paintInkTile` share `inkEdge`: one
+  continuous fill per mass, an outline only where the mass meets the page, wobbling by a pixel or
+  two, plus drips and grain. There is no per-tile gradient restart and no gloss, so a wall is no
+  longer a grid of blocks. Level ink tiles wear a wet pool instead of the white sheen the pencil's
+  own strokes use.
+- **Every symbol is an editorial mark**: drawn doorway + caret (pencil door), rubbed hole with a
+  pale bloom (eraser door), struck-through line (hazard), ink stamp pad with the owner's initial
+  (plate), paper clip (gate), fold in the page (one-way ledge), notebook spring (bounce), cross
+  reference (portal), binder clip (timed gate), pasted slip (falling tile).
+- **Characters are objects with models, not dress-up.** `MODELS` in `protocol.js` holds seven
+  pencils (HB, mechanical, carpenter, charcoal, coloured, red-and-blue checking, gilded) and six
+  erasers (pink school, kneaded, vinyl, chalk, ink eraser, art black). Choosing a model applies the
+  whole preset; the layers a model owns are its silhouette, material, stamp and particles.
+  `MODEL_FX` in `characters.js` draws what the layers cannot: a clicker on the mechanical pencil, a
+  sheen on the gilded barrel, dust on charcoal, a wider body for the carpenter, a matte grit for
+  the kneaded eraser and crumbs under the chalk one. The eraser sleeve now wraps the base of the
+  rubber instead of printing across the face, and its stamp sits on the sleeve.
+- **Effects are stationery, not bleeps.** `audio-manager.js` gained five physical voices
+  (`thock`, `scratch`, `rubNoise`, `snap`, `pageTurn`) and every effect was rebuilt from them:
+  graphite is grains of filtered noise, the eraser is a low rub, a plate is a stamp thump, a gate
+  is a clip biting, a page turn is a swish with a landing, and only the music box (`chime`) and the
+  closing revision (`clear`) are pitched. The sound panel now auditions each effect on its own, so
+  "I do not like the sound" can name the sound.
+
+### Not verified
+- **Nobody has heard the new effects or the music.** They are built from the AudioContext graph and
+  checked by tests only; a person must listen on the TV (Sound → the effect buttons).
+- **Chapters III–VI are drawn but not played.** Levels 11–12 exist and show chapter III; IV–VI have
+  no levels yet, so their page state is only checked through the preview script.
 
 ## Stage 8: playtest feedback (nine points, released build)
 
@@ -61,7 +103,7 @@ are kept below for reference, newest first.
 
 - `levels.js` has 30 levels. Levels 16–30 are new. Par: 16–25 at 30, 26–29 at 40, 30 at 45.
 - Level 30, "The Final Erasure", is the puzzle boss. (Superseded in stage 8: the level was redone at 16×9 with columns, a portal, an ink bridge and a last wall. It still uses only existing mechanics.)
-- `worlds.js`: worlds 4–6 (Coloring Studio, Magical Desk, Master Sketchbook) are `available`. **They use existing mechanics only.** The brief's new elements for those worlds are not built (see "Still not started").
+- `worlds.js`: worlds 4–6 (The Red Pen, Rewrite, Final Proof) are `available`. **They use existing mechanics only.** The brief's new elements for those worlds are not built (see "Still not started").
 - Validator rule (`level-validator.js`): a door above its own start row is an error. Level 18 had its door one row up. The player was reset at once (`fellTooFar`), so the level could not be solved. The door moved to the start row, and the validator now rejects this layout.
 - Changes made after the first browser runs, each traced to a cause:
   - Levels 16, 24, 26, 30 (pit edge): the first ink stroke ended at the pit edge (x 5.0), and a small pencil drift dropped the pencil. Each plan now uses two strokes, ending at 5.5 and 7.

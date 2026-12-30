@@ -39,7 +39,18 @@ test("Start reports once per press, not while held", () => {
   assert.deepEqual(out, [false, true, false, false, false, true]);
 });
 
-test("phone and gamepad directions merge with OR", () => {
-  assert.deepEqual(mergeIntent({ left: true, right: false }, { left: false, right: true }), { left: true, right: true });
+test("the phone wins while it presses, and a pad cannot cancel it", () => {
+  // A drifting stick must never cancel a phone press: want = right - left would be 0 and the player
+  // would stand still with a finger on the glass.
+  assert.deepEqual(mergeIntent({ left: false, right: true }, { left: true, right: false }), { left: false, right: true });
+  assert.deepEqual(mergeIntent({ left: true, right: false }, { left: false, right: true }), { left: true, right: false });
+  // A neutral phone lets the pad drive, which is how a TV can be played without phones.
+  assert.deepEqual(mergeIntent({ left: false, right: false }, { left: false, right: true }), { left: false, right: true });
+  assert.deepEqual(mergeIntent(undefined, { left: true, right: false }), { left: true, right: false });
   assert.deepEqual(mergeIntent(undefined, null), { left: false, right: false });
+});
+
+test("a source that reports both directions at once counts as no input", () => {
+  assert.deepEqual(mergeIntent({ left: false, right: false }, { left: true, right: true }), { left: false, right: false });
+  assert.deepEqual(mergeIntent({ left: true, right: true }, null), { left: false, right: false });
 });

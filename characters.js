@@ -33,7 +33,7 @@ export const PENCIL_FINISH = {
 export const ERASER_SLEEVE = {
   pearl: { hi: '#FFFBF0', mid: '#F0E2CE', lo: '#CDB99C', band: '#E3A83B', bandLo: '#A96D20' },
   vinyl: { hi: '#FFFFFF', mid: '#EDEDF1', lo: '#BFC2CE', band: '#2E7A76', bandLo: '#1B4E4B' },
-  monolith: { hi: '#BFD8E8', mid: '#4E7C9C', lo: '#2B4C63', band: '#D84B34', bandLo: '#94301F' },
+  monolith: { hi: '#6B6772', mid: '#3A3740', lo: '#211F28', band: '#C4362F', bandLo: '#8E1F1B' },
   sage: { hi: '#DDEBD2', mid: '#9DBC85', lo: '#6B8A5A', band: '#F0E2CE', bandLo: '#B79C74' },
   cream: { hi: '#FFF6E0', mid: '#EFDDB8', lo: '#C9AE83', band: '#D84B34', bandLo: '#94301F' },
   charcoal: { hi: '#7C7570', mid: '#4A4542', lo: '#2B2725', band: '#E3A83B', bandLo: '#A96D20' },
@@ -305,6 +305,21 @@ const PENCIL_HALF = 23;
 const PENCIL_TOP = -196;
 const PENCIL_BOTTOM = -44;
 
+// How a model changes the drawing beyond its colour layers (see MODELS in protocol.js).
+const MODEL_FX = {
+  pencil: {
+    mech: { clicker: true },
+    carpenter: { flat: true, width: 1.16 },
+    charcoal: { dust: true, matte: true },
+    gold: { sheen: true },
+  },
+  eraser: {
+    kneaded: { blob: true, matte: true },
+    chalk: { dust: true },
+    inkEraser: { matte: true },
+  },
+};
+
 export function drawPencil(c, look, a = {}, opts = {}) {
   const f = PENCIL_FINISH[look.finish] || PENCIL_FINISH.honey;
   const mode = a.expression || 'idle';
@@ -317,7 +332,8 @@ export function drawPencil(c, look, a = {}, opts = {}) {
   const h = opts.height || 1;         // 1 = full pencil
   const bottom = PENCIL_BOTTOM;
   const top = bottom - (PENCIL_BOTTOM - PENCIL_TOP) * h;
-  const narrow = 0.72 + 0.28 * h;          // shorter pencils are also a little slimmer
+  const mfx = (MODEL_FX.pencil[look.model] || {});
+  const narrow = (0.72 + 0.28 * h) * (mfx.width || 1);   // shorter pencils are a little slimmer
   const faceY = top + 46;
   const step = Math.sin(walk) * 4;
 
@@ -580,6 +596,25 @@ export function drawPencil(c, look, a = {}, opts = {}) {
     }
     c.globalAlpha = 1;
   }
+  // Model details: a clicker on a mechanical pencil, dust on charcoal, a sheen on a gilded barrel.
+  if (mfx.clicker) {
+    c.fillStyle = '#B9C0C8';
+    c.beginPath(); c.roundRect(-7, top - 8, 14, 12, 3); c.fill();
+    c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.55)';
+    c.beginPath(); c.roundRect(-4, top - 6, 5, 8, 2); c.fill();
+  }
+  if (mfx.sheen) {
+    c.strokeStyle = 'rgba(255,244,214,.75)'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-PENCIL_HALF + 5, faceY + 26); c.lineTo(-PENCIL_HALF + 5, faceY + 96); c.stroke();
+  }
+  if (mfx.dust) {
+    c.fillStyle = 'rgba(52,52,60,.42)';
+    for (let k = 0; k < 7; k++) {
+      const dx = ((k * 37) % 41) - 20, dy = ((k * 53) % 60) + 20;
+      c.beginPath(); c.arc(dx, faceY + 70 + dy, 1.6 + (k % 3), 0, Math.PI * 2); c.fill();
+    }
+  }
   c.restore();
 }
 
@@ -704,15 +739,17 @@ export function drawEraser(c, look, a = {}, opts = {}) {
   eraserOutline(c, shape, top, bh);
   c.clip();
   patternOn(c, look.pattern, -ER_HALF, top, ER_HALF * 2, bh, 'rgba(29,22,25,.20)');
-  gloss(c, -ER_HALF, top, ER_HALF * 0.7, bh, 0.4);
+  // Matte models (kneaded, ink) have no specular streak at all.
+  if (!(MODEL_FX.eraser[look.model] || {}).matte) gloss(c, -ER_HALF, top, ER_HALF * 0.7, bh, 0.4);
   hatch(c, ER_HALF - 12, top, 12, bh, 'rgba(29,22,25,.18)', 6, 1.4);
   // Top face catches the light: one flat cream band, like a stamped highlight.
   c.fillStyle = 'rgba(255,248,230,.32)';
   c.fillRect(-ER_HALF, top, ER_HALF * 2, 7);
 
   // Paper sleeve: the cream band a real eraser is sold in, with serrated edges and a print.
-  const bandTop = top + bh * 0.44;
-  const bandH = 24;
+  // The sleeve wraps the lower half of the rubber — never across the face.
+  const bandTop = top + bh * 0.68;
+  const bandH = 20;
   const serrate = (yy, dir) => {
     c.beginPath();
     c.moveTo(-ER_HALF, yy);
@@ -722,8 +759,9 @@ export function drawEraser(c, look, a = {}, opts = {}) {
   if (look.collar === 'none' || look.collar === 'paper') {
     c.fillStyle = PAPER_HI;
     c.fillRect(-ER_HALF, bandTop, ER_HALF * 2, bandH);
-    c.fillStyle = s.band;
-    c.fillRect(-ER_HALF, bandTop + bandH * 0.34, ER_HALF * 2, bandH * 0.3);
+    // One red print rule: the same correction red used for every other mark on the page.
+    c.fillStyle = 'rgba(196,54,47,.8)';
+    c.fillRect(-ER_HALF, bandTop + bandH * 0.5, ER_HALF * 2, bandH * 0.16);
     inkPen(c, 1.3);
     c.strokeStyle = 'rgba(29,22,25,.4)';
     serrate(bandTop, -1); c.stroke();
@@ -737,9 +775,9 @@ export function drawEraser(c, look, a = {}, opts = {}) {
     c.fillText(look.collar === 'paper' ? 'INK & RUBBER' : 'RUBBER', 0, bandTop + bandH * 0.3);
     c.restore();
   } else if (look.collar === 'washi') {
-    c.fillStyle = '#D84B34';
+    c.fillStyle = PAPER_HI;
     c.fillRect(-ER_HALF, bandTop, ER_HALF * 2, bandH);
-    patternOn(c, 'dots', -ER_HALF, bandTop, ER_HALF * 2, bandH, 'rgba(255,248,230,.85)');
+    patternOn(c, 'dots', -ER_HALF, bandTop, ER_HALF * 2, bandH, 'rgba(196,54,47,.55)');
     inkPen(c, 1.4);
     c.beginPath(); c.moveTo(-ER_HALF, bandTop); c.lineTo(ER_HALF, bandTop);
     c.moveTo(-ER_HALF, bandTop + bandH); c.lineTo(ER_HALF, bandTop + bandH); c.stroke();
@@ -755,17 +793,18 @@ export function drawEraser(c, look, a = {}, opts = {}) {
     for (let x = -ER_HALF + 6; x < ER_HALF; x += 7) { c.beginPath(); c.moveTo(x, bandTop + 2); c.lineTo(x, bandTop + bandH - 2); c.stroke(); }
   }
 
-  // Stamped marks, printed in a corner of the sleeve.
+  // Stamped marks, printed on the paper sleeve — the only place a real eraser is ever printed.
+  const stampY = bandTop + bandH * 0.5;
   if (look.stamp === 'ring') {
-    c.beginPath(); c.arc(18, top + 16, 7, 0, TAU);
+    c.beginPath(); c.arc(ER_HALF - 12, stampY, 6, 0, TAU);
     inkPen(c, 1.8); c.strokeStyle = 'rgba(29,22,25,.6)'; c.stroke();
   } else if (look.stamp === 'tag') {
-    c.save(); c.translate(17, top + 18); c.rotate(0.18);
+    c.save(); c.translate(ER_HALF - 13, stampY); c.rotate(0.18);
     inked(c, (p) => roundedBox(p, -7, -5, 14, 10, 2), '#E3A83B', 1.4);
     c.beginPath(); c.arc(-4, 0, 1.4, 0, TAU); c.fillStyle = INK; c.fill();
     c.restore();
   } else if (look.stamp === 'postmark') {
-    c.save(); c.translate(-16, top + 14); c.rotate(-0.2);
+    c.save(); c.translate(-ER_HALF + 15, stampY); c.rotate(-0.2);
     c.globalAlpha = 0.7;
     c.beginPath(); c.arc(0, 0, 9, 0, TAU); inkPen(c, 1.6); c.stroke();
     c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.stroke();
@@ -773,10 +812,10 @@ export function drawEraser(c, look, a = {}, opts = {}) {
     c.restore();
   } else if (look.stamp === 'monogram') {
     c.save();
-    c.font = 'bold 13px "Limelight", "Georgia", serif';
+    c.font = 'bold 11px "Limelight", "Georgia", serif';
     c.textAlign = 'center';
     c.fillStyle = 'rgba(29,22,25,.55)';
-    c.fillText('IR', 0, top + 22);
+    c.fillText('IR', 0, stampY + 4);
     c.restore();
   }
 
@@ -802,7 +841,7 @@ export function drawEraser(c, look, a = {}, opts = {}) {
   c.stroke();
 
   // Face.
-  const fy = top + 34;
+  const fy = top + 32;
   const browTilt = mode === 'focus' ? 2.2 : mode === 'cheer' ? -2.4 : mode === 'startled' ? -3.2 : -0.6;
   brow(c, -12, fy - 13, 8, browTilt, 2.8);
   brow(c, 12, fy - 13, 8, browTilt, 2.8);
@@ -841,9 +880,31 @@ export function drawEraser(c, look, a = {}, opts = {}) {
     }
     c.globalAlpha = 1;
   }
+  // Model details: a kneaded eraser has melted feet and a matte scumble; a chalk eraser sheds.
+  {
+    const mfx = MODEL_FX.eraser[look.model] || {};
+    if (mfx.blob) {
+      // A kneaded eraser never shines: it is a matte mass with grit pressed into it.
+      c.fillStyle = 'rgba(96,86,92,.13)';
+      for (let k2 = 0; k2 < 16; k2++) {
+        const dx = ((k2 * 47) % 100) / 100 * (ER_HALF * 1.6) - ER_HALF * 0.8;
+        const dy = ((k2 * 71) % 100) / 100 * (bh * 0.42) + top + bh * 0.42;
+        c.beginPath(); c.arc(dx, dy, 0.9 + (k2 % 3) * 0.7, 0, TAU); c.fill();
+      }
+      // No gloss anywhere: one flat cream light across the crown instead.
+      c.fillStyle = 'rgba(255,248,230,.22)';
+      c.beginPath(); c.ellipse(0, top + bh * 0.2, ER_HALF * 0.72, bh * 0.16, 0, 0, TAU); c.fill();
+    }
+    if (mfx.dust) {
+      c.fillStyle = 'rgba(246,240,226,.8)';
+      for (let k2 = 0; k2 < 11; k2++) {
+        const dx = ((k2 * 29) % 56) - 28, dy = ((k2 * 41) % 20);
+        c.beginPath(); c.arc(dx, bottom + dy + 3, 1.2 + (k2 % 3) * 0.9, 0, TAU); c.fill();
+      }
+    }
+  }
   c.restore();
 }
-
 /* ------------------------------------------------------------------ entry points */
 
 // Height of the drawn character in local units, used to place shadows and speech bubbles.
