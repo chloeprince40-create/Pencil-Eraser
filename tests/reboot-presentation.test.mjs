@@ -8,12 +8,12 @@ const styles = await readFile(new URL('../styles.css', import.meta.url), 'utf8')
 
 test('signature pencil barrel uses a tapered authored silhouette', () => {
   assert.match(characters, /gently tapered six-sided lacquer barrel/);
-  assert.match(characters, /quadraticCurveTo\\(half, top \\+ 5/);
+  assert.match(characters, /quadraticCurveTo\(half, top \+ 5/);
 });
 
 test('Mo default rubber block has an irregular soft shoulder', () => {
   assert.match(characters, /Mo's signature soft, slightly lopsided rubber block/);
-  assert.match(characters, /quadraticCurveTo\\(half - 7, top \\+ 4, half, top \\+ 25\\)/);
+  assert.match(characters, /quadraticCurveTo\(half - 7, top \+ 4, half, top \+ 25\)/);
 });
 
 test('desk surface includes a layered cutting mat treatment', () => {
@@ -24,6 +24,6 @@ test('desk surface includes a layered cutting mat treatment', () => {
 
 test('TV and phone interfaces receive reboot tactile styling', () => {
   assert.match(styles, /The Long Desk reboot: tactile studio HUD and phone controls/);
-  assert.match(styles, /\\.joinPanel\\{[^}]*border-radius:26px/s);
-  assert.match(styles, /\\.ctrlBtn\\{[^}]*box-shadow:/s);
+  assert.match(styles, /\.joinPanel\\{[^}]*border-radius:26px/s);
+  assert.match(styles, /\.ctrlBtn\\{[^}]*box-shadow:/s);
 });
