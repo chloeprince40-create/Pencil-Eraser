@@ -156,7 +156,7 @@ function patternOn(c, name, x, y, w, h, colour = 'rgba(29,22,25,.34)') {
 
 /* ------------------------------------------------------------------ face */
 
-// One printed eye: a solid ink oval with a heavy upper lid and one square cream catch-light.
+// One printed eye: a bright white oval with an ink outline, a round pupil and two round catch-lights.
 // `mode` moves between the expressions the animator asks for.
 function eye(c, x, y, w, h, mode, blink, look, dy = 0) {
   const ey = y + dy;
@@ -176,23 +176,37 @@ function eye(c, x, y, w, h, mode, blink, look, dy = 0) {
     c.stroke();
     return;
   }
-  const wide = mode === 'startled' ? 1.16 : mode === 'frustrated' ? 0.92 : 1;
-  const tall = mode === 'frustrated' ? 0.72 : mode === 'startled' ? 1.2 : 1;
-  const ex = x + look * w * 0.32;
+  const wide = mode === 'startled' ? 1.12 : mode === 'frustrated' ? 0.94 : 1;
+  const tall = mode === 'frustrated' ? 0.76 : mode === 'startled' ? 1.14 : 1;
+  const ex = x + look * w * 0.26;
+  // White of the eye, a little taller than wide so it reads soft and round, never hollow.
   c.beginPath();
-  c.ellipse(ex, ey, w * wide, h * tall, 0, 0, TAU);
+  c.ellipse(x, ey, w * wide, h * tall, 0, 0, TAU);
+  c.fillStyle = '#FFFDF6';
+  c.fill();
+  inkPen(c, 2.2);
+  c.stroke();
+  // Round pupil that sits inside the white and follows the gaze.
+  c.beginPath();
+  c.ellipse(ex, ey + 0.4, w * 0.56 * wide, h * 0.6 * tall, 0, 0, TAU);
   c.fillStyle = INK;
   c.fill();
-  // Cream catch-light, deliberately square: a printed highlight, not a glossy anime glint.
-  c.fillStyle = PAPER_HI;
-  c.fillRect(ex - w * 0.34, ey - h * tall * 0.5, Math.max(1.6, w * 0.36), Math.max(1.6, h * 0.34));
-  // Heavy upper lid: the single line that gives the whole cast its sleepy, friendly look.
-  const lidLift = mode === 'startled' ? 1.24 : mode === 'frustrated' ? 0.95 : 1.14;
+  // Two round catch-lights: one large at the top left, one tiny at the bottom right.
+  c.fillStyle = '#FFFFFF';
   c.beginPath();
-  c.moveTo(x - w * 1.08, ey - h * 0.72);
-  c.quadraticCurveTo(x, ey - h * lidLift, x + w * 1.08, ey - h * 0.72);
-  inkPen(c, 2.4);
-  c.stroke();
+  c.arc(ex - w * 0.2, ey - h * 0.26 * tall, Math.max(1.8, w * 0.26), 0, TAU);
+  c.fill();
+  c.beginPath();
+  c.arc(ex + w * 0.22, ey + h * 0.24 * tall, Math.max(1, w * 0.12), 0, TAU);
+  c.fill();
+  // Warm blush under the eye keeps the face friendly in every expression.
+  c.save();
+  c.globalAlpha = 0.5;
+  c.fillStyle = '#F2A0A6';
+  c.beginPath();
+  c.ellipse(x, ey + h * 0.98, w * 0.72, h * 0.24, 0, 0, TAU);
+  c.fill();
+  c.restore();
 }
 
 function brow(c, x, y, w, tilt, weight = 2.6) {
@@ -230,6 +244,14 @@ function mouth(c, x, y, s, mode) {
     c.fillStyle = INK;
     c.fill();
     c.stroke();
+    // A small coral tongue keeps the open smile warm, not a dark hole.
+    c.save();
+    c.clip();
+    c.fillStyle = '#E9808A';
+    c.beginPath();
+    c.ellipse(x, y + s * 1.15, s * 0.62, s * 0.52, 0, 0, TAU);
+    c.fill();
+    c.restore();
     return;
   }
   if (mode === 'startled') {
@@ -582,19 +604,11 @@ export function drawPencil(c, look, a = {}, opts = {}) {
   const eyeDY = (a.eyeY || 0) * 2.4;
   const browTilt = browTiltFor(mode);
   const browLift = mode === 'startled' ? -3 : mode === 'confused' ? -1.5 : 0;
-  brow(c, -11, fy - 12 + browLift, 8, mode === 'confused' ? browTilt - 1.6 : browTilt, 2.8);
-  brow(c, 11, fy - 12 + browLift, 8, mode === 'confused' ? browTilt + 1.6 : browTilt, 2.8);
+  brow(c, -11, fy - 14 + browLift, 8, mode === 'confused' ? browTilt - 1.6 : browTilt, 2.2);
+  brow(c, 11, fy - 14 + browLift, 8, mode === 'confused' ? browTilt + 1.6 : browTilt, 2.2);
   eye(c, -11.5, fy, 8, 10.5, mode, blink, look2, eyeDY);
   eye(c, 11.5, fy, 8, 10.5, mode, blink, look2, eyeDY);
-  // The graphite smudge on the cheek is this pencil's signature mark.
-  c.save();
-  c.globalAlpha = 0.35;
-  c.fillStyle = INK;
-  c.beginPath();
-  c.ellipse(-19, fy + 12, 5.5, 3.2, -0.3, 0, TAU);
-  c.fill();
-  c.restore();
-  mouth(c, 0, fy + 14, 6.2, mode);
+  mouth(c, 0, fy + 16, 6.2, mode);
 
   // Front arm: swings with the walk, lifts when startled, scribbles while drawing.
   const scribble = tool * (Math.sin((opts.time || 0) * 22) * 0.5 + 0.5);
@@ -847,11 +861,11 @@ export function drawEraser(c, look, a = {}, opts = {}) {
   const fy = top + 32;
   const browTilt = browTiltFor(mode);
   const eyeDY = (a.eyeY || 0) * 2.4;
-  brow(c, -12, fy - 13 + (mode === 'startled' ? -3 : 0), 8, mode === 'confused' ? browTilt - 1.6 : browTilt, 2.8);
-  brow(c, 12, fy - 13 + (mode === 'startled' ? -3 : 0), 8, mode === 'confused' ? browTilt + 1.6 : browTilt, 2.8);
+  brow(c, -12, fy - 15 + (mode === 'startled' ? -3 : 0), 8, mode === 'confused' ? browTilt - 1.6 : browTilt, 2.2);
+  brow(c, 12, fy - 15 + (mode === 'startled' ? -3 : 0), 8, mode === 'confused' ? browTilt + 1.6 : browTilt, 2.2);
   eye(c, -12.5, fy, 8, 10.5, mode, blink, look2, eyeDY);
   eye(c, 12.5, fy, 8, 10.5, mode, blink, look2, eyeDY);
-  mouth(c, 0, fy + 15, 6, mode);
+  mouth(c, 0, fy + 17, 6, mode);
 
   // Front arm scrubs: the whole arm sweeps with the eraser's motion.
   const scrub = tool * Math.sin((opts.time || 0) * 16) * 0.7;
