@@ -44,3 +44,23 @@ Decisions made without asking, during the overnight run. Each one can be reverse
 14. **One beat clock, in `reel.js`.** The backdrop squash, the scissors snap and the future director
     warnings all read `beatAt(levelId, time)` off the level clock, so a replay is identical and no
     music engine has to be running for the art to move.
+15. **The §8.1 builder and `plan()` are copied, not paraphrased.** `stage()` in `levels.js` and
+    `plan()` in `tests/plans.mjs` keep the spec's names, arguments, defaults and output shape, so a
+    later reader can diff them against §8.1 and see that nothing drifted.
+16. **The director owns its own clock.** Actor time advances by `dt` unless that actor is frozen;
+    level time keeps running. Positions are a function of those two numbers alone, which is what
+    makes a replay identical and the golden digest meaningful.
+17. **A frozen actor keeps its hit box.** §7 only says an actor freezes, so freezing does not make it
+    harmless; the tests put the umbrella at 9.6 so the mug stops clear of a body's head rather than
+    on it. (If a later stage needs a jammed thing to be safe to touch — stage 7's "ride on it" — that
+    will be a spec decision, not an assumption made here.)
+18. **Boss phases read the phase table, not a boss-only script.** Phase 1 charges one sister for
+    `speed × (every − warning)` tiles, phase 2 sends the twin from the opposite side two seconds
+    behind, phase 3 chops at the nearer player. Jamming the body dazes it for 3 s, the rivet sits at
+    y 9.25 on the pivot, and a rub within 1.5 of it takes a hit. Three hits unlock both doors.
+19. **A stage an actor makes impossible is recorded, not hidden.** `tests/plans.mjs` carries a
+    `BLOCKED` map with the reasoning, and `levels.test.mjs` asserts the stage stays unwinnable. That
+    keeps the suite green while leaving the blocker in plain sight for the spec's owner.
+20. **Previews warm the actor clock; play does not.** `app.js` builds a preview director and runs it
+    15 s forward behind a `ghost` flag so a still frame shows the sharpener on the board rather than
+    every actor waiting at its mark. Live play never sets that flag.

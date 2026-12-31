@@ -1,0 +1,337 @@
+// Actor art (§2, §7). Everything here is Canvas 2D paths in the print's palette: ink outlines, flat
+// fills, rubber-hose curves, no images. Drawing only — the rules live in director.js, which this
+// module reads and never writes.
+//
+// Tile coordinates come in; the board's own scale (`t` pixels per tile, `ox`/`oy` origin) is applied
+// here so an actor sits on the same grid as the blocks and the cast.
+
+import { MIDNIGHT } from './theme.js';
+
+const INK = MIDNIGHT.ink;
+const OUTLINE = 3;
+
+function line(c, a, b, width, colour) {
+  c.beginPath();
+  c.moveTo(a.x, a.y);
+  c.lineTo(b.x, b.y);
+  c.strokeStyle = colour;
+  c.lineWidth = width;
+  c.lineCap = 'round';
+  c.stroke();
+}
+
+function roundRect(c, x, y, w, h, r, fill, stroke = INK, lw = OUTLINE) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+}
+
+// A dashed warning mark, so every attack is legible 1.5 s before it lands (§7 fairness).
+function warnMark(c, x, y, w, h, t, colour = MIDNIGHT.tomato) {
+  c.save();
+  c.setLineDash([0.18 * t, 0.14 * t]);
+  c.strokeStyle = colour;
+  c.lineWidth = Math.max(1.5, t * 0.05);
+  c.strokeRect(x, y, w, h);
+  c.restore();
+}
+
+// ---------------------------------------------------------------- each actor
+
+function drawChase(c, a, ox, oy, t) {
+  const x = ox + a.x * t;
+  const top = oy + 0.4 * t;
+  const h = 10.6 * t;
+  // The sharpener's grinding face, with a chute behind it.
+  const grad = c.createLinearGradient(x - 2.2 * t, 0, x, 0);
+  grad.addColorStop(0, '#3B3129');
+  grad.addColorStop(1, '#6E5C4A');
+  roundRect(c, x - 2.2 * t, top, 2.2 * t, h, 0.5 * t, grad);
+  roundRect(c, x - 0.45 * t, top, 0.45 * t, h, 0.12 * t, MIDNIGHT.dustyBlue);
+  // Teeth: three square bites cut out of the face.
+  for (let i = 0; i < 9; i++) {
+    const ty = top + (i + 0.35) * 1.12 * t;
+    const wobble = Math.sin((a.t || 0) * 9 + i) * 0.06 * t;
+    roundRect(c, x - 0.1 * t + wobble, ty, 0.3 * t, 0.55 * t, 0.06 * t, MIDNIGHT.cream, INK, 1.5);
+  }
+  // Wood curls spilling left.
+  c.strokeStyle = MIDNIGHT.mustard;
+  c.lineWidth = Math.max(1.5, t * 0.06);
+  for (let i = 0; i < 3; i++) {
+    c.beginPath();
+    c.arc(x - 2.5 * t - i * 0.3 * t, oy + (7.4 + i * 0.8) * t, 0.35 * t, -0.6, 2.4);
+    c.stroke();
+  }
+}
+
+function drawDrop(c, a, ox, oy, t, reduceMotion) {
+  const v = a.view;
+  if (!v) return;
+  const cx = ox + v.x * t;
+  const floor = oy + 11 * t;
+  const halfW = (v.w / 2) * t;
+  // The growing shadow on the floor is the warning (§7).
+  if (v.phase === 'warn') {
+    const p = Math.min(1, v.shadow || 0);
+    c.save();
+    c.globalAlpha = 0.18 + 0.22 * p;
+    c.fillStyle = INK;
+    c.beginPath();
+    c.ellipse(cx, floor - 0.06 * t, halfW * (0.3 + 0.7 * p), 0.16 * t * (0.4 + 0.6 * p), 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+    warnMark(c, cx - halfW, oy + 1 * t, halfW * 2, 9.6 * t, t, MIDNIGHT.rose);
+    return;
+  }
+  if (v.phase === 'idle') return;
+  const bottom = v.bottom * t + oy;
+  const h = 1.0 * t;
+  // A grumpy mug, upside down on the way down.
+  const sway = reduceMotion ? 0 : Math.sin((a.t || 0) * 6) * 0.05 * t;
+  c.save();
+  c.translate(cx + sway, bottom - h / 2);
+  roundRect(c, -halfW * 0.7, -h / 2, halfW * 1.4, h, 0.22 * t, MIDNIGHT.rose);
+  c.beginPath();
+  c.ellipse(halfW * 0.75, 0, 0.26 * t, 0.3 * t, 0, -Math.PI / 2, Math.PI / 2);
+  c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  // Two angry eyes and a drip.
+  c.fillStyle = INK;
+  c.beginPath(); c.arc(-0.22 * t, -0.08 * t, 0.06 * t, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(0.14 * t, -0.08 * t, 0.06 * t, 0, Math.PI * 2); c.fill();
+  c.beginPath();
+  c.moveTo(0.3 * t, 0.32 * t);
+  c.quadraticCurveTo(0.38 * t, 0.52 * t, 0.3 * t, 0.6 * t);
+  c.fillStyle = MIDNIGHT.plum; c.fill();
+  c.restore();
+  // Coffee rings it left on the floor last time round.
+  for (let i = 0; i < 2; i++) {
+    c.save();
+    c.globalAlpha = 0.25;
+    c.strokeStyle = MIDNIGHT.plum;
+    c.lineWidth = Math.max(1, t * 0.04);
+    c.beginPath();
+    c.ellipse(cx + (i ? 0.5 : -0.4) * t, floor - 0.05 * t, 0.34 * t, 0.1 * t, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+}
+
+function drawFly(c, a, ox, oy, t) {
+  const list = a.views && a.views.length ? a.views : (a.view ? [a.view] : []);
+  for (const v of list) {
+    if (v.phase === 'warn') {
+      // The mark sits on the ground where the staple will leave from.
+      warnMark(c, ox + v.x * t - 0.3 * t, oy + (v.y - 0.3) * t, 0.6 * t, 0.6 * t, t, MIDNIGHT.mustard);
+      continue;
+    }
+    const cx = ox + v.x * t, cy = oy + v.y * t;
+    const r = (v.r || 0.25) * t;
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(Math.PI / 2);
+    // A staple: a flat crown with two prongs.
+    roundRect(c, -r * 1.5, -r * 0.35, r * 3, r * 0.7, r * 0.28, MIDNIGHT.dustyBlue, INK, OUTLINE);
+    line(c, -r * 1.1, r * 0.25, -r * 1.1, r * 1.15, Math.max(2, r * 0.45), MIDNIGHT.dustyBlue);
+    line(c, r * 1.1, r * 0.25, r * 1.1, r * 1.15, Math.max(2, r * 0.45), MIDNIGHT.dustyBlue);
+    c.restore();
+  }
+}
+
+function drawBoss(c, a, ox, oy, t, now) {
+  const v = a.view;
+  if (!v) return;
+  const drawScissors = (x, y, tilt, colour) => {
+    const cx = ox + x * t, cy = oy + y * t;
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(tilt);
+    // Two blades in a bonnet: handles at the bottom, blades up.
+    for (const s of [-1, 1]) {
+      c.save();
+      c.rotate(s * 0.22);
+      roundRect(c, s * 0.1 * t - 0.11 * t, -1.0 * t, 0.22 * t, 1.5 * t, 0.1 * t, MIDNIGHT.cream);
+      c.restore();
+      c.beginPath();
+      c.ellipse(s * 0.42 * t, 0.85 * t, 0.2 * t, 0.26 * t, s * 0.3, 0, Math.PI * 2);
+      c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+    }
+    // The bonnet, and the rivet at the pivot: the weak spot.
+    c.beginPath();
+    c.moveTo(-0.55 * t, -1.0 * t);
+    c.quadraticCurveTo(0, -1.55 * t, 0.55 * t, -1.0 * t);
+    c.closePath();
+    c.fillStyle = colour; c.fill();
+    c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+    c.beginPath(); c.arc(0, 0.02 * t, 0.19 * t, 0, Math.PI * 2);
+    c.fillStyle = a.dazed > 0 ? MIDNIGHT.mustard : MIDNIGHT.brass;
+    c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+    if (a.dazed > 0) {
+      // Dazed: three little stars circling the bonnet.
+      for (let i = 0; i < 3; i++) {
+        const ang = now * 0.004 + (i * Math.PI * 2) / 3;
+        c.beginPath();
+        c.arc(Math.cos(ang) * 0.6 * t, -1.35 * t + Math.sin(ang) * 0.22 * t, 0.09 * t, 0, Math.PI * 2);
+        c.fillStyle = MIDNIGHT.mustard; c.fill();
+      }
+    }
+    c.restore();
+  };
+  const hitsShown = a.hits || 0;
+  if (v.phase === 'dazed') {
+    drawScissors(v.x, v.y - 1, Math.sin(now * 0.003) * 0.12, MIDNIGHT.teal);
+    // A wet, dripping rivet: rub it.
+    c.save();
+    c.globalAlpha = 0.85;
+    c.fillStyle = MIDNIGHT.teal;
+    c.beginPath();
+    c.ellipse(ox + v.x * t, oy + (v.y - 1 + 0.05) * t, 0.3 * t, 0.12 * t, 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+    return;
+  }
+  if (v.phase === 'chopWarn') {
+    warnMark(c, ox + (v.targetX - (v.w || 2.4) / 2) * t, oy + 1 * t, (v.w || 2.4) * t, 9.6 * t, t, MIDNIGHT.rose);
+    drawScissors(a.def.weak.x, a.def.weak.y + 1, 0, hitsShown >= 2 ? MIDNIGHT.tomato : MIDNIGHT.teal);
+    return;
+  }
+  const tilt = v.phase === 'charge' ? (v.dirX || 1) * -0.3 : 0;
+  drawScissors(v.x, v.y - 1, tilt, hitsShown >= 2 ? MIDNIGHT.tomato : hitsShown === 1 ? MIDNIGHT.plum : MIDNIGHT.teal);
+}
+
+function drawHand(c, a, ox, oy, t) {
+  const s = a.view && a.view.seg;
+  if (!s) return;
+  line(c, { x: ox + s.ax * t, y: oy + s.ay * t }, { x: ox + s.bx * t, y: oy + s.by * t }, 0.3 * t, MIDNIGHT.cream);
+  line(c, { x: ox + s.ax * t, y: oy + s.ay * t }, { x: ox + s.bx * t, y: oy + s.by * t }, 0.3 * t + OUTLINE, 'rgba(0,0,0,0)');
+  c.beginPath();
+  c.arc(ox + s.bx * t, oy + s.by * t, 0.22 * t, 0, Math.PI * 2);
+  c.fillStyle = MIDNIGHT.mustard; c.fill();
+  c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+}
+
+function drawSpin(c, a, ox, oy, t) {
+  const s = a.view && a.view.seg;
+  if (!s) return;
+  line(c, { x: ox + s.ax * t, y: oy + s.ay * t }, { x: ox + s.bx * t, y: oy + s.by * t }, 0.3 * t, INK);
+  c.beginPath();
+  c.arc(ox + s.bx * t, oy + s.by * t, 0.18 * t, 0, Math.PI * 2);
+  c.fillStyle = MIDNIGHT.ink; c.fill();
+}
+
+function drawZone(c, a, ox, oy, t) {
+  const v = a.view;
+  if (!v) return;
+  const x0 = ox + v.x0 * t, x1 = ox + v.x1 * t, y = oy + 10.4 * t;
+  c.save();
+  c.globalAlpha = 0.5;
+  c.fillStyle = v.zone === 'glue' ? (v.rubbed ? 'rgba(0,0,0,0)' : MIDNIGHT.plum) : MIDNIGHT.teal;
+  c.fillRect(x0, y, x1 - x0, 0.5 * t);
+  c.globalAlpha = 0.9;
+  c.strokeStyle = INK; c.lineWidth = Math.max(1, t * 0.04);
+  c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
+  if (v.zone !== 'glue') {
+    const drift = ((a.t * (v.v || 1)) % 1 + 1) % 1;
+    for (let x = x0 + drift * t; x < x1; x += t) {
+      line(c, { x: x - 0.14 * t, y: y + 0.25 * t }, { x: x + 0.1 * t, y: y + 0.25 * t }, Math.max(1.5, t * 0.05), MIDNIGHT.cream);
+    }
+  }
+  c.restore();
+}
+
+function drawTiles(c, V, a, ox, oy, t) {
+  const v = a.view;
+  if (!v) return;
+  for (const [x, y] of v.cells) {
+    const code = V.grid && V.grid[y] ? V.grid[y][x] : '.';
+    if (code === '.' || code === ' ') continue;
+    c.save();
+    c.globalAlpha = v.flash > 0 ? 0.35 + 0.65 * (1 - v.flash) : 1;
+    roundRect(c, ox + x * t + 0.06 * t, oy + y * t + 0.06 * t, 0.88 * t, 0.88 * t, 0.14 * t, MIDNIGHT.mustard, INK, 2);
+    c.restore();
+  }
+}
+
+// A stage marked `dark` only shows a circle around each character, plus all ink (§7).
+function drawDark(c, V, dir, ox, oy, t, W, H) {
+  const big = dir.actors.find((a) => a.kind === 'dark');
+  if (!big) return;
+  c.save();
+  c.fillStyle = 'rgba(12, 9, 7, 0.92)';
+  c.beginPath();
+  c.rect(ox - 2 * t, oy - 2 * t, (W + 4) * t, (H + 4) * t);
+  for (const l of dir.lights) {
+    c.moveTo(ox + (l.x + l.r) * t, oy + l.y * t);
+    c.arc(ox + l.x * t, oy + l.y * t, l.r * t, 0, Math.PI * 2);
+  }
+  c.fill('evenodd');
+  // Ink stays lit.
+  c.globalAlpha = 1;
+  c.strokeStyle = INK;
+  c.lineWidth = Math.max(2, t * 0.12);
+  for (const s of V.inkStrokes || []) {
+    if (s.length < 2) continue;
+    c.beginPath();
+    s.forEach((p, i) => (i ? c.lineTo(ox + p.x * t, oy + p.y * t) : c.moveTo(ox + p.x * t, oy + p.y * t)));
+    c.stroke();
+  }
+  c.restore();
+}
+
+// ------------------------------------------------------------------ the door
+
+// Draws every actor in the state. Called inside the camera transform, after the board's ink and
+// before the cast, so actors sit on the same layer as the blocks they threaten.
+export function drawActors(c, V, ox, oy, t, opts = {}) {
+  const dir = V && V.dir;
+  if (!dir || !dir.actors || !dir.actors.length) return;
+  const now = opts.now || 0;
+  const reduceMotion = !!opts.reduceMotion;
+  for (const a of dir.actors) {
+    if (a.dead) continue;
+    switch (a.kind) {
+      case 'chase': drawChase(c, a, ox, oy, t); break;
+      case 'drop': drawDrop(c, a, ox, oy, t, reduceMotion); break;
+      case 'fly': drawFly(c, a, ox, oy, t); break;
+      case 'boss': drawBoss(c, a, ox, oy, t, now); break;
+      case 'hand': drawHand(c, a, ox, oy, t); break;
+      case 'spin': drawSpin(c, a, ox, oy, t); break;
+      case 'zone': drawZone(c, a, ox, oy, t); break;
+      case 'tiles': drawTiles(c, V, a, ox, oy, t); break;
+      default: break;
+    }
+  }
+}
+
+// The darkness pass goes over the whole picture, after the cast has been drawn.
+export function drawActorDarkness(c, V, ox, oy, t, W, H) {
+  const dir = V && V.dir;
+  if (!dir) return;
+  drawDark(c, V, dir, ox, oy, t, W, H);
+}
+
+// The inkwell: a bottle on the floor at x=3 (and x=26 on a 48-wide stage), with its cooldown ring.
+export function drawInkwells(c, V, ox, oy, t) {
+  const dir = V && V.dir;
+  if (!dir || !dir.wells || !dir.wells.length) return;
+  for (const w of dir.wells) {
+    const x = ox + (w.x + 0.5) * t, y = oy + 10.55 * t;
+    roundRect(c, x - 0.22 * t, y - 0.5 * t, 0.44 * t, 0.5 * t, 0.1 * t, MIDNIGHT.ink, INK, 2);
+    roundRect(c, x - 0.1 * t, y - 0.62 * t, 0.2 * t, 0.16 * t, 0.05 * t, MIDNIGHT.brass, INK, 2);
+    if (w.cd > 0) {
+      c.save();
+      c.globalAlpha = 0.5;
+      c.strokeStyle = MIDNIGHT.brass;
+      c.lineWidth = Math.max(1.5, t * 0.05);
+      c.beginPath();
+      c.arc(x, y - 0.25 * t, 0.34 * t, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - w.cd / 10));
+      c.stroke();
+      c.restore();
+    }
+  }
+}

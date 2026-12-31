@@ -21,103 +21,79 @@
 // '=' / 'o' stamp pad (pressure plate), 'g' paper-clip gate, '^' spike, 'b' bounce pad,
 // 'u' one-way shelf, 'n' / 'm' portal pair, 't' timed clip.
 
+// ---------------------------------------------------------------- the stage builder (§8.1)
+// Copied from the Midnight Reel spec, unchanged in behaviour: a 12-row stage with a solid border,
+// doors in the last three tiles of the floor row, and beats that stamp walls, doors, gates and
+// scissor pits. `stage()` is the only way a Midnight Reel stage is built.
+//   ['P',x] paper door   ['I',x] dried-ink door   ['T',x] timed door
+//   ['G',x,plateX,'p'|'e'] gate + plate           ['S',x,w] scissor pit
+export function stage(id, name, w, beats, ink, dust, par = 90) {
+  const g = Array.from({ length: 12 }, (_, y) => Array.from({ length: w }, (_, x) =>
+    (y === 0 || y === 11 || x === 0 || x === w - 1) ? '#' : '.'));
+  const switches = [];
+  for (const [k, x, a, b] of beats) {
+    if (k === 'S') { for (let i = 0; i < a; i++) g[11][x + i] = '^'; continue; }
+    for (let y = 1; y <= 10; y++) g[y][x] = '#';
+    if (k === 'P' || k === 'I') for (let y = 8; y <= 10; y++) g[y][x] = k.toLowerCase();
+    if (k === 'T') g[10][x] = 't';
+    if (k === 'G') {
+      g[10][x] = 'g'; g[11][a] = '=';
+      switches.push({ id: switches.length + 1, plate: [a, 11], owner: b === 'p' ? 'pencil' : 'eraser', gates: [[x, 10]] });
+    }
+  }
+  return {
+    id, name, tag: '', par, width: w, height: 12,
+    tiles: g.map((r) => r.join('')),
+    pencilStart: [1, 11], eraserStart: [2, 11], pencilDoor: [w - 3, 11], eraserDoor: [w - 4, 11],
+    switches, ink, dust,
+  };
+}
+
+// The 24-wide reels are all 24 tiles; par is 90 s, or 150 s for a boss (§8, §9).
+// Actors are §7 descriptors; a level without them behaves exactly as it did before.
+const REEL_I = [
+  // Reel I, stage 1 — the film leader counts you in. No actors, and no tag: §8's own words are in
+  // the comment, not invented copy.
+  // A huge "3" sits on the paper wall; rubbing it flips to "2", crossing the pit to "1", both doors
+  // to "ACTION!". A sweeping clock wipe in the background.
+  Object.assign(stage(1, 'Countdown Leader', 24, [['P', 7], ['S', 13, 3]], 7, 5), {
+    exit: 'IR',
+    actors: [],
+  }),
+  // Stage 2 — a giant toothy sharpener spitting wood curls; it grinds up each block it passes.
+  Object.assign(stage(2, 'Run From the Sharpener', 24, [['S', 6, 3], ['P', 13], ['S', 17, 2]], 11, 5), {
+    exit: 'WALK',
+    actors: [{ kind: 'chase', x0: -4, speed: 0.45, delay: 6, art: 'sharpener' }],
+  }),
+  // Stage 3 — a grumpy coffee mug stomps the plate; Tilly draws an ink umbrella over Mo while he
+  // holds it. Stomps leave coffee rings.
+  Object.assign(stage(3, 'Mug Stomp', 24, [['P', 5], ['G', 12, 8, 'e'], ['S', 17, 2]], 9, 5), {
+    exit: 'WIPE',
+    actors: [{ kind: 'drop', x: 8.5, w: 2.5, every: 5, offset: 0, jam: true, art: 'mug' }],
+  }),
+  // Stage 4 — a stapler gunslinger; paper walls stop staples, so erasing one too early removes your
+  // shield.
+  Object.assign(stage(4, 'Staple Storm', 24, [['P', 6], ['S', 10, 2], ['P', 16]], 8, 8), {
+    exit: 'SPLAT',
+    actors: [{ kind: 'fly', from: [22, 10.5], to: [1, 10.5], speed: 5, every: 3, offset: 0, r: 0.25, jam: true, art: 'staple' }],
+  }),
+  // Stage 5 — the boss. One sister charges in phase 1, both charge in phase 2, and in phase 3 they
+  // join for a chop at whoever is nearer. Jam the rivet, then rub it: three hits, doors unlock.
+  Object.assign(stage(5, 'The Snip Sisters', 24, [], 14, 8, 150), {
+    exit: 'IR',
+    boss: 'The Snip Sisters',
+    actors: [{
+      kind: 'boss', name: 'The Snip Sisters', hits: 3, wet: true, jam: true,
+      phase1: { kind: 'fly', from: [22, 10.4], to: [2, 10.4], speed: 4, every: 4 },
+      phase2: { kind: 'fly', from: [2, 10.4], to: [22, 10.4], speed: 4, every: 4, offset: 2, twin: true },
+      phase3: { kind: 'drop', x: 12, w: 2.4, every: 3 },
+      weak: { x: 12, y: 9.25 },
+    }],
+  }),
+];
+
 export const LEVELS = [
-  /* -------------------------------------------------------------- Draft I: The First Pass */
-  // 1 Shake Hands — paper column + staple pit
-  {
-    id: 1, name: 'Shake Hands', tag: 'Two strangers, one cutting mat.', par: 45, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#.....p........#',
-      '#.....p........#',
-      '#.....p........#',
-      '#######^^^######',
-    ],
-    pencilStart: [2, 8], eraserStart: [3, 8],
-    pencilDoor: [14, 8], eraserDoor: [13, 8],
-    switches: [], ink: 6, dust: 5,
-  },
-
-  // 2 Call and Answer — paper, then the pencil holds the stamp pad for the eraser
-  {
-    id: 2, name: 'Call and Answer', tag: 'One holds the sheet open.', par: 60, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#......#.......#',
-      '#......#.......#',
-      '#......#.......#',
-      '#......#.......#',
-      '#..p...#.......#',
-      '#..p...#.......#',
-      '#..p...g.......#',
-      '######=##^^^####',
-    ],
-    pencilStart: [1, 8], eraserStart: [4, 8],
-    pencilDoor: [2, 8], eraserDoor: [13, 8],
-    switches: [{ id: 1, plate: [6, 8], owner: 'pencil', gates: [[7, 7]] }], ink: 6, dust: 4,
-  },
-
-  // 3 Stepping Stone — the pencil bridges the pit; the eraser holds the pad and peels the paper
-  {
-    id: 3, name: 'Stepping Stone', tag: 'Borrow a line, return the favour.', par: 60, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#..........#...#',
-      '#..........#...#',
-      '#..........#...#',
-      '#..........#...#',
-      '#.........p#...#',
-      '#.........p#...#',
-      '#.........pg...#',
-      '#####^^^#=######',
-    ],
-    pencilStart: [2, 8], eraserStart: [3, 8],
-    pencilDoor: [14, 8], eraserDoor: [1, 8],
-    switches: [{ id: 1, plate: [9, 8], owner: 'eraser', gates: [[11, 7]] }], ink: 6, dust: 6,
-  },
-
-  // 4 Ramp Up — ink ramp onto a stamp block, the eraser holds the pad, the pencil props the clip
-  {
-    id: 4, name: 'Ramp Up', tag: 'Draw the way up.', par: 70, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#...........#..#',
-      '#...........#..#',
-      '#...........#..#',
-      '#...........#..#',
-      '#....p......#..#',
-      '#....p......#..#',
-      '#....p...#=.g..#',
-      '################',
-    ],
-    pencilStart: [1, 8], eraserStart: [2, 8],
-    pencilDoor: [14, 8], eraserDoor: [6, 8],
-    switches: [{ id: 1, plate: [10, 7], owner: 'eraser', gates: [[12, 7]] }], ink: 5, dust: 5,
-  },
-
-  // 5 Ink Loan — three pits, the eraser must rub the first bridges to pay for the last
-  {
-    id: 5, name: 'Ink Loan', tag: 'Spend ink now, earn it back.', par: 80, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '###^^##^^##^^###',
-    ],
-    pencilStart: [1, 8], eraserStart: [2, 8],
-    pencilDoor: [14, 8], eraserDoor: [13, 8],
-    switches: [], ink: 5, dust: 6,
-  },
-
+  ...REEL_I,
   /* ---------------------------------------------------------------- Draft II: Marginalia */
   // 6 Dried Ink — a pit for the pencil's bridge, a dried-ink wall only the eraser can peel
   {

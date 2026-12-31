@@ -459,3 +459,23 @@ Preview scripts:
 - `node scripts/preview-characters.mjs [out.png]` — expressions, silhouettes, sizes, motion.
 - `node scripts/preview-mock.mjs [out.png] [levelId]` — one static level mock in the new style.
 - `node scripts/preview-board.mjs [levelId] [out.png] [frames]` — the live board, no browser.
+
+### Actors (§2, §7)
+
+Actors are drawn from Canvas 2D paths only, in the print's palette, with the 3-unit ink outline the
+cast uses and no outline inside a shape:
+
+| Actor | Art | Palette |
+| --- | --- | --- |
+| `chase` | a sharpener's grinding face with square teeth and wood curls | dusty blue face, mustard curls |
+| `drop` | a grumpy mug that leaves coffee rings, with a growing floor shadow as its warning | rose body, plum drip |
+| `fly` | a staple with two prongs and a dashed warning mark | dusty blue |
+| `hand` | a 0.3-thick arm with a ball at the tip | cream arm on a mustard ball |
+| `spin` | a solid ink arm, standable, never erasable | ink |
+| `zone` | a belt with drifting arrows, or glue that shines until rubbed | teal, plum |
+| `tiles` | the block code the actor stamps, flashing for 1.5 s before it changes | mustard |
+| `dark` | darkness with a lit circle per character, and every ink line lit | near-black with cream light |
+| `boss` | two scissors in bonnets, the rivet at the pivot, dazed stars when it is jammed | teal → plum → tomato as it takes hits |
+
+An inkwell is a small ink bottle with a brass cap at x 3 (and x 26 when 48 wide), ringed by its
+cooldown so a player can see when it will pay again.

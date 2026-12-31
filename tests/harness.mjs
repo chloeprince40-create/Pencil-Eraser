@@ -6,10 +6,12 @@
 //   { stroke: [x0, x1] | [x0, x1, y] } pencil lays a flat line from x0 to x1 (at its feet, or at y)
 //   { draw: [[x, y], ...] }           pencil lays a polyline (the pencil must already be within reach)
 //   { rub: [x, y] }                   eraser rubs one dot
+//   { rubAt: (state) => ({x, y}) }    eraser rubs a spot the plan works out from the state
 //   { rubV: [x, y0, y1] }             eraser rubs a vertical line from y0 down to y1
 //   { rubLine: [[x, y], ...] }        eraser rubs a polyline
 //   { wait: seconds }                 hold still
 //   { waitGate: seconds }             hold still until the timed gates are open for at least this long
+//   { until: (state) => bool, max }    hold still until the state says so (a safe window, a dazed boss)
 import { initState, step, TG_HALF, applyStrokeToState } from '../game.js';
 
 export const DT = 1 / 60;
@@ -65,6 +67,10 @@ export function runLevel(level, plan, opts = {}) {
       const pts = densifyPolyline(st.rubLine);
       applyStrokeToState(s, 1, pts);
       holdStill(6);
+    } else if (st.rubAt) {
+      const q = st.rubAt(s);
+      applyStrokeToState(s, 1, [{ x: q.x, y: q.y }]);
+      holdStill(5);
     } else if (st.rub) {
       applyStrokeToState(s, 1, [{ x: st.rub[0], y: st.rub[1] }]);
       holdStill(5);
@@ -91,6 +97,11 @@ export function runLevel(level, plan, opts = {}) {
         if (s.tgOpen && left >= st.waitGate) break;
         frame({}, {});
       }
+    } else if (st.until) {
+      for (let k = 0; k < Math.round((st.max || 12) * 60); k++) {
+        if (st.until(s)) break;
+        if (!frame({}, {})) break;
+      }
     } else if (st.stroke) {
       // Pencil stands still and lays a flat line along its feet level (or at y), as a player would.
       const [x0, x1] = st.stroke;
@@ -114,7 +125,7 @@ export function runLevel(level, plan, opts = {}) {
 
 // The same plan without any eraser rubbing. A level that needs the eraser must not be won this way.
 export function withoutRubs(plan) {
-  return plan.filter((st) => !(st.rub || st.rubV || st.rubLine));
+  return plan.filter((st) => !(st.rub || st.rubAt || st.rubV || st.rubLine));
 }
 
 // The same plan without any of the pencil's ink. A level that needs the pencil must not be won this way.

@@ -4,6 +4,7 @@
 
 import { kill, crushedInGate, movePlayer, handlePortals, handleSwitches, handleFallingPlatforms,
          tileSolidAt, computeSafeCells, eraseInkCircle, erasePaperTiles, distToStrokes } from './physics.js';
+import { createDirector, stepActors, applyZones, rubActors } from './director.js';
 
 export { distToStrokes, collidesBox, eraseInkCircle, erasePaperTiles } from './physics.js';
 
@@ -143,6 +144,9 @@ export function applyStrokeToState(state, slot, stroke) {
   for (const p of rubbed) {
     refund += eraseInkCircle(state, p.x, p.y, ERASE_RADIUS);
     erasePaperTiles(state, p.x, p.y, ERASE_RADIUS);
+    // §7: rubbing kills wet things, and glue comes off the floor the same way.
+    const wetHit = rubActors(state, p);
+    if (wetHit.killed || wetHit.hits) state.events.push('wet');
   }
   // Rubbing the pencil's own lines gives back half their ink (level ink gives nothing).
   if (refund > 0) state.meters.pencil = Math.min(state.meters.pencilMax, state.meters.pencil + refund * INK_REFUND);
@@ -181,6 +185,7 @@ export function initState(level) {
     drawHeld: false, drawAnchorX: null, drawAnchorY: null, drawPointCount: 0, activeStrokeIndex: -1, inkEmptyNotified: false,
     rubHeld: false, rubAnchorX: null, rubAnchorY: null, rubPointCount: 0, dustEmptyNotified: false,
     inkStrokes,
+    dir: createDirector(level),
     time: 0, won: false, winTimer: 0, dead: false, deathTimer: 0, paused: false, prevPause: false,
     standingOnF: new Set(), events: [],
   };
@@ -234,6 +239,10 @@ export function step(state, inputs, dt) {
     return state;
   }
   state.time += dt;
+  // §7: actors move on the level clock, before the characters do, so belts and glue can compare
+  // against where the characters were a moment ago.
+  stepActors(state, dt);
+  if (state.dead) return state;
   state.tgOpen = Math.floor(state.time / TG_HALF) % 2 === 0;
   if (!state.tgOpen) {
     for (const key of ["pencil", "eraser"]) {
@@ -271,11 +280,13 @@ export function step(state, inputs, dt) {
     }
   }
   if (fell) { state.winTimer = 0; return state; }
+  applyZones(state, dt);
   handlePortals(state);
   handleSwitches(state);
   handleFallingPlatforms(state, dt);
-  const pencilIn = inDoor(state, state.players.pencil, state.level.pencilDoor);
-  const eraserIn = inDoor(state, state.players.eraser, state.level.eraserDoor);
+  const locked = !!(state.dir && state.dir.doorsLocked);
+  const pencilIn = !locked && inDoor(state, state.players.pencil, state.level.pencilDoor);
+  const eraserIn = !locked && inDoor(state, state.players.eraser, state.level.eraserDoor);
   if (pencilIn && eraserIn) {
     state.winTimer += dt;
     if (state.winTimer >= 0.2) { state.won = true; state.events.push("clear"); }

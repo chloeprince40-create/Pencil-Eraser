@@ -139,3 +139,37 @@ Baseline: `8028bb5` (PR #25 merged into `main`).
 - Proof: `docs/milestone2/reels.png` (all six reels, four layers, print applied) and
   `docs/milestone2/board-level{1,6,11}.png` (real levels).
 - Tests: `tests/film.test.mjs` and `tests/reel-backdrop.test.mjs`. `npm test` 279 pass / 0 fail.
+
+## Milestone 3 — the stage engine (`director.js`)
+
+Built in §10 order, one milestone at a time. This one is the actor engine, the §8.1 builder, reel I's
+first five stages, and the single physics-digest regeneration the spec permits.
+
+- **`director.js` (new)** — all nine §7 actors (`drop`, `fly`, `hand`, `spin`, `tiles`, `chase`,
+  `zone`, `dark`, `boss`) on the level's own clock, with each actor's paused time kept separately so
+  the same input always produces the same replay. The two co-op rules are here: ink jams (3 s, and a
+  0.6 blob of ink is eaten with no refund; floor bridges never jam) and a rub within 1.5 destroys
+  anything wet. `step` flies freeze for 8 s. Every attack warns for 1.5 s before its hit box exists,
+  hit boxes are 0.05 smaller than the art, and a stage with a jam or wet actor carries an inkwell at
+  x 3 (and x 26 when 48 wide) paying +2 ink and +1 dust once every 10 s.
+- **`game.js`** — `step()` now runs the actors before the characters move, so belts and glue can
+  compare against the pre-move positions; the win check is gated on `dir.doorsLocked`; the eraser's
+  rub hands its points to `rubActors`.
+- **`levels.js`** — `stage(id, name, w, beats, ink, dust, par)` copied exactly from §8.1, and stages
+  1–5 built from their beat rows: 7/5, 11/5, 9/5, 8/8, and the 14/8 boss at par 150.
+- **`tests/plans.mjs`** — `plan(beats, w)` copied exactly from §8.1. Stage 3 adds the ink umbrella
+  (§8.2's own words: "an ink umbrella at about y 9.6") and stage 5 the jam-then-rub loop; the harness
+  gained two honest plan steps, `until` (wait for a window) and `rubAt` (rub the spot the state says).
+- **`actor-art.js` (new)** — Canvas 2D drawings for the actors, the inkwell and the darkness pass, in
+  the print's palette with ink outlines. `app.js` draws them inside the camera transform, between the
+  ink and the cast.
+- **`scripts/preview-stage.mjs` (new)** — renders a stage with its actors at a chosen moment, for the
+  review images in `docs/milestone3/`.
+- Tests: `tests/director.test.mjs` (11 rules), `tests/levels.test.mjs` extended for stages with
+  actors and for a blocked stage. `npm test` 286 pass / 0 fail; digest regenerated once, for stages
+  1–5 only — levels 6–15 are byte-identical to before.
+- **Blocked:** stage 4, *Staple Storm*. The staple's hit box (y 10.3–10.7) always overlaps a standing
+  body (10.16–10.95), the engine has no jump or climb, both exits sit in the lane, and staples cross
+  every 3 s at 5 tiles/s against a 3 tiles/s walk. The spec's remedy (ink or dust +3, warnings +1 s)
+  cannot help. Recorded in `tests/plans.mjs` `BLOCKED` and `docs/milestone3/README.md`; it needs a
+  decision, not a tweak.

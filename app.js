@@ -12,6 +12,8 @@ import { WORLDS, worldOfLevel, chapterLook } from './worlds.js';
 import { bus, EV } from './events.js';
 import { createBackdrop } from './backdrop.js';
 import { drawFilm, filmWeave } from './film.js';
+import { drawActors, drawActorDarkness, drawInkwells } from './actor-art.js';
+import { createDirector, stepActors } from './director.js';
 import { beatAt, reelOf } from './reel.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
@@ -962,6 +964,21 @@ function origin() {
 }
 window.origin = origin;
 
+// The preview's actors, warmed to the moment a screenshot should show (§7 acts on the beat clock).
+const PREVIEW_SECONDS = 15;
+function previewDirector(L) {
+  const d = createDirector(L);
+  if (!d.actors.length) return d;
+  // A full state, so the actors still collide with the level's own tiles; `ghost` keeps the
+  // stationary preview cast from being killed by what they cannot see coming.
+  const shell = initState(L);
+  shell.dir = d;
+  d.ghost = true;
+  for (let i = 0; i < Math.round(PREVIEW_SECONDS * 60); i++) stepActors(shell, 1 / 60);
+  d.ghost = false;
+  return d;
+}
+
 /* What the TV is showing: the live simulation, or a static preview of the level. */
 function currentView() {
   if (gameState) return gameState;
@@ -977,6 +994,9 @@ function currentView() {
       inkStrokes: [], fallTimers: {}, switches: (L.switches || []).map((s) => ({ ...s, open: false })),
       openGates: new Set(),
       meters: { pencil: inkBudget(L), pencilMax: inkBudget(L), eraser: dustBudget(L) }, dead: false,
+      // A stage with actors is previewed mid-action: the clock is warmed without a cast, so the
+      // sharpener is on the board and the mug is in the air rather than both waiting at their marks.
+      dir: previewDirector(L),
     };
   }
   return previewCache;
@@ -1800,6 +1820,10 @@ function drawTv(now) {
   drawDynamicTiles(V, now, ox, oy, t);
   drawDoors(V, now, ox, oy, t);
   drawInk(V, ox, oy, t);
+  // §7: the stage's actors sit on the board between the ink and the cast, so a staple reads as
+  // passing in front of the wall it cannot enter.
+  drawInkwells(ctx, V, ox, oy, t);
+  drawActors(ctx, V, ox, oy, t, { now, reduceMotion });
   drawWetStroke(ox, oy, t);
   drawMotes(now, ox, oy, t, W, H);
   const pp = V.players.pencil, ep = V.players.eraser;
@@ -1819,6 +1843,8 @@ function drawTv(now) {
   }
   drawGag(ctx, o);
   backdrop.drawRipples({ ctx, ox, oy, t, ripples: anim.world.ripples });
+  // A dark stage lights only the characters and the ink (§7).
+  drawActorDarkness(ctx, V, ox, oy, t, W, H);
   FX.drawWorld(ctx, ox, oy, t);
   ctx.restore();
   // The near silhouettes in the two bottom corners, moving faster than the board (§2.3).
