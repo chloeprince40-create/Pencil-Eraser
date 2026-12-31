@@ -20,7 +20,8 @@ export function runAudit() {
   const add = (name, ok, detail) => checks.push({ name, ok: !!ok, detail });
 
   const fx = read('fx.js');
-  const chars = read('characters.js');
+  // The cast art is split across characters.js and its four helper modules; audit them all.
+  const chars = ['characters.js', 'character-kit.js', 'character-wardrobe.js', 'character-outfits.js', 'character-extras.js'].map(read).join('\n');
   const anim = read('animation-manager.js');
   const app = read('app.js');
   const events = read('events.js');

@@ -71,7 +71,7 @@ test("every model preset draws, and drawPortrait fits the canvas", () => {
   }
 });
 
-test("faces are pie eyes: 14 by 21 whites, an ink pupil and an ink outline", () => {
+test("faces are flat ink oval eyes with one small highlight, and small cream mitten hands", () => {
   const cv = createCanvas(240, 260);
   const c = cv.getContext("2d");
   c.save();
@@ -80,17 +80,20 @@ test("faces are pie eyes: 14 by 21 whites, an ink pupil and an ink outline", () 
   drawCharacter(c, "pencil", cleanLook("pencil", {}), { expression: "idle" }, { time: 0.4 });
   c.restore();
   const d = c.getImageData(0, 0, 240, 260).data;
-  let white = 0, ink = 0, honey = 0;
+  let white = 0, ink = 0, honey = 0, cream = 0;
   for (let i = 0; i < d.length; i += 4) {
     const [r, g, b, a] = [d[i], d[i + 1], d[i + 2], d[i + 3]];
     if (a < 20) continue;
     if (r > 240 && g > 240 && b > 240) white++;
     if (r < 45 && g < 35 && b < 32) ink++;
     if (r > 230 && g > 170 && g < 215 && b < 110) honey++;
+    if (r > 240 && g > 215 && g < 250 && b > 150 && b < 220) cream++;
   }
-  assert.ok(white > 5, "the pie-eye whites and gloves are drawn");
-  assert.ok(ink > 50, "the ink outline and pupils are drawn");
+  assert.ok(white > 5, "each eye keeps one small round highlight");
+  assert.ok(white < 300, "no big white sclera or white cartoon gloves");
+  assert.ok(ink > 50, "the ink outline and ink oval eyes are drawn");
   assert.ok(honey > 200, "the honey barrel is drawn");
+  assert.ok(cream > 100, "the mitten hands are cream");
 });
 
 test("the reboot character renderer includes material signatures for lacquered wood and worn rubber", () => {
