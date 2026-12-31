@@ -393,19 +393,6 @@ export function drawPencil(c, look, a = {}, opts = {}) {
   c.scale(narrow * sx, sy);
   c.rotate(lean * 0.6);
 
-  // Sash tail behind the body: it trails opposite to travel and flutters all the time.
-  const tail = Math.sin((opts.time || 0) * 3.4) * 0.18;
-  c.save();
-  c.translate(-PENCIL_HALF + 2, faceY + 62);
-  c.rotate(-0.5 + tail + lean * -2);
-  inked(c, (p) => {
-    p.moveTo(0, 0);
-    p.bezierCurveTo(-16, 6, -26, 20, -22, 34);
-    p.bezierCurveTo(-14, 26, -6, 18, 2, 12);
-    p.closePath();
-  }, f.mid, 2.4);
-  c.restore();
-
   // Back arm.
   paperArm(c, -PENCIL_HALF + 4, faceY + 52, -1, 30, walk + Math.PI, 0.1 + cheer * 0.5, PAPER);
 
