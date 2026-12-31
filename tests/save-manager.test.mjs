@@ -12,7 +12,7 @@ test("a fresh device starts with no progress", () => {
   const s = createSaveManager(memStorage(), LEVELS);
   s.load();
   assert.equal(s.clearedCount(), 0);
-  assert.deepEqual(s.get(1), { cleared: false, stars: 0, bestTime: null });
+  assert.deepEqual(s.get(1), { cleared: false, stars: 0, bestTime: null, frame: false });
 });
 
 test("v1 data migrates to level IDs using the level table, not array guesses", () => {
@@ -25,8 +25,8 @@ test("v1 data migrates to level IDs using the level table, not array guesses", (
   });
   const s = createSaveManager(st, LEVELS);
   s.load();
-  assert.deepEqual(s.get(1), { cleared: true, stars: 3, bestTime: 42.5 });
-  assert.deepEqual(s.get(5), { cleared: true, stars: 1, bestTime: 80 });
+  assert.deepEqual(s.get(1), { cleared: true, stars: 3, bestTime: 42.5, frame: false });
+  assert.deepEqual(s.get(5), { cleared: true, stars: 1, bestTime: 80, frame: false });
   assert.equal(s.get(2).cleared, false);
   const saved = JSON.parse(st._m.get(SAVE_KEY));
   assert.equal(saved.version, 2);
@@ -37,7 +37,7 @@ test("v1 data migrates to level IDs using the level table, not array guesses", (
 test("migration follows the table when the IDs are not the positions", () => {
   const table = [{ id: 10 }, { id: 20 }, { id: 30 }];
   const out = migrateV1(memStorage({ pe_stars: JSON.stringify({ 1: 2 }) }), table);
-  assert.deepEqual(out, { 20: { cleared: false, stars: 2, bestTime: null } });
+  assert.deepEqual(out, { 20: { cleared: false, stars: 2, bestTime: null, frame: false } });
 });
 
 test("corrupt v1 fields are ignored, not thrown", () => {
@@ -75,7 +75,7 @@ test("a clear survives a reload", () => {
   a.recordClear(7, { time: 33.3, stars: 2 });
   const b = createSaveManager(st, LEVELS);
   b.load();
-  assert.deepEqual(b.get(7), { cleared: true, stars: 2, bestTime: 33.3 });
+  assert.deepEqual(b.get(7), { cleared: true, stars: 2, bestTime: 33.3, frame: false });
 });
 
 test("unknown level IDs are ignored on load and refused on record", () => {
@@ -91,7 +91,7 @@ test("bad values are clamped: stars 0..3, negative or non-finite times dropped",
   const st = memStorage({ [SAVE_KEY]: JSON.stringify({ version: 2, levels: { 2: { cleared: true, stars: 9, bestTime: -4 } } }) });
   const s = createSaveManager(st, LEVELS);
   s.load();
-  assert.deepEqual(s.get(2), { cleared: true, stars: 3, bestTime: null });
+  assert.deepEqual(s.get(2), { cleared: true, stars: 3, bestTime: null, frame: false });
 });
 
 test("a failing storage does not throw", () => {

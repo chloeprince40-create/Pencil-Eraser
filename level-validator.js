@@ -141,6 +141,26 @@ export function validateLevel(level) {
     if (!area.has(dx + ',' + dy)) err(`${who} door ${JSON.stringify(doors[who])} cannot be reached from the ${who} start, even with the paper and gates open`);
   }
 
+  // §5: the stage's lost frame. Optional, but a frame that is written down has to be a cell a body
+  // can actually stand in: open air with floor beneath it, reachable from the players' start.
+  if (level.frame !== undefined) {
+    if (!Array.isArray(level.frame) || level.frame.length !== 2) err('frame must be [x, y]');
+    else {
+      const [fx, fy] = level.frame;
+      if (!Number.isFinite(fx) || !Number.isFinite(fy)) err(`frame ${JSON.stringify(level.frame)} is not a point`);
+      else {
+        const cx = Math.floor(fx), cy = Math.floor(fy);
+        if (!inBounds(level, cx, cy)) err(`frame ${JSON.stringify(level.frame)} is outside the grid`);
+        else {
+          if (!START_BODY_OK.has(tileAt(cx, cy))) err(`frame ${JSON.stringify(level.frame)} would sit in '${tileAt(cx, cy)}'`);
+          if (!supportAt(cx, cy + 1)) err(`frame ${JSON.stringify(level.frame)} has no floor under it ('${tileAt(cx, cy + 1)}')`);
+          const area = starts.pencil ? reach(starts.pencil) : null;
+          if (area && !area.has(cx + ',' + cy)) err(`frame ${JSON.stringify(level.frame)} cannot be reached from the pencil start`);
+        }
+      }
+    }
+  }
+
   // Portals come in pairs: one 'n' and one 'm' (more than one of each is allowed by the simulation,
   // but each 'n' links to the first 'm' it finds, so a level with several is hard to read).
   if (counts.n !== counts.m) err(`portals are unpaired: ${counts.n} 'n' and ${counts.m} 'm'`);

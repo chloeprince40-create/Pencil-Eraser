@@ -5,11 +5,14 @@
 //   { goto: { p?: x, e?: x } }        walk the pencil and/or eraser to x (feet on the floor)
 //   { stroke: [x0, x1] | [x0, x1, y] } pencil lays a flat line from x0 to x1 (at its feet, or at y)
 //   { draw: [[x, y], ...] }           pencil lays a polyline (the pencil must already be within reach)
+//   { drawAt: (state) => [[x, y]] }   the same, aimed from the state (a boss that walks, a bird)
 //   { rub: [x, y] }                   eraser rubs one dot
+//   { rubAt: (state) => ({x, y}) }    eraser rubs a spot the plan works out from the state
 //   { rubV: [x, y0, y1] }             eraser rubs a vertical line from y0 down to y1
 //   { rubLine: [[x, y], ...] }        eraser rubs a polyline
 //   { wait: seconds }                 hold still
 //   { waitGate: seconds }             hold still until the timed gates are open for at least this long
+//   { until: (state) => bool, max }    hold still until the state says so (a safe window, a dazed boss)
 import { initState, step, TG_HALF, applyStrokeToState } from '../game.js';
 
 export const DT = 1 / 60;
@@ -65,9 +68,18 @@ export function runLevel(level, plan, opts = {}) {
       const pts = densifyPolyline(st.rubLine);
       applyStrokeToState(s, 1, pts);
       holdStill(6);
+    } else if (st.rubAt) {
+      const q = st.rubAt(s);
+      applyStrokeToState(s, 1, [{ x: q.x, y: q.y }]);
+      holdStill(5);
     } else if (st.rub) {
       applyStrokeToState(s, 1, [{ x: st.rub[0], y: st.rub[1] }]);
       holdStill(5);
+    } else if (st.drawAt) {
+      // A polyline worked out from the state, the way a player aims at a boss that walks.
+      const pts = densifyPolyline(st.drawAt(s));
+      applyStrokeToState(s, 0, pts);
+      holdStill(6);
     } else if (st.draw) {
       const pts = densifyPolyline(st.draw);
       applyStrokeToState(s, 0, pts);
@@ -80,16 +92,23 @@ export function runLevel(level, plan, opts = {}) {
       let sawClosed = !s.tgOpen;
       for (let k = 0; k < 60 * 12; k++) {
         if (!s.tgOpen) { sawClosed = true; frame({}, {}); continue; }
-        const left = TG_HALF - (s.time % (2 * TG_HALF));
+        const half = s.level.tgHalf || TG_HALF;
+        const left = half - (s.time % (2 * half));
         if (sawClosed && left >= st.waitNextGate) break;
         frame({}, {});
       }
     } else if (st.waitGate) {
       // Hold still until the timed gates are open and have at least st.waitGate seconds left.
       for (let k = 0; k < 60 * 12; k++) {
-        const left = TG_HALF - (s.time % (2 * TG_HALF));
+        const half = s.level.tgHalf || TG_HALF;
+        const left = half - (s.time % (2 * half));
         if (s.tgOpen && left >= st.waitGate) break;
         frame({}, {});
+      }
+    } else if (st.until) {
+      for (let k = 0; k < Math.round((st.max || 12) * 60); k++) {
+        if (st.until(s)) break;
+        if (!frame({}, {})) break;
       }
     } else if (st.stroke) {
       // Pencil stands still and lays a flat line along its feet level (or at y), as a player would.
@@ -109,15 +128,17 @@ export function runLevel(level, plan, opts = {}) {
     p: [pen.x.toFixed(2), pen.y.toFixed(2)], e: [era.x.toFixed(2), era.y.toFixed(2)],
     ink: +s.meters.pencil.toFixed(2), inkUsed: +(s.meters.pencilMax - s.meters.pencil).toFixed(2),
     dust: +s.meters.eraser.toFixed(2),
+    // §5: whether the run picked up the stage's lost frame.
+    frame: !!(s.frame && s.frame.found),
   };
 }
 
 // The same plan without any eraser rubbing. A level that needs the eraser must not be won this way.
 export function withoutRubs(plan) {
-  return plan.filter((st) => !(st.rub || st.rubV || st.rubLine));
+  return plan.filter((st) => !(st.rub || st.rubAt || st.rubV || st.rubLine));
 }
 
 // The same plan without any of the pencil's ink. A level that needs the pencil must not be won this way.
 export function withoutStrokes(plan) {
-  return plan.filter((st) => !(st.stroke || st.draw));
+  return plan.filter((st) => !(st.stroke || st.draw || st.drawAt));
 }

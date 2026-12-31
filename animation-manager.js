@@ -1,5 +1,5 @@
 // animation-manager.js — the motion director for the TV view.
-import { createClipPlayer, TILLY_JUMP_CLIP, MO_ERASE_CLIP } from './animation-clips.js';
+import { createClipPlayer, CLIPS, ROLE_CLIPS, STATE_CLIPS, TILLY_JUMP_CLIP, MO_ERASE_CLIP } from './animation-clips.js';
 //
 // This is the animated cartoon (§7 of the brief): every character runs a state machine with
 // anticipation, action and follow-through, the rest of the world has its own channels, and the
@@ -315,21 +315,33 @@ function update(self, dt, players, tools, opts = {}) {
     act(self, a, kind, pl, tools, opts, dt);
     // Authored acting overlays are presentation-only. Physics remains the source of truth;
     // the clips only contribute small pose-channel offsets after the state-machine pose.
-    const clipName = kind === 'pencil' && a.state === STATES.JUMP ? 'jump'
-      : kind === 'eraser' && a.state === STATES.ERASE_LOOP ? 'erase' : null;
+    const wantKey = STATE_CLIPS[a.state] || null;
+    const clipName = wantKey && CLIPS[wantKey] && ROLE_CLIPS[kind].includes(wantKey) ? wantKey : null;
     if (self.clipNames[kind] !== clipName) {
-      self.clipPlayers[kind].stop();
       self.clipNames[kind] = clipName;
-      if (clipName) self.clipPlayers[kind].play();
+      if (clipName) {
+        self.clipPlayers[kind] = createClipPlayer(CLIPS[clipName]);
+        self.clipPlayers[kind].play();
+      } else {
+        self.clipPlayers[kind].stop();
+      }
     }
     if (clipName) {
       const authored = self.clipPlayers[kind].update(dt);
       const weight = 0.58;
       for (const [channel, value] of Object.entries(authored)) {
-        if (Number.isFinite(a[channel]) && Number.isFinite(value)) {
+        if (Number.isFinite(value) && Number.isFinite(a[channel])) {
           a[channel] += (value - a[channel]) * weight;
         }
       }
+      // Discrete channels are held drawings, not blends: the clip names the mouth and the hand.
+      if (authored.mouth) a.mouth = authored.mouth;
+      if (authored.brow) a.brow = authored.brow;
+      if (authored.handL) a.handL = authored.handL;
+      if (authored.handR) a.handR = authored.handR;
+      if (authored.eyes) a.eyes = authored.eyes;
+      a.clipFrame = authored.frame;
+      a.clipFrames = authored.frames;
     }
   }
   return self;

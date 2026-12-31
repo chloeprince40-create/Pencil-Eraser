@@ -1,7 +1,10 @@
 // Persistent progression for Pencil & Eraser, keyed by level ID.
 //
 // Save format v2 lives under SAVE_KEY as JSON:
-//   { version: 2, levels: { "<levelId>": { cleared: bool, stars: 0..3, bestTime: seconds|null } } }
+//   { version: 2, levels: { "<levelId>": { cleared: bool, stars: 0..3, bestTime: seconds|null, frame: bool } } }
+//
+// `frame` (§5) is the stage's lost film cell: true once a player has walked over it. It is additive,
+// so a v2 save written before frames existed loads as "no frames found" and never fails to load.
 //
 // v1 kept three separate keys (pe_stars, pe_best, pe_cleared) with stars and times keyed by array
 // position, and an unused pe_unlocked. Migration maps each array position to the ID of the level at
@@ -18,7 +21,7 @@ function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray
 function cleanEntry(e) {
   const stars = Number.isInteger(e && e.stars) ? Math.max(0, Math.min(3, e.stars)) : 0;
   const bestTime = e && typeof e.bestTime === 'number' && Number.isFinite(e.bestTime) && e.bestTime >= 0 ? e.bestTime : null;
-  return { cleared: !!(e && e.cleared), stars, bestTime };
+  return { cleared: !!(e && e.cleared), stars, bestTime, frame: !!(e && e.frame) };
 }
 
 // Reads a v1 save from storage. Returns { levels } keyed by level ID, using `levels` (the level table)
@@ -81,11 +84,26 @@ export function createSaveManager(storage, levels) {
       cleared: true,
       stars: Math.max(prev.stars, cleanEntry({ stars }).stars),
       bestTime: prev.bestTime == null ? t : t == null ? prev.bestTime : Math.min(prev.bestTime, t),
+      frame: prev.frame,     // a clear never costs the stage's lost frame
     };
     data.levels[id] = next;
     save();
     return { before: prev, after: next, newBest: t != null && (prev.bestTime == null || t < prev.bestTime) };
   }
+
+  // §5: the lost frame for a stage. Collecting is idempotent — walking over the same cell twice
+  // keeps one frame — and a frame survives a clear, a retry and a reload.
+  function recordFrame(id) {
+    if (!validIds.has(id)) throw new Error(`unknown level id ${id}`);
+    const prev = entry(id);
+    if (prev.frame) return { found: false, before: prev, after: prev };
+    const next = { ...prev, frame: true };
+    data.levels[id] = next;
+    save();
+    return { found: true, before: prev, after: next };
+  }
+  function hasFrame(id) { return entry(id).frame; }
+  function framesFound() { return Object.values(data.levels).filter((e) => e.frame).length; }
 
   // Unlock rule: the first level in the table is always open. Any other level opens when the level
   // before it is cleared. A level that is already cleared stays open, so no one loses a level they
@@ -105,5 +123,8 @@ export function createSaveManager(storage, levels) {
   function clearedCount() { return Object.values(data.levels).filter((e) => e.cleared).length; }
   function snapshot() { return JSON.parse(JSON.stringify(data)); }
 
-  return { load, save, get, recordClear, isCleared, isUnlocked, unlockedIds, clearedCount, snapshot };
+  return {
+    load, save, get, recordClear, isCleared, isUnlocked, unlockedIds, clearedCount, snapshot,
+    recordFrame, hasFrame, framesFound,
+  };
 }

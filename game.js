@@ -4,6 +4,8 @@
 
 import { kill, crushedInGate, movePlayer, handlePortals, handleSwitches, handleFallingPlatforms,
          tileSolidAt, computeSafeCells, eraseInkCircle, erasePaperTiles, distToStrokes } from './physics.js';
+import { createDirector, stepActors, applyZones, rubActors, standableUnder } from './director.js';
+import { clockAt } from './showpiece.js';
 
 export { distToStrokes, collidesBox, eraseInkCircle, erasePaperTiles } from './physics.js';
 
@@ -143,6 +145,9 @@ export function applyStrokeToState(state, slot, stroke) {
   for (const p of rubbed) {
     refund += eraseInkCircle(state, p.x, p.y, ERASE_RADIUS);
     erasePaperTiles(state, p.x, p.y, ERASE_RADIUS);
+    // §7: rubbing kills wet things, and glue comes off the floor the same way.
+    const wetHit = rubActors(state, p);
+    if (wetHit.killed || wetHit.hits) state.events.push('wet');
   }
   // Rubbing the pencil's own lines gives back half their ink (level ink gives nothing).
   if (refund > 0) state.meters.pencil = Math.min(state.meters.pencilMax, state.meters.pencil + refund * INK_REFUND);
@@ -181,6 +186,9 @@ export function initState(level) {
     drawHeld: false, drawAnchorX: null, drawAnchorY: null, drawPointCount: 0, activeStrokeIndex: -1, inkEmptyNotified: false,
     rubHeld: false, rubAnchorX: null, rubAnchorY: null, rubPointCount: 0, dustEmptyNotified: false,
     inkStrokes,
+    dir: createDirector(level),
+    // §5: the stage's lost frame — one glowing film cell, past the last door. Touching it keeps it.
+    frame: level.frame ? { x: level.frame[0], y: level.frame[1], found: false } : null,
     time: 0, won: false, winTimer: 0, dead: false, deathTimer: 0, paused: false, prevPause: false,
     standingOnF: new Set(), events: [],
   };
@@ -219,6 +227,25 @@ function fellTooFar(state, key) {
   return p.y > floorLine || (p.y - doorY) > 0.5;
 }
 
+// §5: a lost frame is picked up by either player walking over it. It is 0.6 of a tile across and sits
+// at floor level, so a body passing within half a tile takes it. It is a keepsake, not a gate: the
+// stage still ends at the doors, so going back for it costs time and nothing else.
+export function collectFrame(state) {
+  const f = state.frame;
+  if (!f || f.found) return false;
+  for (const key of ['pencil', 'eraser']) {
+    const p = state.players[key];
+    if (!p || p.dead) continue;
+    if (Math.abs(p.x - f.x) <= 0.5 && Math.abs(p.y - f.y) <= 1.2) {
+      f.found = true;
+      // No simulation event: a pickup changes nothing physical, and the digest stays about physics.
+      // The screen sees it on state.frame and announces it there.
+      return true;
+    }
+  }
+  return false;
+}
+
 export function step(state, inputs, dt) {
   state.events = [];
   if (state.paused) return state;
@@ -234,15 +261,33 @@ export function step(state, inputs, dt) {
     return state;
   }
   state.time += dt;
-  state.tgOpen = Math.floor(state.time / TG_HALF) % 2 === 0;
+  // §7: actors move on the level clock, before the characters do, so belts and glue can compare
+  // against where the characters were a moment ago.
+  stepActors(state, dt);
+  // A few actor events are things the screen and the speakers answer: the drawer jumps when a button
+  // lands on it, and a jam gets its own sting.
+  if (state.dir && state.dir.events && state.dir.events.length) {
+    for (const ev of state.dir.events) if (ev === 'stomp' || ev === 'jam') state.events.push(ev);
+  }
+  if (state.dead) return state;
+  // A level may put its timed gates on the music: §8's cuckoo houses slam on the waltz bar.
+  const tgHalf = state.level.tgHalf || TG_HALF;
+  state.tgOpen = Math.floor(state.time / tgHalf) % 2 === 0;
   if (!state.tgOpen) {
     for (const key of ["pencil", "eraser"]) {
       if (!state.players[key].dead && crushedInGate(state, state.players[key])) kill(state);
     }
     if (state.dead) return state;
   }
-  const pIn = (inputs && inputs.pencil) || {};
-  const eIn = (inputs && inputs.eraser) || {};
+  let pIn = (inputs && inputs.pencil) || {};
+  let eIn = (inputs && inputs.eraser) || {};
+  // §8.2: the falling HUD clock knocks Tilly and Mo off their feet. A stun eats their input, so the
+  // beat lands the same way in play, in a plan and in a headless test.
+  if (state.level.showpiece === 'clock') {
+    const clock = clockAt(state.time);
+    if (clock.stun > 0) { pIn = {}; eIn = {}; }
+    if (clock.thud && state.lastThud !== clock.thud) { state.lastThud = clock.thud; state.events.push('thud'); }
+  }
   let fell = false;
   movePlayer(state, state.players.pencil, pIn, dt);
   if (state.dead) return state;
@@ -271,11 +316,23 @@ export function step(state, inputs, dt) {
     }
   }
   if (fell) { state.winTimer = 0; return state; }
+  // §7: a frozen `step` fly can be stood on, which is what "ride on it" means.
+  for (const key of ['pencil', 'eraser']) {
+    const p = state.players[key];
+    if (!p || p.dead) continue;
+    const surface = standableUnder(state, p.x, p.y);
+    if (surface != null && p.y >= surface - 0.06 && p.y <= surface + 1.05) {
+      if (p.y > surface || p.vy >= 0) { p.y = surface; p.vy = 0; p.onGround = true; }
+    }
+  }
+  applyZones(state, dt);
   handlePortals(state);
   handleSwitches(state);
   handleFallingPlatforms(state, dt);
-  const pencilIn = inDoor(state, state.players.pencil, state.level.pencilDoor);
-  const eraserIn = inDoor(state, state.players.eraser, state.level.eraserDoor);
+  collectFrame(state);
+  const locked = !!(state.dir && state.dir.doorsLocked);
+  const pencilIn = !locked && inDoor(state, state.players.pencil, state.level.pencilDoor);
+  const eraserIn = !locked && inDoor(state, state.players.eraser, state.level.eraserDoor);
   if (pencilIn && eraserIn) {
     state.winTimer += dt;
     if (state.winTimer >= 0.2) { state.won = true; state.events.push("clear"); }

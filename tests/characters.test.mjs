@@ -40,13 +40,6 @@ test("finishes and sleeves keep their IDs with the new values", () => {
   assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.action);
 });
 
-test("the cast has no outlines, hatching, gloves, legs or shoes", () => {
-  assert.ok(!/inkPen|inked\s*\(|\bhatch\s*\(|\bgloss\s*\(|wireLeg|paperArm|\bshoe\s*\(/.test(SRC), "old outline and limb helpers are gone");
-  assert.ok(!/Math\.random\s*\(/.test(SRC), "the cast is deterministic");
-  assert.ok(!/createLinearGradient|createRadialGradient/.test(SRC), "no gradients on characters");
-  assert.ok(!/shadowBlur/.test(SRC), "contact shadow is a filled path, not a blur");
-});
-
 test("drawCharacter draws both roles in every expression without throwing", () => {
   const EXPR = ["idle", "happy", "cheer", "curious", "eager", "focus", "confused", "startled", "frustrated", "hurt"];
   for (const kind of ["pencil", "eraser"]) {
@@ -54,7 +47,10 @@ test("drawCharacter draws both roles in every expression without throwing", () =
     for (const expression of EXPR) {
       const cv = createCanvas(240, 260);
       const c = cv.getContext("2d");
+      c.save();
+      c.translate(120, 240);
       assert.doesNotThrow(() => drawCharacter(c, kind, look, { expression, look: 0.5, tool: 0.4, walk: 1.1 }, { time: 1.3 }), `${kind} ${expression}`);
+      c.restore();
       const d = c.getImageData(0, 0, 240, 260).data;
       let filled = 0;
       for (let i = 3; i < d.length; i += 4) if (d[i] > 0) filled++;
@@ -75,7 +71,7 @@ test("every model preset draws, and drawPortrait fits the canvas", () => {
   }
 });
 
-test("faces use solid graphite eyes with one white dot, and no heavy lids", () => {
+test("faces are pie eyes: 14 by 21 whites, an ink pupil and an ink outline", () => {
   const cv = createCanvas(240, 260);
   const c = cv.getContext("2d");
   c.save();
@@ -84,19 +80,18 @@ test("faces use solid graphite eyes with one white dot, and no heavy lids", () =
   drawCharacter(c, "pencil", cleanLook("pencil", {}), { expression: "idle" }, { time: 0.4 });
   c.restore();
   const d = c.getImageData(0, 0, 240, 260).data;
-  let white = 0, graphite = 0, pink = 0;
+  let white = 0, ink = 0, honey = 0;
   for (let i = 0; i < d.length; i += 4) {
     const [r, g, b, a] = [d[i], d[i + 1], d[i + 2], d[i + 3]];
     if (a < 20) continue;
     if (r > 240 && g > 240 && b > 240) white++;
-    if (r < 70 && g < 80 && b < 100) graphite++;
-    if (r > 220 && g < 160 && b < 170) pink++;
+    if (r < 45 && g < 35 && b < 32) ink++;
+    if (r > 230 && g > 170 && g < 215 && b < 110) honey++;
   }
-  assert.ok(white > 5, "white eye dots are drawn");
-  assert.ok(graphite > 5, "graphite eyes and mouth are drawn");
-  assert.ok(pink > 5, "pink eraser rubber is drawn");
+  assert.ok(white > 5, "the pie-eye whites and gloves are drawn");
+  assert.ok(ink > 50, "the ink outline and pupils are drawn");
+  assert.ok(honey > 200, "the honey barrel is drawn");
 });
-
 
 test("the reboot character renderer includes material signatures for lacquered wood and worn rubber", () => {
   assert.match(SRC, /function pencilMaterialDetails/);

@@ -1,15 +1,21 @@
-# The Long Desk — the art bible
+# The Midnight Reel — the art bible
 
-The game is not set inside a manuscript. It is set on **one enormous artist's desk**, seen as a
-handmade cut-paper diorama. The Pencil and the Eraser, **Tilly** and **Mo**, were left out of
-their case. They cross the desk, region by region, to get home before the lamp clicks off.
+The game is not set inside a manuscript. It is set on **one enormous artist's desk** that, at
+midnight, becomes a hand-inked cartoon. The Pencil and the Eraser, **Tilly** and **Mo**, sit down to
+watch a reel and **the Blot** steals the last frame. They chase him through six reels to get it
+back. The game is still called **Pencil & Eraser** everywhere.
 
-> **One rule defines the look: the only lines on screen are the ones the players draw.**
-> Every character, platform and panel is a flat piece of cut card. There are no black outlines.
-> Graphite lines appear only where the Pencil has drawn, on faces, and in faint printed grids.
+> **One rule defines the look: everything is drawn in ink.** Every character, hazard and prop is a
+> flat fill inside a 5-unit `#1B1410` outline, with one shadow shape on its right and one small
+> white highlight on its upper left. The line boils: three fixed offsets, swapped eight times a
+> second.
+>
+> This is the Midnight Reel build spec (31 Dec 2026) §2–§4. It replaces the Long Desk cut-card
+> rules: outlines, gloves, legs, shoes, hats and bosses are required now, not forbidden. §0.7 of
+> that spec lists exactly which old assertions were deleted with them.
 
-This replaces the old manuscript fiction, the Red Pen antagonist and the DRAFTS style. The game is
-still called **Pencil & Eraser** everywhere.
+The desk is still the setting, the six regions are still the reels, and every character is original:
+never copy Cuphead or any other studio's cast.
 
 ## 1. Identity pillars and voice
 
@@ -67,18 +73,59 @@ two moving props per screen, under 4°, period 6 s or longer, and never on layer
 - Light comes from the **upper left** on every screen.
 - Cut edges are smooth. **Torn edges are reserved for things the Eraser can rub.**
 - Apply grain at 4–6% opacity to card. Apply no grain to faces.
-- No outlines, hatching, gloss streaks, gradients on characters, or full-screen vignette.
+- Ink outline, 5 units on characters and hazards (140 units = 1 tile), 3 units on inner detail,
+  0.035 of a tile on props, and none in backgrounds.
+- One shadow shape on the right of every silhouette and one small white highlight on its upper
+  left. No gradients on characters, no `shadowBlur`, no per-frame gradients anywhere.
+- The boiling line: three fixed offsets of at most one unit, eight swaps a second, seeded off the
+  game clock and frozen under reduced motion.
+- Hatching and gloss streaks are still refused: the shadow is one flat shape, the highlight one bar.
+
+### The print (§2.2)
+
+Every frame goes through `film.js`, in screen space, once:
+
+| Pass | Value |
+|------|-------|
+| Grain | three 256×256 seeded tiles, cycled at 12 fps, alpha 0.06, tiled with one cached pattern |
+| Vignette | one cached radial gradient, edge alpha 0.35, rebuilt only when the canvas resizes |
+| Gate weave | `sin(t·7.1)·1.2` px across, `sin(t·5.3)·0.8` px down, off under reduced motion |
+| Dust | up to 2 specks or scratches a second, each 80 ms, seeded per half-second |
+| Flicker | cream at `0.015 + 0.015·sin(23t)` |
+
+Reduced motion drops the weave, the flicker and the dust, and holds one grain tile at half strength:
+the print still reads as a print, it just stops moving.
+
+### The six reels (§1, §2.3)
+
+Four layers move against the camera — sky/wall 0.1, far silhouettes 0.3, mid props 0.6, dark
+foreground corners 1.2 — and every static layer is cached into an offscreen canvas. Mid props
+squash 4% on each beat of the reel's own tempo. Background art has no outlines and no gradients.
+
+| Reel | Far | Mid (alive) | Foreground |
+|------|-----|-------------|------------|
+| I Cutting Mat, 120 BPM | window, sleepy moon | lamp nods, glue hiccups, sharpener grinds its teeth | ruler end, rolled tape |
+| II Pinboard, 144 BPM | cork hills, pinned postcards | sticky notes wave, pushpins blink, yarn poles sag | passing pushpins |
+| III Theatre, 108 BPM | red curtains, rooftops | cardboard moon on a string, thimble audience bobbing | thimble heads |
+| IV Drafting Table, 96 BPM | white-line city, drawing itself | gears turning, protractor sun rising | T-square edge |
+| V Junk Drawer, 160 BPM | drawer walls, huge keyhole | buttons dancing, battery yawning, band twanging | spools |
+| VI Under the Lamp, 120→168 | the lamp's cone | projector reels spinning, film strips swaying | pencil case |
+
+Play geometry is themed per reel, always a step darker than its sky: mat slabs, cork blocks with
+pins, stage planks, drawing boards, matchboxes, film cans — one ink outline around each group, none
+between neighbouring tiles. `p` sheets are taped paper with a torn edge and rub holes cut clean
+through to the reel. `^` is a pair of scissors that snap on the beat.
 
 ### Line rules
 
-Lines are allowed for **player ink**, **faces**, and **printed grids on a background surface at
-under 20% opacity**. Nowhere else.
+Ink outlines are the house style now. Player ink is still the loudest line on the board; backgrounds
+still carry no outlines at all, so the play space reads instantly against the cast.
 
 ### Deleted from the old look
 
-`inkPen` outlines, `paperArm`, `wireLeg`, `shoe`, `hatch`, `gloss`, the Limelight, Courier Prime and
-Josefin Sans faces, `drawScreenGrade`, the panel tape pseudo-elements, the APPROVED stamp art and
-the red strike-through hazard art. Do not bring them back.
+`smoothness` rules that banned gloves, legs, shoes and hats. `paperArm`, `wireLeg`, `hatch`, `gloss`,
+the Limelight, Courier Prime and Josefin Sans faces, `drawScreenGrade`, the panel tape
+pseudo-elements, the APPROVED stamp art and the red strike-through hazard art stay deleted.
 
 ## 4. Characters
 
@@ -87,12 +134,17 @@ the red strike-through hazard art. Do not bring them back.
 | Element | Rule |
 |---------|------|
 | Body | The stationery object *is* the body. No separate head or torso |
-| Arms | Two short rounded card tabs, each joined by a visible brass split pin. No hands, fingers or gloves |
-| Feet | Two small half-discs tucked directly under the body. No legs, no shoes |
-| Eyes | Two solid graphite ovals in the upper third, spaced one eye-width apart, each with one white dot. No lids, no lashes, no whites |
-| Mouth | One small shape, swapped per expression |
-| Cheeks | Two flat discs in a darker body shade, shown for happy and effort |
-| Brows | Hidden by default; appear only for focus, worry and frustration |
+| Outline | 5 units of `#1B1410` around every shape; 3 units on inner detail |
+| Arms | Noodle arms: a quadratic limb 8 units thick, ending in a white glove |
+| Gloves | Palm r = 11, three fingers and a thumb, a flared cuff with two stitch lines. Shapes: open, fist, point, grip, splay, thumb |
+| Legs | Noodle legs from the hip to a bean shoe, 30 × 17 units, on a 4-unit sole |
+| Eyes | Pie eyes: a 14 × 21 white, an 8 × 13 pupil, and a 40° wedge cut from the pupil's top left |
+| Mouth | Six mouths: smile, grin, o, wobble, grit, sly — plus a small x for hurt |
+| Cheeks | Two flat rose discs, shown for happy and effort |
+| Brows | Two 4-unit arcs that float clear of the eye and carry the expression |
+
+Draw order is fixed: back arm → back leg → front leg → body → face → accessories → front arm. The
+front arm is last so the glove always reads against the body.
 
 The Pencil's collision box is 0.58 tile wide and 0.89 tall, feet at `y`; the Eraser's box is the
 same. Art overlaps ledges the body does not touch.
@@ -102,10 +154,11 @@ same. Art overlaps ledges the body does not touch.
 - **Personality:** eager planner who starts before thinking and is proud of every line.
 - **Silhouette:** tall hexagonal barrel drawn as three flat vertical facets, a wide wooden cone and
   a blunt graphite point.
-- **Size:** 0.54 tile wide × 1.20 tall. The barrel top is at 0.89 (the collision top); only the
-  cone and point extend above it.
-- **Face:** eyes at 70% of body height.
-- **Base:** a flat foil band. No pink rubber end: the Pencil does not carry its own eraser.
+- **Size:** 1.20 tiles tall; the collision box is still 0.58 × 0.89 and the art overhangs it.
+- **Geometry (local units):** hex barrel 50 wide from −44 to −130, wood cone to −164, graphite tip
+  to −172 with a floppy cowlick. Pink eraser end −36 to −44 worn like shorts, ferrule band −44 to
+  −54.
+- **Face:** eyes at −108; gloves rest at (±42, −62); legs at (±12, −36).
 - **Colours:** `#FFC62E` front, `#FFDA6B` left facet, `#D99A00` right facet and edge; wood
   `#F2C9A0`; point `#25304A`; foil `#AEBBCD`.
 - **Acting:** leans toward whatever interests her; her point tips like a nodding head
@@ -116,8 +169,10 @@ same. Art overlaps ledges the body does not touch.
 
 - **Personality:** calm, patient fixer; sighs, then helps.
 - **Silhouette:** rounded slab with the top-right corner worn into a slant.
-- **Size:** 0.72 tile wide × 0.86 tall.
-- **Face:** on the bare rubber, eyes at 72% of height.
+- **Size:** 0.86 tile tall; the collision box is still 0.72 × 0.89.
+- **Geometry (local units):** block 92 wide from −20 up to −112, top corners rounded, the right one
+  chewed. Sleeve overalls from −20 to −54 with straps, brass buttons, a pocket and crumbs.
+- **Face:** eyes at −82; gloves rest at (±56, −50); legs at (±20, −20).
 - **Sleeve:** paper wrap over the lower 38%, never crossing the face.
 - **Colours:** rubber `#FF8FA3`, side `#E8677F`, top `#FFB8C4`; sleeve `#2F5BEA` with a white
   stripe.
@@ -176,7 +231,7 @@ The fold-flat replaces the old death spin. Respawn timing does not change.
 | under 32 px | silhouette, two colours, eyes |
 
 **The silhouettes must be identifiable when filled solid black.** Toppers may extend above the
-collision box, up to 1.35 tiles in total. Hide the sticker under 48 px.
+collision box, up to 1.45 tiles in total (Tilly's tip sits at −172). Hide the sticker under 48 px.
 
 ## 5. Customization
 
@@ -354,8 +409,10 @@ ambient props or falling chips; folds and pans become 120 ms fades.
 
 ## 8. Review checklist
 
-1. No black outlines, gloves, wire legs, shoes, heavy lids or marquee type anywhere.
-2. Only player ink, faces and faint printed grids are lines.
+1. Every character and hazard has its 5-unit ink outline; inner detail is 3 units; backgrounds have
+   none.
+2. Nothing uses a gradient or `shadowBlur`; shadow is one flat shape on the right, highlight one bar
+   on the upper left.
 3. Pencil and Eraser read at 32 px, in greyscale, and as solid black silhouettes.
 4. Rubbable, fixed, crumbling and wall tiles are told apart without colour.
 5. No UI covers a hazard, door, pad or character during play.
@@ -365,7 +422,22 @@ ambient props or falling chips; folds and pans become 120 ms fades.
 
 ## 9. Status
 
-Phase 1 and the Phase 2 restyle are both in the tree:
+**Milestone 2 of the Midnight Reel is in the tree:** `film.js` is the print above (grain, vignette,
+weave, dust, flicker, all seeded and all still under reduced motion), `reel.js` is the six-reel music
+clock (120/144/108/96/160 BPM and reel VI's build to 168), and `backdrop.js` paints the four
+parallax layers of each reel with cached static layers and mid props that squash on the beat.
+`board-renderer.js` no longer paints a blank sheet or a thick frame: the board layer is transparent,
+the reel shows through it, blocks are themed per reel and `p` sheets carry torn edges and rub holes.
+Proof: `node scripts/preview-reels.mjs` writes `docs/milestone2/reels.png`; `preview-board.mjs`
+renders levels 1, 6 and 11 into the same folder.
+
+**Milestone 1 of the Midnight Reel is in the tree:** `characters.js` is the rubber-hose cast above
+(noodle limbs, gloves, bean shoes, pie eyes) and `animation-clips.js` is the §4 clip sheet — 18 clips
+of hand-held drawings at 12 a second, driven off the animation manager's state table. Proof sheets:
+`node scripts/preview-clips.mjs` writes `docs/milestone1/clips-pencil.png`, `clips-eraser.png` and
+`faces.png` (eight drawings per clip).
+
+Phase 1 and the Phase 2 restyle are still in the tree:
 
 - `theme.js` and `styles.css` carry the Long Desk tokens and the two typefaces.
 - `characters.js` draws Tilly, Mo, Sharp and Dot as flat cut card with authored anchors; all
@@ -387,3 +459,23 @@ Preview scripts:
 - `node scripts/preview-characters.mjs [out.png]` — expressions, silhouettes, sizes, motion.
 - `node scripts/preview-mock.mjs [out.png] [levelId]` — one static level mock in the new style.
 - `node scripts/preview-board.mjs [levelId] [out.png] [frames]` — the live board, no browser.
+
+### Actors (§2, §7)
+
+Actors are drawn from Canvas 2D paths only, in the print's palette, with the 3-unit ink outline the
+cast uses and no outline inside a shape:
+
+| Actor | Art | Palette |
+| --- | --- | --- |
+| `chase` | a sharpener's grinding face with square teeth and wood curls | dusty blue face, mustard curls |
+| `drop` | a grumpy mug that leaves coffee rings, with a growing floor shadow as its warning | rose body, plum drip |
+| `fly` | a staple with two prongs and a dashed warning mark | dusty blue |
+| `hand` | a 0.3-thick arm with a ball at the tip | cream arm on a mustard ball |
+| `spin` | a solid ink arm, standable, never erasable | ink |
+| `zone` | a belt with drifting arrows, or glue that shines until rubbed | teal, plum |
+| `tiles` | the block code the actor stamps, flashing for 1.5 s before it changes | mustard |
+| `dark` | darkness with a lit circle per character, and every ink line lit | near-black with cream light |
+| `boss` | two scissors in bonnets, the rivet at the pivot, dazed stars when it is jammed | teal → plum → tomato as it takes hits |
+
+An inkwell is a small ink bottle with a brass cap at x 3 (and x 26 when 48 wide), ringed by its
+cooldown so a player can see when it will pay again.

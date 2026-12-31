@@ -39,6 +39,7 @@ export const EV = Object.freeze({
   CHAPTER_START: 'CHAPTER_START',
   CHAPTER_COMPLETE: 'CHAPTER_COMPLETE',
   PARTNER_LOOK: 'PARTNER_LOOK',
+  COLLECT: 'COLLECT',          // §5: a lost frame was picked up
   IDLE_GAG: 'IDLE_GAG',
 });
 

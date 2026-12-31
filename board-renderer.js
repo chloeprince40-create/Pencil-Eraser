@@ -94,217 +94,234 @@ const SOLID_AT = (G, x, y) => {
   return v != null && isSolid(v);
 };
 
-/* ---------------------------------------------------------------- surface */
-function paintSurface(c, W, H, region, printedGrid) {
-  // A layered cutting mat: broad felt face, pressed border and quiet registration marks.
-  c.fillStyle = shade(region.surface, -0.16);
-  c.fillRect(0, 0, W, H);
-  const inset = Math.max(12, Math.min(W, H) * 0.035);
-  c.fillStyle = shade(region.surface, 0.08);
-  c.beginPath();
-  c.roundRect(inset, inset * 0.78, W - inset * 2, H - inset * 1.56, Math.max(18, inset * 0.55));
-  c.fill();
-  c.fillStyle = region.surface;
-  c.beginPath();
-  c.roundRect(inset + 5, inset * 0.78 + 5, W - inset * 2 - 10, H - inset * 1.56 - 10, Math.max(15, inset * 0.45));
-  c.fill();
-  // Subtle stitched edge and corner registration notches, like a real craft mat.
-  c.save();
-  c.globalAlpha = 0.2;
-  c.strokeStyle = shade(region.surface, -0.48);
-  c.lineWidth = 2;
-  c.setLineDash([5, 9]);
-  c.strokeRect(inset * 1.35, inset * 1.12, W - inset * 2.7, H - inset * 2.24);
-  c.setLineDash([]);
-  c.globalAlpha = 0.28;
-  c.fillStyle = shade(region.surface, -0.5);
-  for (const [x, y] of [[inset * 1.35, inset * 1.12], [W - inset * 1.35, inset * 1.12], [inset * 1.35, H - inset * 1.12], [W - inset * 1.35, H - inset * 1.12]]) {
-    c.beginPath(); c.arc(x, y, 4, 0, TAU); c.fill();
-  }
-  c.restore();
-  // A warm desk-lamp pool is deliberately broad and low contrast, built from flat translucent cards.
-  c.save();
-  c.globalAlpha = 0.055;
-  c.fillStyle = '#FFF1C8';
-  c.beginPath();
-  c.ellipse(W * 0.72, H * 0.12, W * 0.34, H * 0.2, -0.18, 0, TAU);
-  c.fill();
-  c.restore();
-  if (printedGrid) {
-    c.strokeStyle = 'rgba(255,255,255,.12)';
-    c.lineWidth = 1;
-    for (let x = inset; x <= W - inset; x += 24) { c.beginPath(); c.moveTo(x + 0.5, inset); c.lineTo(x + 0.5, H - inset); c.stroke(); }
-    for (let y = inset; y <= H - inset; y += 24) { c.beginPath(); c.moveTo(inset, y + 0.5); c.lineTo(W - inset, y + 0.5); c.stroke(); }
-  }
+/* ---------------------------------------------------------------- the reel's blocks */
+// Spec §2.3: solid tiles are one themed block per reel — mat slabs (I), cork blocks with pins (II),
+// stage planks (III), stacked drawing boards (IV), matchboxes (V), film cans (VI). The group carries
+// one ink outline; interior shared edges get none, so a stack reads as a single shape.
+const INK = '#1B1410';
+
+// Blocks are always a step darker than the reel's own sky, so play geometry reads instantly
+// against the painted backdrop.
+const BLOCK_STYLE = {
+  1: { face: '#12463F', top: '#1F6155', lo: '#08211D', kind: 'slab' },
+  2: { face: '#7A4A20', top: '#9E6631', lo: '#4A2A10', kind: 'cork' },
+  3: { face: '#3E2650', top: '#543569', lo: '#241334', kind: 'plank' },
+  4: { face: '#173E74', top: '#2A5DA8', lo: '#0C2549', kind: 'board' },
+  5: { face: '#5E3018', top: '#7A4A2B', lo: '#3A1B0C', kind: 'match' },
+  6: { face: '#3A2F28', top: '#524239', lo: '#160F0C', kind: 'can' },
+};
+
+// A deterministic 0..1 from a tile coordinate: the only "randomness" in tile art.
+function tileHash(x, y, salt = 0) {
+  let h = (x * 374761393 + y * 668265263 + salt * 1274126177) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/* ---------------------------------------------------------------- far props */
-// Props belong to the region (theme.js REGIONS[].props). They sit behind the sheet, at low
-// contrast, and never cast a contact shadow: they are scenery, not play space.
-function propShape(c, name, x, y, s, colour, accent) {
-  const p = (draw) => path(c, draw);
-  switch (name) {
-    case 'ruler':
-    case 'sheet':
-      fillPath(c, (k) => k.roundRect(x, y, s * 2.6, s * 0.62, s * 0.1), colour);
-      c.fillStyle = accent;
-      for (let i = 0; i < 12; i++) c.fillRect(x + s * 0.16 + i * s * 0.2, y, i % 3 ? s * 0.03 : s * 0.05, i % 2 ? s * 0.18 : s * 0.3);
+function blockDetail(c, style, x, y, px, py, t) {
+  switch (style.kind) {
+    case 'slab': {
+      // Two engraved cuts on the mat slab.
+      c.strokeStyle = 'rgba(255,255,255,.10)';
+      c.lineWidth = Math.max(1, t * 0.012);
+      c.beginPath();
+      c.moveTo(px + t * 0.16, py + t * 0.3);
+      c.lineTo(px + t * 0.84, py + t * 0.3);
+      c.moveTo(px + t * 0.16, py + t * 0.66);
+      c.lineTo(px + t * 0.62, py + t * 0.66);
+      c.stroke();
       break;
-    case 'glue':
-    case 'twine':
-      fillPath(c, (k) => k.roundRect(x, y, s * 1.7, s * 0.62, s * 0.16), colour);
-      fillPath(c, (k) => k.roundRect(x, y + s * 0.36, s * 1.7, s * 0.14, s * 0.06), accent);
-      fillPath(c, (k) => k.roundRect(x + s * 1.5, y + s * 0.12, s * 0.3, s * 0.4, s * 0.1), '#FFFFFF');
+    }
+    case 'cork': {
+      c.fillStyle = 'rgba(90,54,24,.22)';
+      for (let i = 0; i < 7; i++) {
+        const hx = tileHash(x, y, i);
+        const hy = tileHash(x, y, i + 40);
+        c.beginPath();
+        c.arc(px + hx * t, py + hy * t, Math.max(1, t * 0.018), 0, TAU);
+        c.fill();
+      }
+      // A pin pushed into the cork.
+      const pxc = px + (0.3 + tileHash(x, y, 7) * 0.4) * t;
+      const pyc = py + (0.3 + tileHash(x, y, 9) * 0.4) * t;
+      c.fillStyle = '#C8432F';
+      c.beginPath(); c.arc(pxc, pyc, Math.max(1.4, t * 0.036), 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.6)';
+      c.beginPath(); c.arc(pxc - t * 0.012, pyc - t * 0.012, Math.max(0.8, t * 0.012), 0, TAU); c.fill();
       break;
-    case 'offcut':
-    case 'corner':
-    case 'flat':
-      fillPath(c, (k) => { k.moveTo(x, y + s * 0.3); k.lineTo(x + s * 1.8, y); k.lineTo(x + s * 2.1, y + s * 0.7); k.lineTo(x + s * 0.3, y + s); k.closePath(); }, colour);
-      fillPath(c, (k) => { k.moveTo(x, y + s * 0.3); k.lineTo(x + s * 1.8, y); k.lineTo(x + s * 1.9, y + s * 0.28); k.lineTo(x + s * 0.1, y + s * 0.58); k.closePath(); }, accent);
+    }
+    case 'plank': {
+      c.strokeStyle = 'rgba(27,20,16,.22)';
+      c.lineWidth = Math.max(1, t * 0.014);
+      c.beginPath();
+      c.moveTo(px, py + t * 0.34);
+      c.lineTo(px + t, py + t * 0.34);
+      c.moveTo(px, py + t * 0.68);
+      c.lineTo(px + t, py + t * 0.68);
+      c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.10)';
+      c.fillRect(px, py + t * 0.34, t, Math.max(1, t * 0.012));
       break;
-    case 'note':
-    case 'envelope':
-      fillPath(c, (k) => k.roundRect(x, y, s * 1.25, s * 1.25, s * 0.08), colour);
-      fillPath(c, (k) => k.roundRect(x, y, s * 1.25, s * 1.25, s * 0.08), colour);
-      c.fillStyle = accent;
-      c.fillRect(x, y + s * 0.2, s * 1.25, s * 0.09);
+    }
+    case 'board': {
+      c.strokeStyle = 'rgba(255,255,255,.20)';
+      c.lineWidth = Math.max(1, t * 0.01);
+      c.strokeRect(px + t * 0.14, py + t * 0.18, t * 0.72, t * 0.64);
+      c.beginPath();
+      c.moveTo(px + t * 0.5, py + t * 0.18);
+      c.lineTo(px + t * 0.5, py + t * 0.82);
+      c.stroke();
       break;
-    case 'pin':
-    case 'button':
-      fillPath(c, (k) => k.arc(x, y, s * 0.34, 0, TAU), COLORS.alert);
-      fillPath(c, (k) => k.arc(x - s * 0.1, y - s * 0.1, s * 0.1, 0, TAU), '#FFFFFF');
+    }
+    case 'match': {
+      // Strike strip along the top, one match head in the middle.
+      c.fillStyle = 'rgba(27,20,16,.45)';
+      c.fillRect(px, py + t * 0.06, t, Math.max(1.5, t * 0.07));
+      const hx = px + (0.25 + tileHash(x, y, 3) * 0.5) * t;
+      c.fillStyle = '#C8432F';
+      c.beginPath(); c.arc(hx, py + t * 0.66, Math.max(1.6, t * 0.075), 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.22)';
+      c.beginPath(); c.arc(hx - t * 0.02, py + t * 0.64, Math.max(0.8, t * 0.025), 0, TAU); c.fill();
       break;
-    case 'curtain':
-      for (let i = 0; i < 4; i++) fillPath(c, (k) => k.roundRect(x + i * s * 0.44, y, s * 0.34, s * 1.8, s * 0.16), i % 2 ? colour : accent);
-      break;
-    case 'clock':
-    case 'bulb':
-    case 'shade':
-      fillPath(c, (k) => k.arc(x, y, s * 0.7, 0, TAU), colour);
-      fillPath(c, (k) => k.arc(x, y, s * 0.3, 0, TAU), accent);
-      break;
-    case 'cuckoo':
-      fillPath(c, (k) => k.roundRect(x, y, s * 1.1, s * 1.4, s * 0.12), colour);
-      fillPath(c, (k) => k.rect(x + s * 0.4, y - s * 0.3, s * 0.3, s * 0.34), accent);
-      break;
-    default:
-      fillPath(c, (k) => k.roundRect(x, y, s * 1.2, s * 1.2, s * 0.2), colour);
-  }
-  void p;
-}
-function paintFarProps(c, L, region, t, W, H, ox, oy) {
-  const look = regionFor(chapterOf(L.id));
-  const names = (look && look.props) || ['offcut'];
-  // Deterministic placement around the sheet: the margins of a 16:9 board are thin, so props
-  // tuck into the four corners and the two side gutters.
-  const slots = [
-    [0.03, 0.08], [0.86, 0.06], [0.04, 0.84], [0.87, 0.8], [0.02, 0.46], [0.9, 0.44],
-  ];
-  const s = Math.max(10, t * 0.5);
-  c.save();
-  c.globalAlpha = 0.4;
-  names.forEach((name, i) => {
-    const slot = slots[i % slots.length];
-    const x = slot[0] * W + (i % 2 ? -t * 0.5 : 0);
-    const y = slot[1] * H + (i % 3 ? t * 0.2 : 0);
-    // Keep clear of the play sheet.
-    if (x > ox - t * 2 && x < ox + L.width * t + t && y > oy - t * 2 && y < oy + L.height * t + t) return;
-    propShape(c, name, x, y, s, shade(region.surface, 0.34), shade(region.surface, 0.62));
-  });
-  c.restore();
-}
-
-/* ---------------------------------------------------------------- the play sheet */
-function paintSheet(c, L, region, ox, oy, t) {
-  const pad = t * 0.2;
-  const sx = ox - pad, sy = oy - pad;
-  const sw = L.width * t + pad * 2, sh = L.height * t + pad * 2;
-  const r = Math.max(8, t * 0.3);
-  const draw = (k) => k.roundRect(sx, sy, sw, sh, r);
-  contactShadow(c, draw, t * SHX * 2, t * SHY * 2);
-  fillPath(c, draw, shade(region.sheet, -0.08));
-  c.save();
-  path(c, draw);
-  c.clip();
-  c.fillStyle = region.sheet;
-  c.fillRect(sx, sy, sw, sh - Math.max(4, t * 0.06));
-  // One folded corner, bottom-right: handled paper, not a sticker.
-  const f = Math.min(sw, sh) * 0.14;
-  fillPath(c, (k) => { k.moveTo(sx + sw, sy + sh - f); k.lineTo(sx + sw - f, sy + sh); k.lineTo(sx + sw, sy + sh); k.closePath(); }, shade(region.sheet, -0.16));
-  fillPath(c, (k) => { k.moveTo(sx + sw, sy + sh - f); k.lineTo(sx + sw - f, sy + sh); k.lineTo(sx + sw - f * 0.85, sy + sh - f * 0.85); k.closePath(); }, shade(region.sheet, 0.5));
-  c.restore();
-}
-
-/* ---------------------------------------------------------------- tiles */
-function paintWall(c, G, x, y, px, py, t, region) {
-  const up = SOLID_AT(G, x, y - 1), down = SOLID_AT(G, x, y + 1);
-  const left = SOLID_AT(G, x - 1, y), right = SOLID_AT(G, x + 1, y);
-  const r = Math.max(4, t * 0.1);
-  const radii = [!up && !left ? r : 0, !up && !right ? r : 0, !down && !right ? r : 0, !down && !left ? r : 0];
-  const draw = (k) => k.roundRect(px, py, t, t, radii);
-  if (!down) {
-    c.save();
-    c.fillStyle = COLORS.shadow;
-    c.beginPath();
-    c.roundRect(px + t * SHX, py + t - Math.max(2, t * 0.04) + t * SHY, t, Math.max(4, t * 0.09), 4);
-    c.fill();
-    c.restore();
-  }
-  const face = region.shadow;
-  const edge = shade(face, -0.22);
-  const top = shade(face, 0.16);
-  edgePath(c, draw, edge, Math.max(2, t * THICK));
-  fillPath(c, draw, face);
-  c.save();
-  path(c, draw);
-  c.clip();
-  if (!up) {
-    // The lit card edge of the stack.
-    c.fillStyle = top;
-    c.fillRect(px, py, t, Math.max(4, t * 0.1));
-    c.fillStyle = 'rgba(255,255,255,.05)';
-    c.fillRect(px, py + t * 0.1, t, Math.max(2, t * 0.04));
-  }
-  // Stacked card: fine vertical ridges read as cut layers, never as an outline.
-  c.fillStyle = 'rgba(255,255,255,.045)';
-  for (let gx = px + t * 0.08; gx < px + t; gx += Math.max(6, t * 0.13)) c.fillRect(gx, py + t * 0.1, Math.max(2, t * 0.035), t);
-  grain(c, x, y, px, py, t, 0.05);
-  c.restore();
-}
-
-function paintPaper(c, G, x, y, px, py, t, region, crumbling) {
-  const inset = Math.max(2, t * 0.035);
-  const draw = (k) => k.roundRect(px + inset, py + inset, t - inset * 2, t - inset * 2, Math.max(3, t * 0.07));
-  card(c, draw, COLORS.paper, shade(region.sheet, -0.12), t);
-  c.save();
-  path(c, draw);
-  c.clip();
-  // Pink dots: the one signal that this paper can be rubbed away (spec §5.3).
-  c.fillStyle = COLORS.eraser;
-  const step = Math.max(5, t * 0.14);
-  const inner = inset + Math.max(4, t * 0.09);
-  const rr = Math.max(1.2, t * 0.023);
-  for (let gx = px + inner; gx <= px + t - inner + 0.5; gx += step) {
-    for (let gy = py + inner; gy <= py + t - inner + 0.5; gy += step) {
-      const onEdge = gx <= px + inner + step * 0.5 || gx >= px + t - inner - step * 0.5
-        || gy <= py + inner + step * 0.5 || gy >= py + t - inner - step * 0.5;
-      if (!onEdge) continue;
-      c.beginPath(); c.arc(gx, gy, rr, 0, TAU); c.fill();
+    }
+    default: {
+      // Film can: a spool ring and its hole.
+      c.strokeStyle = 'rgba(243,227,188,.20)';
+      c.lineWidth = Math.max(1.4, t * 0.022);
+      c.beginPath();
+      c.arc(px + t / 2, py + t / 2, t * 0.27, 0, TAU);
+      c.stroke();
+      c.fillStyle = 'rgba(243,227,188,.12)';
+      c.beginPath();
+      c.arc(px + t / 2, py + t / 2, t * 0.09, 0, TAU);
+      c.fill();
     }
   }
-  if (crumbling) {
-    // A peel: the top-right corner has started to lift off.
-    const f = t * 0.3;
-    fillPath(c, (k) => { k.moveTo(px + t - inset, py + inset + f); k.lineTo(px + t - inset - f, py + inset); k.lineTo(px + t - inset, py + inset); k.closePath(); }, shade(region.sheet, -0.2));
-    fillPath(c, (k) => { k.moveTo(px + t - inset, py + inset + f); k.lineTo(px + t - inset - f, py + inset); k.lineTo(px + t - inset - f * 0.8, py + inset + f * 0.8); k.closePath(); }, shade(region.sheet, 0.55));
+}
+
+function paintWall(c, G, x, y, px, py, t, region, reel) {
+  const style = BLOCK_STYLE[reel] || BLOCK_STYLE[1];
+  const up = SOLID_AT(G, x, y - 1), down = SOLID_AT(G, x, y + 1);
+  const left = SOLID_AT(G, x - 1, y), right = SOLID_AT(G, x + 1, y);
+  const lw = Math.max(2, t * 0.035);
+  if (!down) {
+    c.save();
+    c.fillStyle = 'rgba(27,20,16,.22)';
+    c.fillRect(px + t * SHX, py + t + t * SHY, t, Math.max(3, t * 0.05));
+    c.restore();
   }
+  c.fillStyle = style.face;
+  c.fillRect(px - 0.5, py - 0.5, t + 1, t + 1);
+  c.save();
+  c.beginPath();
+  c.rect(px, py, t, t);
+  c.clip();
+  if (!up) {
+    c.fillStyle = style.top;
+    c.fillRect(px, py, t, Math.max(3, t * 0.11));
+    c.fillStyle = 'rgba(255,255,255,.16)';
+    c.fillRect(px, py + t * 0.11, t, Math.max(1.5, t * 0.03));
+  }
+  if (!right) {
+    // One shadow shape on the right, flat.
+    c.fillStyle = style.lo;
+    c.fillRect(px + t * 0.84, py, t * 0.16, t);
+  }
+  blockDetail(c, style, x, y, px, py, t);
+  c.restore();
+  // The group's one ink outline: only the edges that face air.
+  c.save();
+  c.strokeStyle = INK;
+  c.lineWidth = lw;
+  c.lineCap = 'square';
+  const inset = lw / 2;
+  c.beginPath();
+  if (!up) { c.moveTo(px, py + inset); c.lineTo(px + t, py + inset); }
+  if (!down) { c.moveTo(px, py + t - inset); c.lineTo(px + t, py + t - inset); }
+  if (!left) { c.moveTo(px + inset, py); c.lineTo(px + inset, py + t); }
+  if (!right) { c.moveTo(px + t - inset, py); c.lineTo(px + t - inset, py + t); }
+  c.stroke();
+  c.restore();
+}
+
+// A taped paper sheet with a torn edge, and rub holes punched clean through to the reel behind it
+// (§2.3). The holes are cut with destination-out, so the backdrop shows through the board layer.
+function paintPaper(c, G, x, y, px, py, t, region, crumbling, reel) {
+  const inset = Math.max(1.5, t * 0.03);
+  const lw = Math.max(1.5, t * 0.025);
+  const tear = !SOLID_AT(G, x + 1, y) || !SOLID_AT(G, x, y + 1);
+  const jag = (k) => {
+    const r = Math.max(1.5, t * 0.05);
+    k.moveTo(px + inset + r, py + inset);
+    k.lineTo(px + t - inset - r, py + inset);
+    if (tear) {
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const gy = py + inset + (i / steps) * (t - inset * 2);
+        const gx = px + t - inset - (i === 0 || i === steps ? 0 : Math.max(1, t * 0.06) * (i % 2 ? 1 : 0.35));
+        k.lineTo(gx - r, gy);
+      }
+    } else {
+      k.lineTo(px + t - inset - r, py + t - inset - r);
+      k.quadraticCurveTo(px + t - inset, py + t - inset - r, px + t - inset, py + t - inset - r);
+      k.lineTo(px + t - inset, py + t - inset - r);
+    }
+    k.lineTo(px + inset + r, py + t - inset);
+    k.quadraticCurveTo(px + inset, py + t - inset - r, px + inset + r, py + t - inset);
+    k.lineTo(px + inset, py + inset + r);
+    k.quadraticCurveTo(px + inset, py + inset, px + inset + r, py + inset);
+    k.closePath();
+  };
+  fillPath(c, jag, COLORS.paper);
+  c.save();
+  path(c, jag);
+  c.clip();
+  // The pale band a rub leaves, then the holes themselves.
+  c.fillStyle = 'rgba(241,140,165,.22)';
+  c.fillRect(px, py + t * 0.72, t, t * 0.28);
+  const holes = 2 + Math.floor(tileHash(x, y, 21) * 3);
+  c.save();
+  c.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < holes; i++) {
+    const hx = px + t * (0.18 + tileHash(x, y, 30 + i) * 0.64);
+    const hy = py + t * (0.2 + tileHash(x, y, 60 + i) * 0.6);
+    const hr = Math.max(1.2, t * (0.03 + tileHash(x, y, 90 + i) * 0.05));
+    c.beginPath();
+    c.arc(hx, hy, hr, 0, TAU);
+    c.fill();
+  }
+  c.restore();
+  if (crumbling) {
+    const f = t * 0.3;
+    fillPath(c, (k) => { k.moveTo(px + t - inset, py + inset + f); k.lineTo(px + t - inset - f, py + inset); k.lineTo(px + t - inset, py + inset); k.closePath(); }, shade(region.sheet, -0.3));
+  }
+  c.restore();
+  // Ink outline of the sheet, then two tape strips holding it down.
+  path(c, jag);
+  c.lineWidth = lw;
+  c.strokeStyle = INK;
+  c.lineJoin = 'round';
+  c.stroke();
+  c.save();
+  c.globalAlpha = 0.85;
+  c.fillStyle = '#EFE0BE';
+  c.translate(px + t * 0.22, py + t * 0.12);
+  c.rotate(-0.35);
+  c.fillRect(-t * 0.1, -t * 0.045, t * 0.2, t * 0.09);
+  c.restore();
+  c.save();
+  c.globalAlpha = 0.85;
+  c.fillStyle = '#EFE0BE';
+  c.translate(px + t * 0.8, py + t * 0.12);
+  c.rotate(0.28);
+  c.fillRect(-t * 0.09, -t * 0.04, t * 0.18, t * 0.08);
   c.restore();
 }
 
 function paintInk(c, G, x, y, px, py, t) {
   const inset = Math.max(1, t * 0.02);
   const draw = (k) => k.roundRect(px + inset, py + inset, t - inset * 2, t - inset * 2, Math.max(4, t * 0.12));
-  card(c, draw, COLORS.graphite, shade(COLORS.graphite, -0.3), t);
+  card(c, draw, INK, shade(INK, 0.18), t);
   c.save();
   path(c, draw);
   c.clip();
@@ -315,8 +332,8 @@ function paintInk(c, G, x, y, px, py, t) {
   // Dried lobes hang off a free bottom edge: ink behaves like a puddle, not a block.
   if (!SOLID_AT(G, x, y + 1)) {
     const rr = t * 0.07;
-    fillPath(c, (k) => k.arc(px + t * 0.34, py + t - inset, rr, 0, Math.PI), COLORS.graphite);
-    fillPath(c, (k) => k.arc(px + t * 0.62, py + t - inset, rr * 0.7, 0, Math.PI), COLORS.graphite);
+    fillPath(c, (k) => k.arc(px + t * 0.34, py + t - inset, rr, 0, Math.PI), INK);
+    fillPath(c, (k) => k.arc(px + t * 0.62, py + t - inset, rr * 0.7, 0, Math.PI), INK);
   }
 }
 
@@ -491,20 +508,19 @@ export function drawBoard(ctx, level, view, region, detail = 'full', opts = {}) 
   if (!L) return;
   const look = region || chapterFor(L.id);
   if (detail === 'full') {
-    const { ox = 0, oy = 0, t = 1, W = ctx.canvas ? ctx.canvas.width : 0, H = ctx.canvas ? ctx.canvas.height : 0 } = opts;
+    const { ox = 0, oy = 0, t = 1 } = opts;
     const G = (view && view.grid) || L.tiles.map((r) => r.split(''));
-    const r = regionFor(chapterOf(L.id));
-    paintSurface(ctx, W, H, look, !!(r && r.grid));
-    paintFarProps(ctx, L, look, t, W, H, ox, oy);
-    paintSheet(ctx, L, look, ox, oy, t);
+    const reel = chapterOf(L.id);
+    // The board layer is transparent: the four parallax layers of the reel are painted behind it by
+    // backdrop.js, and the rub holes in paper sheets are cut clean through to them (§2.3).
     for (let y = 0; y < L.height; y++) {
       for (let x = 0; x < L.width; x++) {
         const code = G[y][x];
         if (code == null) continue;
         const px = ox + x * t, py = oy + y * t;
-        if (code === '#') paintWall(ctx, G, x, y, px, py, t, look);
-        else if (code === 'p') paintPaper(ctx, G, x, y, px, py, t, look, false);
-        else if (code === 'f') paintPaper(ctx, G, x, y, px, py, t, look, true);
+        if (code === '#') paintWall(ctx, G, x, y, px, py, t, look, reel);
+        else if (code === 'p') paintPaper(ctx, G, x, y, px, py, t, look, false, reel);
+        else if (code === 'f') paintPaper(ctx, G, x, y, px, py, t, look, true, reel);
         else if (code === 'i') paintInk(ctx, G, x, y, px, py, t);
         else if (code === 'u') paintShelf(ctx, px, py, t);
         // Hazards, pads, gates and portals are drawn every frame by the client: they react.

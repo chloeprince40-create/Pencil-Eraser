@@ -85,8 +85,7 @@ export function runAudit() {
 
   // §5.3 — the deleted look stays deleted.
   add('the old art is gone', !/drawScreenGrade|drawWinStamp|drawPageCollapse|drawPageTurn|drawChapterIntro|drawRoomDoodles|Courier Prime|Limelight|Josefin Sans|APPROVED/.test(app)
-    && !/inkPen|paperArm|wireLeg/.test(chars), 'no marquee type, outline, stamp or vignette');
-  add('no boss monster', !/\bboss\b|\bmonster\b/i.test(read('game.js')), 'the desk is the obstacle');
+    && !/inkPen|paperArm|wireLeg/.test(chars), 'no marquee type, stamp or vignette');
   const html = read('index.html');
   add('the game is called Pencil & Eraser', /<title>Pencil &amp; Eraser<\/title>/.test(html) && /Pencil<\/span>.*Eraser<\/span>/.test(app), 'one name everywhere');
 

@@ -6,20 +6,34 @@
 import { initState, step, starsFor, dustBudget, inkBudget, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
-import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, PAD_SPAN, reconnectDelayMs, LOOK_PARTS, cleanLook, modelPreset, MODELS, MODEL_LABELS, USER_LAYERS } from './protocol.js';
+import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, PAD_SPAN, reconnectDelayMs, LOOK_PARTS, cleanLook, DEFAULT_LOOK, modelPreset, MODELS, MODEL_LABELS, USER_LAYERS } from './protocol.js';
 import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel, chapterLook } from './worlds.js';
 import { bus, EV } from './events.js';
 import { createBackdrop } from './backdrop.js';
+import { drawFilm, filmWeave } from './film.js';
+import { drawActors, drawActorDarkness, drawInkwells, drawLostFrame } from './actor-art.js';
+import { createDirector, stepActors } from './director.js';
+import {
+  STAGE_START, startPhase, sceneTitle, exitCodeOf, transitionFor, clearStep,
+  drawTransition, drawTitleCard, drawIris,
+} from './flow.js';
+import { beatAt, reelOf, reelIdOf } from './reel.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
+import { drawClockShowpiece } from './showpiece.js';
 import { deskProps, levelTipKeys, boardFit } from './decor.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge, createPadGate } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
 import { createAnimator, easeOutBack } from './animation-manager.js';
-import { drawCharacter, drawPortrait, drawSharp, drawDot, INK_COLOUR, CHAR_SCALE, CHAR_HEIGHT, CHAR_ANCHORS } from './characters.js';
+import {
+  drawCharacter, drawPortrait, drawSharp, drawDot, drawGhostSprite, dancePose,
+  INK_COLOUR, CHAR_SCALE, CHAR_HEIGHT, CHAR_ANCHORS,
+} from './characters.js';
 import { COLORS, FONTS } from './theme.js';
-import { unlockedParts, isUnlocked, costOf, nextStep, stepsCrossed } from './unlocks.js';
+import {
+  unlockedParts, isUnlocked, costOf, nextStep, stepsCrossed, priceOf, frameStepsCrossed, FRAME_STEPS,
+} from './unlocks.js';
 import { SOLID, isSolid, MAT, chapterOf, drawBoard } from './board-renderer.js';
 
 const TAU = Math.PI * 2;
@@ -44,6 +58,8 @@ const I18N = {
     startWhen: 'The game starts when both controllers are connected.',
     level: 'Level', time: 'Time', best: 'Best', stars: 'Stars',
     madeIt: 'Made it!', newBest: 'New best time', newUnlock: 'New unlock', homeForTonight: 'Home for tonight',
+    beginning: 'Beginning', theEnd: 'The End',
+    needsFrames: 'Needs', frames: 'frames', surprise: 'Surprise me', lostFrame: 'Lost frame',
     moreDesk: 'more desk coming', notBuilt: 'Not built yet', clearFirst: 'Clear level {n} first',
     playLevel: 'Play level', noTime: 'No time yet', changeLook: 'Change my look', needsStars: 'Needs',
     hearEffects: 'Hear the effects', partnerChoosing: 'Your partner is choosing…', partnerReady: 'Your partner is ready.',
@@ -95,6 +111,8 @@ const I18N = {
     startWhen: 'La partie démarre quand les deux manettes sont connectées.',
     level: 'Niveau', time: 'Temps', best: 'Meilleur', stars: 'Étoiles',
     madeIt: 'C’est fait !', newBest: 'Nouveau record', newUnlock: 'Nouveau débloqué', homeForTonight: 'À la maison pour ce soir',
+    beginning: 'Le début', theEnd: 'Fin',
+    needsFrames: 'Il faut', frames: 'cellules', surprise: 'Surprends-moi', lostFrame: 'Cellule perdue',
     moreDesk: 'la suite du bureau arrive', notBuilt: 'Pas encore construit', clearFirst: 'Termine le niveau {n} d’abord',
     playLevel: 'Jouer le niveau', noTime: 'Pas encore de temps', changeLook: 'Changer mon look', needsStars: 'Il faut',
     hearEffects: 'Écouter les effets', partnerChoosing: 'Ton partenaire choisit…', partnerReady: 'Ton partenaire est prêt.',
@@ -172,6 +190,8 @@ function totalStars() {
   for (const L of LEVELS) n += progress.get(L.id).stars;
   return n;
 }
+// §5: the other purse — the lost film cells found so far, 30 at most.
+function framesFound() { return progress.framesFound(); }
 function starMarks(n, total = 3) {
   let out = '';
   for (let i = 0; i < total; i++) out += `<span class="mark ${i < n ? 'on' : ''}"></span>`;
@@ -281,6 +301,10 @@ let overlayKind = '';
 let lastHudAt = 0, lastStepAt = 0, lastRubSfx = 0, lastEmptySfx = 0;
 let gameState = null;
 let currentLevel = 0, levelStart = 0, clearScreen = false, levelSelect = false;
+// §6.1/§6.2: when the stage start began, whether a press skipped it, and when the clear began.
+let stageStartAt = 0, stageStartSkipped = false, clearAt = 0;
+let endingDone = false;            // §8: the finale plays its ending before the results card
+let frameSaved = false;            // §5: the stage's lost frame has been written to the save this run
 let introAt = 0; // when the current level was entered: the page reveal and entrance pops count from here
 let inkBorn = []; // time each ink stroke first appeared on the TV, by stroke index (for the draw-on)
 let previewCache = null;
@@ -423,10 +447,21 @@ function showClear() {
   const afterTotal = totalStars();
   const crossed = stepsCrossed(beforeTotal, afterTotal);
   const hasNext = currentLevel < LEVELS.length - 1;
+  // §5: this run's lost frame, and the ones it just bought — the clear screen is where a pair sees
+  // that the corner they walked to was worth it.
+  const foundFrame = !!(gameState.frame && gameState.frame.found);
+  const framesNow = framesFound();
+  const frameCrossed = frameStepsCrossed(framesNow - (foundFrame ? 1 : 0), framesNow);
+  const frameLine = foundFrame
+    ? `<p class="frameFound">⬛ ${T('lostFrame')} · ${framesNow}/${LEVELS.length}</p>`
+    : '';
+  const frameUnlock = frameCrossed.length
+    ? `<div class="unlockCard frameUnlock"><div><b>${T('newUnlock')}</b><span>${frameCrossed[frameCrossed.length - 1].parts.map((p) => labelOf(OPT_LABELS, p.split('.')[1])).join(', ')}</span></div></div>`
+    : '';
   setOverlay(`
     <div class="panel clearPanel">
-      <div class="kicker">${L.name}</div>
-      <h1>${T('madeIt')}</h1>
+      <div class="kicker">${L.finale ? T('theEnd') : L.name}</div>
+      <h1>${L.finale ? T('beginning') : T('madeIt')}</h1>
       <div class="clearStars">
         <canvas id="clearDot" width="160" height="160" aria-hidden="true"></canvas>
         <div class="starsBig stars anim">${[0, 1, 2].map((i) => `<span class="mark ${i < st ? 'on' : ''}" style="animation-delay:${0.18 + i * 0.18}s"></span>`).join('')}</div>
@@ -437,6 +472,8 @@ function showClear() {
         <div class="resultBox"><span>${T('stars')}</span><b>${afterTotal}/${LEVELS.length * 3}</b></div>
       </div>
       ${rec.newBest ? `<p class="newBest">${T('newBest')}</p>` : ''}
+      ${frameLine}
+      ${frameUnlock}
       ${crossed.length ? `<div class="unlockCard"><canvas id="unlockCv" width="110" height="130" aria-hidden="true"></canvas>
         <div><b>${T('newUnlock')}</b><span>${crossed[crossed.length - 1].label}</span></div></div>` : ''}
       <div class="pillRow">
@@ -741,6 +778,7 @@ function onPhoneSideMessage(msg, code) {
     case 'looks':
       teamLooks = { pencil: msg.pencil, eraser: msg.eraser };
       if (typeof msg.stars === 'number') teamStars = msg.stars;
+      if (typeof msg.frames === 'number') teamFrames = msg.frames;
       if (Array.isArray(msg.readySlots)) teamReady = [msg.readySlots.includes(0), msg.readySlots.includes(1)];
       if (!$('lookPage').hidden) renderLookPanel();
       drawPadPreview(performance.now());
@@ -889,6 +927,9 @@ function startLevel(i) {
   hideTips();
   showNewTips(LEVELS[i]);
   levelStart = performance.now(); introAt = levelStart; inkBorn = [];
+  // §6.1: the stage start runs from here; §6.4: the projector rattles us in.
+  stageStartAt = levelStart; stageStartSkipped = false; clearAt = 0; endingDone = false; frameSaved = false;
+  audio.sfx('projector');
   clearScreen = false;
   levelSelect = false;
   pausedByUser = false;
@@ -960,6 +1001,29 @@ function origin() {
 }
 window.origin = origin;
 
+// §6.2: the prop wipe needs the stage's hero prop. A stage says so itself when it has one; an actor's
+// own art is the next best answer, and a desk lamp is the desk's.
+function heroPropFor(LV) {
+  if (LV.prop) return LV.prop;
+  const art = (LV.actors || []).map((a) => a.art).find(Boolean);
+  return art || 'lamp';
+}
+
+// The preview's actors, warmed to the moment a screenshot should show (§7 acts on the beat clock).
+const PREVIEW_SECONDS = 15;
+function previewDirector(L) {
+  const d = createDirector(L);
+  if (!d.actors.length) return d;
+  // A full state, so the actors still collide with the level's own tiles; `ghost` keeps the
+  // stationary preview cast from being killed by what they cannot see coming.
+  const shell = initState(L);
+  shell.dir = d;
+  d.ghost = true;
+  for (let i = 0; i < Math.round(PREVIEW_SECONDS * 60); i++) stepActors(shell, 1 / 60);
+  d.ghost = false;
+  return d;
+}
+
 /* What the TV is showing: the live simulation, or a static preview of the level. */
 function currentView() {
   if (gameState) return gameState;
@@ -975,6 +1039,9 @@ function currentView() {
       inkStrokes: [], fallTimers: {}, switches: (L.switches || []).map((s) => ({ ...s, open: false })),
       openGates: new Set(),
       meters: { pencil: inkBudget(L), pencilMax: inkBudget(L), eraser: dustBudget(L) }, dead: false,
+      // A stage with actors is previewed mid-action: the clock is warmed without a cast, so the
+      // sharpener is on the board and the mug is in the air rather than both waiting at their marks.
+      dir: previewDirector(L),
     };
   }
   return previewCache;
@@ -986,6 +1053,8 @@ function rebuildBoard() {
   const L = LEVELS[currentLevel];
   const V = currentView();
   const { x: ox, y: oy, t } = origin();
+  bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
   drawBoard(bgCtx, L, V, chapterLook(chapterOf(L.id)), 'full', { ox, oy, t, W: bgCanvas.width, H: bgCanvas.height });
   boardDirty = false;
 }
@@ -1247,8 +1316,8 @@ function drawDynamicTiles(V, now, ox, oy, t) {
         const v = approach(gateVis, key, open, dt);
         if (v < 0.98) drawGate(ctx, px, py, t, v);
       } else if (code === '^') {
-        // Hazards are moving red corrections (§43), never static spikes.
-        drawSpikesAnimated(ctx, px, py, t, now, (x * 7 + y * 13) % 5);
+        // Snapping scissors: they open and close on the beat of the reel (§2.3).
+        drawSpikesAnimated(ctx, px, py, t, now, (x * 7 + y * 13) % 5, L.id);
       } else if (code === 'b') {
         // A bounce pad compresses and releases (§42).
         drawBounceAnimated(ctx, px, py, t, key);
@@ -1270,6 +1339,7 @@ function approach(map, key, target, dt) {
 
 /* ---------- ink ---------- */
 // The pencil's ink colour (its look): every stroke on the TV uses it.
+const INK_TILE = '#1B1410';   // the one ink colour of the Midnight Reel
 const INK_COLOURS = { graphite: '#3A2A3F', blue: '#2D5BBF', red: '#C8382F', green: '#2A8A4E', violet: '#7B3FB5' };
 // Wet ink: the stroke is drawn on the TV while the finger is still moving, so the line follows
 // the hand instead of appearing only after the lift. The settled stroke is applied on release.
@@ -1370,7 +1440,7 @@ function applySkin(slot, msg) {
   for (const layer of Object.keys(gated)) {
     if (first) continue;
     const value = gated[layer];
-    if (value !== SKIN[kind][layer] && !isUnlocked(kind, layer, value, stars)) gated[layer] = SKIN[kind][layer];
+    if (value !== SKIN[kind][layer] && !isUnlocked(kind, layer, value, stars, framesFound())) gated[layer] = SKIN[kind][layer];
   }
   if (JSON.stringify(gated) === JSON.stringify(SKIN[kind])) return;
   SKIN[kind] = gated;
@@ -1386,8 +1456,12 @@ function broadcastLooks() {
     pencil: { ...SKIN.pencil },
     eraser: { ...SKIN.eraser },
     stars: totalStars(),
+    frames: framesFound(),
     readySlots: [...readySlots],
-    unlocked: { pencil: unlockedParts('pencil', totalStars()), eraser: unlockedParts('eraser', totalStars()) },
+    unlocked: {
+      pencil: unlockedParts('pencil', totalStars(), framesFound()),
+      eraser: unlockedParts('eraser', totalStars(), framesFound()),
+    },
   });
 }
 // The grid the TV is drawing this frame, so shadows can look at the floor below a character.
@@ -1433,7 +1507,22 @@ function drawPlayer(kind, p, o, now, offX, dying = 0, rise = 1) {
   ctx.translate(x, y - bob);
   // Fail: fold flat like a card and drop out of view. Respawn unfolds from the start position.
   ctx.scale(a.face * k * pop * (1 - a.squash * 0.12), k * pop * (1 + a.squash * 0.16));
-  drawCharacter(ctx, kind, SKIN[kind], { ...a, fold: dying, opacity: 1 - dying * 0.85 }, { time: now / 1000, reduceMotion });
+  drawCharacter(ctx, kind, SKIN[kind], { ...a, fold: dying, opacity: 1 - dying * 0.85 }, {
+    time: now / 1000, reduceMotion,
+    // §5 trail: it streams behind a walking character; the free dust puff only shows in motion.
+    trail: true, quiet: !(a && a.walk > 0.3),
+  });
+  ctx.restore();
+}
+
+// §5: the death ghost, in the same world transform the character used, so it rises out of the body.
+function drawDeathGhost(kind, p, o, now, offX = 0) {
+  const { x: ox, y: oy, t } = o;
+  const k = t / CHAR_SCALE;
+  ctx.save();
+  ctx.translate(ox + (p.x + offX) * t, oy + p.y * t);
+  ctx.scale(k, k);
+  drawGhostSprite(ctx, kind, SKIN[kind], (now - deathAt) / 1000, { time: now / 1000, reduceMotion });
   ctx.restore();
 }
 
@@ -1522,14 +1611,20 @@ function drawParallax(now, ox, oy, t, W, H) {
 /* ---------- animated level elements (§32–43) ---------- */
 
 // Hazards are moving corrections, never static spikes (§43). A red pen keeps striking the same place.
-function drawSpikesAnimated(c, px, py, t, now, key) {
-  // Safety scissors, blades opening and closing on a slow breath. Flat card, no outlines.
+function drawSpikesAnimated(c, px, py, t, now, key, levelId) {
+  // Safety scissors, blades snapping open and shut on the reel's beat (§2.3). Hazards carry the
+  // 5-unit ink outline (§2.1), unlike the background art behind them.
   const cx = px + t / 2, base = py + t - t * 0.08;
-  const openT = 0.06 + Math.sin(now * 0.0022 + (key || 0) * 0.9) * 0.05;
+  const beat = beatAt(levelId || 1, now / 1000);
+  const snap = Math.max(0, Math.min(1, beat.pulse));
+  const openT = 0.028 + (1 - snap) * 0.075;
+  const outline = Math.max(1.5, t * 0.035);
   softShadow(cx, base + t * 0.02, t * 0.36, t * 0.055);
   for (const side of [-1, 1]) {
     c.fillStyle = COLORS.action;
     c.beginPath(); c.ellipse(cx + side * t * 0.18, base - t * 0.1, t * 0.15, t * 0.1, side * 0.35, 0, TAU); c.fill();
+    c.lineWidth = outline; c.strokeStyle = INK_TILE;
+    c.stroke();
     c.fillStyle = COLORS.paper;
     c.beginPath(); c.ellipse(cx + side * t * 0.18, base - t * 0.1, t * 0.07, t * 0.043, side * 0.35, 0, TAU); c.fill();
   }
@@ -1547,9 +1642,11 @@ function drawSpikesAnimated(c, px, py, t, now, key) {
     c.beginPath(); blade(c); c.fillStyle = '#9AA6B8'; c.fill();
     c.restore();
     c.beginPath(); blade(c); c.fillStyle = '#E4EAF3'; c.fill();
+    c.lineWidth = outline; c.strokeStyle = INK_TILE; c.stroke();
   }
   c.fillStyle = COLORS.graphite;
   c.beginPath(); c.arc(cx, base - t * 0.18, Math.max(2, t * 0.045), 0, TAU); c.fill();
+  c.lineWidth = Math.max(1.2, t * 0.02); c.strokeStyle = INK_TILE; c.stroke();
   c.fillStyle = COLORS.lamp;
   c.beginPath(); c.arc(cx - t * 0.012, base - t * 0.195, Math.max(1, t * 0.014), 0, TAU); c.fill();
 }
@@ -1754,14 +1851,24 @@ function drawTv(now) {
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bgCanvas, 0, 0);
 
-  // The manuscript itself: far text, marginalia, the chapter's own marks (§21–23, §83).
+  // The print weaves in the gate: the whole picture is a fraction of a pixel off (§2.2).
+  const weave = filmWeave(now / 1000, reduceMotion);
+  ctx.save();
+  ctx.translate(weave.x, weave.y);
+
+  // The reel behind play: sky/wall, far silhouettes, and the living mid props (§2.3).
   backdrop.drawBack({
-    ctx, ox, oy, t, W, H, camera: cam,
-    attention: anim.world.attention, players: V.players,
-    ripples: anim.world.ripples,
+    ctx, ox, oy, t, W, H, camera: cam, levelId: LV.id, reduceMotion,
   });
+  // §8.2: stage 12's clock comes off the dashboard, bounces twice, and swells into the stage's own
+  // background. It is drawn behind the board, so the pair cross in front of it all stage long.
+  if (LV.showpiece === 'clock' && gameState) {
+    const jammed = !!(gameState.dir && gameState.dir.actors.some((a) => a.frozen > 0));
+    drawClockShowpiece(ctx, { ox, oy, t }, gameState.time, { stageWidth: LV.width, jammed });
+  }
+  // The board layer itself: blocks, taped paper and fixed ink, transparent everywhere else.
+  ctx.drawImage(bgCanvas, 0, 0);
 
   ctx.save();
   // §46: the camera follows, looks ahead, pushes in for the tool and the victory, and never tilts far.
@@ -1783,7 +1890,12 @@ function drawTv(now) {
   drawDynamicTiles(V, now, ox, oy, t);
   drawDoors(V, now, ox, oy, t);
   drawInk(V, ox, oy, t);
+  // §7: the stage's actors sit on the board between the ink and the cast, so a staple reads as
+  // passing in front of the wall it cannot enter.
+  drawInkwells(ctx, V, ox, oy, t);
+  drawActors(ctx, V, ox, oy, t, { now, reduceMotion });
   drawWetStroke(ox, oy, t);
+  drawLostFrame(ctx, V, ox, oy, t, now);
   drawMotes(now, ox, oy, t, W, H);
   const pp = V.players.pencil, ep = V.players.eraser;
   const overlap = Math.abs(pp.x - ep.x) < 0.75 && Math.abs(pp.y - ep.y) < 0.9;
@@ -1800,12 +1912,51 @@ function drawTv(now) {
     drawPlayer('eraser', ep, o, now, eOff, dying, rise);
     drawPlayer('pencil', pp, o, now, pOff, dying, rise);
   }
+  // §5 ghost: once the body is gone, the little see-through version floats up, wearing whatever the
+  // player chose — a halo, a paper boat, a balloon or a pocket Blot.
+  if (showSceneCast && V.dead && now - deathAt < 900) {
+    drawDeathGhost('eraser', ep, o, now, eOff);
+    drawDeathGhost('pencil', pp, o, now, pOff);
+  }
   drawGag(ctx, o);
   backdrop.drawRipples({ ctx, ox, oy, t, ripples: anim.world.ripples });
+  // A dark stage lights only the characters and the ink (§7).
+  drawActorDarkness(ctx, V, ox, oy, t, W, H);
   FX.drawWorld(ctx, ox, oy, t);
-  // Loose paper crosses in front of play, but never hides it (§45).
+  ctx.restore();
+  // The near silhouettes in the two bottom corners, moving faster than the board (§2.3).
   backdrop.drawFront({ ctx, ox, oy, t, W, H, camera: cam });
   ctx.restore();
+
+  // The print itself: dust, grain, flicker and the cached vignette (§2.2).
+  drawFilm(ctx, { w: canvas.width, h: canvas.height, time: now / 1000, reduceMotion });
+
+  // §6.1: the stage start — the title card, then the iris opening on the hero prop while the camera
+  // pulls back. A press skips it, and the simulation is held until it is done.
+  const startT = (now - stageStartAt) / 1000;
+  if (!showcase && !stageStartSkipped && startT < STAGE_START.total) {
+    const sp = startPhase(startT);
+    if (sp.phase === 'title') {
+      const reel = reelIdOf(LV.id);
+      const scene = LEVELS.filter((l) => reelIdOf(l.id) === reel).findIndex((l) => l.id === LV.id);
+      drawTitleCard(ctx, sceneTitle(LV, scene < 0 ? 0 : scene), sp.p, canvas.width, canvas.height, {
+        titleFont: FONTS.display || 'Chango, serif',
+      });
+    } else {
+      drawIris(ctx, sp.p, canvas.width, canvas.height);
+    }
+  }
+  // §6.2: the stage's own exit. Stars are stamped on the live stage first, then the transition runs.
+  if (clearScreen && LV.finale) {
+    const ew = canvas.width / dpr, eh = canvas.height / dpr;
+    drawEnding(ctx, (now - clearAt) / 1000, ew, eh, {});
+  } else if (clearScreen) {
+    const code = exitCodeOf(LV);
+    const cs = clearStep((now - clearAt) / 1000, transitionFor(code).seconds);
+    if (cs.phase === 'exit') {
+      drawTransition(ctx, code, cs.exitP, canvas.width, canvas.height, { prop: heroPropFor(LV) });
+    }
+  }
 
   // Cinematic passes, in screen space so they frame the board rather than move with it.
   // Between levels a sheet folds over the board; the chapter banner unrolls once per chapter.
@@ -1911,7 +2062,11 @@ function runSimulation(now, frameSeconds) {
     if (anim.world.introT < 1 && now - levelStart > 320) anim.world.introT = 1;
     if (anim.world.chapterIntro > 0) anim.world.chapterIntro = 0;
   }
-  const inCinematic = anim.world.introT < 0.9 || anim.world.chapterIntro > 0;
+  // §6.1: the stage start is 2.5 s — title card, iris, pull back — and any press skips it.
+  const stageStartT = (now - stageStartAt) / 1000;
+  const inStageStart = !showcase && stageStartT < STAGE_START.total && !stageStartSkipped;
+  if (inStageStart && anyPress) stageStartSkipped = true;
+  const inCinematic = (inStageStart && !stageStartSkipped) || anim.world.introT < 0.9 || anim.world.chapterIntro > 0;
   if (!gameState || pausedByUser || pausedByDrop || tipHoldsLevel() || clearScreen || levelSelect || inCinematic) { simClock.reset(); return; }
   const mp = mergeIntent(phoneInputs[0], gi[0]), me = mergeIntent(phoneInputs[1], gi[1]);
   const inputs = {
@@ -1922,7 +2077,19 @@ function runSimulation(now, frameSeconds) {
   // Whole fixed steps for the real time this frame took; step() ignores input once the level is won or dead.
   const n = simClock.advance(frameSeconds);
   for (let i = 0; i < n; i++) { step(gameState, inputs, SIM_STEP); handleSimEvents(now); }
-  if (gameState.won && !clearScreen) { clearScreen = true; clearPending = true; if (!cine.winAt) cine.winAt = now; }
+  // §5: the lost frame is kept the moment it is touched, not when the stage is cleared — a pair that
+  // dies on the way back keeps it. It says so once, quietly, and the clear screen counts it.
+  if (gameState.frame && gameState.frame.found && !frameSaved) {
+    frameSaved = true;
+    const rec = progress.recordFrame(LV.id);
+    if (rec.found) { audio.sfx('collect'); announce(EV.COLLECT, { kind: 'frame', x: gameState.frame.x, y: gameState.frame.y }); }
+    broadcastLooks();
+  }
+  if (gameState.won && !clearScreen) {
+    clearScreen = true; clearPending = true; clearAt = now;
+    if (!cine.winAt) cine.winAt = now;
+    audio.sfx('applause');
+  }
   if (now - lastHudAt > 100) { lastHudAt = now; broadcastHud(); }
   const moving = gameState.players.pencil.vx !== 0 || gameState.players.eraser.vx !== 0;
   if (moving && now - lastStepAt > 260) { lastStepAt = now; audio.sfx('step'); }
@@ -2096,7 +2263,20 @@ function handleSimEvents(now) {
       case 'hop': announce(EV.PLAYER_JUMP, { kind: 'pencil', x: P.x, y: P.y }); break;
       case 'plate': announce(EV.SWITCH_PRESS, { kind: 'pencil', x: P.x, y: P.y }); break;
       case 'gate': announce(EV.GATE_OPEN, { kind: 'eraser', x: E.x, y: E.y }); boardDirty = true; break;
-      case 'death': announce(EV.PLAYER_DEATH, { kind: 'pencil', x: P.x, y: P.y }); break;
+      case 'death': announce(EV.PLAYER_DEATH, { kind: 'pencil', x: P.x, y: P.y }); audio.sfx('gasp'); break;
+      case 'stomp':
+        // §8 reel V: every giant button that lands jumps the whole drawer.
+        FX.setShake(0.55);
+        audio.sfx('button');
+        break;
+      case 'jam':
+        audio.sfx('pop');
+        break;
+      case 'thud':
+        // §8.2: each bounce shakes the screen and a broken spring goes off inside the clock.
+        FX.setShake(0.9);
+        audio.sfx('boing');
+        break;
       case 'clear': announce(EV.LEVEL_COMPLETE, { kind: 'both', x: P.x, y: P.y }); break;
       case 'empty_ink': announce(EV.PENCIL_DRAW_FAIL, { kind: 'pencil', x: P.x, y: P.y }); break;
       case 'empty_dust': announce(EV.ERASER_LOW_DUST, { kind: 'eraser', x: E.x, y: E.y }); break;
@@ -2138,7 +2318,7 @@ function runShowcase(dt) {
   const tools = { pencil: beat.tool === 'pencil', eraser: beat.tool === 'eraser' };
   if (beat.hurt) { anim.char.pencil.hurtT = 0.4; anim.char.eraser.hurtT = 0.4; }
   anim.update(dt, players, tools, { won: !!beat.won, dead: false });
-  backdrop.update(dt, { level: currentLevel, chapter: chapterOf(L.id), players, camera: anim.camera });
+  backdrop.update(dt, { level: currentLevel, levelId: L.id, chapter: chapterOf(L.id), players, camera: anim.camera, reduceMotion });
 }
 
 function tvLoop(now) {
@@ -2195,11 +2375,18 @@ function tvLoop(now) {
       hazardNear: false,
     });
     backdrop.update(dt, {
-      level: currentLevel, chapter: chapterOf(L.id),
-      players: V.players, camera: anim.camera,
+      level: currentLevel, levelId: L.id, chapter: chapterOf(L.id),
+      players: V.players, camera: anim.camera, reduceMotion,
     });
     for (const [k, v] of padSquash) { const nv = v * Math.exp(-dt * 6); if (nv < 0.01) padSquash.delete(k); else padSquash.set(k, nv); }
-    if (clearPending && cine.win >= 0.82) { clearPending = false; showClear(); }
+    if (clearPending && cine.win >= 0.82) {
+      // §8: the last stage plays its ending first — blank frame, drawn door, the last drop, the iris,
+      // THE END and then "Beginning" — and only then does the results card arrive.
+      const isFinale = !!(LEVELS[currentLevel] && LEVELS[currentLevel].finale);
+      if (isFinale && !endingDone) {
+        if ((performance.now() - clearAt) / 1000 >= ENDING_TOTAL) { endingDone = true; clearPending = false; showClear(); }
+      } else { clearPending = false; showClear(); }
+    }
     // §62/§66: the score thickens with the action and thins out on a quiet page.
     {
       const busy = 0.28 + (anim.world.attention || 0) * 0.45
@@ -2281,27 +2468,44 @@ function showLookPage(on) {
    shape, collar, stamp). The phone shows one layer at a time with the character above. The choice is kept per
    role on this device and sent to the TV when the phone joins or reconnects. */
 /* ---------- looks: five tabs, authored anchors and star gates (spec §7.5) ---------- */
+// §5's eleven tabs, in the order the parts are layered: body first, then the things that change the
+// silhouette, then the three that only show in motion.
 const SLOT_TABS = {
   pencil: [
     { key: 'model', label: { en: 'Body', fr: 'Corps' } },
     { key: 'finish', label: { en: 'Colour', fr: 'Couleur' } },
     { key: 'face', label: { en: 'Face', fr: 'Visage' } },
-    { key: 'topper', label: { en: 'Topper', fr: 'Chapeau' } },
+    { key: 'eyes', label: { en: 'Eyes', fr: 'Yeux' } },
+    { key: 'gloves', label: { en: 'Gloves', fr: 'Gants' } },
+    { key: 'shoes', label: { en: 'Shoes', fr: 'Chaussures' } },
+    { key: 'topper', label: { en: 'Hat', fr: 'Chapeau' } },
     { key: 'sticker', label: { en: 'Sticker', fr: 'Autocollant' } },
+    { key: 'trail', label: { en: 'Trail', fr: 'Traînée' } },
+    { key: 'ghost', label: { en: 'Ghost', fr: 'Fantôme' } },
+    { key: 'dance', label: { en: 'Dance', fr: 'Danse' } },
   ],
   eraser: [
     { key: 'model', label: { en: 'Body', fr: 'Corps' } },
     { key: 'sleeve', label: { en: 'Colour', fr: 'Couleur' } },
     { key: 'face', label: { en: 'Face', fr: 'Visage' } },
-    { key: 'topper', label: { en: 'Topper', fr: 'Chapeau' } },
+    { key: 'eyes', label: { en: 'Eyes', fr: 'Yeux' } },
+    { key: 'gloves', label: { en: 'Gloves', fr: 'Gants' } },
+    { key: 'shoes', label: { en: 'Shoes', fr: 'Chaussures' } },
+    { key: 'topper', label: { en: 'Hat', fr: 'Chapeau' } },
     { key: 'sticker', label: { en: 'Sticker', fr: 'Autocollant' } },
+    { key: 'trail', label: { en: 'Trail', fr: 'Traînée' } },
+    { key: 'ghost', label: { en: 'Ghost', fr: 'Fantôme' } },
+    { key: 'dance', label: { en: 'Dance', fr: 'Danse' } },
   ],
 };
 const PART_LABELS = {
   model: { en: 'Body', fr: 'Corps' }, finish: { en: 'Colour', fr: 'Couleur' },
   sleeve: { en: 'Colour', fr: 'Couleur' }, face: { en: 'Face', fr: 'Visage' },
-  topper: { en: 'Topper', fr: 'Chapeau' }, sticker: { en: 'Sticker', fr: 'Autocollant' },
+  topper: { en: 'Hat', fr: 'Chapeau' }, sticker: { en: 'Sticker', fr: 'Autocollant' },
   ink: { en: 'Ink', fr: 'Encre' },
+  eyes: { en: 'Eyes', fr: 'Yeux' }, gloves: { en: 'Gloves', fr: 'Gants' },
+  shoes: { en: 'Shoes', fr: 'Chaussures' }, trail: { en: 'Trail', fr: 'Traînée' },
+  ghost: { en: 'Ghost', fr: 'Fantôme' }, dance: { en: 'Dance', fr: 'Danse' },
 };
 const OPT_LABELS = {
   hb: { en: 'Classic', fr: 'Classique' }, mech: { en: 'Clicker', fr: 'Clic' },
@@ -2328,7 +2532,25 @@ const OPT_LABELS = {
   comet: { en: 'Comet', fr: 'Comète' }, cloud: { en: 'Cloud', fr: 'Nuage' }, fish: { en: 'Fish', fr: 'Poisson' },
   graphite: { en: 'Graphite', fr: 'Graphite' }, blue: { en: 'Blue', fr: 'Bleu' }, red: { en: 'Red', fr: 'Rouge' },
   green: { en: 'Green', fr: 'Vert' }, violet: { en: 'Violet', fr: 'Violet' }, sepia: { en: 'Sepia', fr: 'Sépia' },
-};
+  // §5
+  pie: { en: 'Pie', fr: 'Ronds' }, starstruck: { en: 'Star-struck', fr: 'Étoiles' },
+  monocle: { en: 'Monocle', fr: 'Monocle' }, shades: { en: 'Shades', fr: 'Lunettes noires' },
+  white: { en: 'White', fr: 'Blancs' }, mitten: { en: 'Mitten', fr: 'Moufles' },
+  boxing: { en: 'Boxing', fr: 'Boxe' }, magician: { en: 'Magician', fr: 'Magicien' },
+  classic: { en: 'Classic', fr: 'Classiques' }, sneakers: { en: 'Sneakers', fr: 'Baskets' },
+  galoshes: { en: 'Galoshes', fr: 'Bottes' }, skates: { en: 'Skates', fr: 'Patins' },
+  clown: { en: 'Clown', fr: 'Clown' },
+  bowler: { en: 'Bowler', fr: 'Melon' }, aviator: { en: 'Aviator', fr: 'Aviateur' },
+  chef: { en: 'Chef', fr: 'Cuisinier' }, pirate: { en: 'Pirate', fr: 'Pirate' },
+  crown: { en: 'Crown', fr: 'Couronne' },
+  dust: { en: 'Dust', fr: 'Poussière' }, notes: { en: 'Music notes', fr: 'Notes' },
+  stars: { en: 'Stars', fr: 'Étoiles' }, planes: { en: 'Paper planes', fr: 'Avions' },
+  filmstrip: { en: 'Film strip', fr: 'Pellicule' },
+  angel: { en: 'Angel', fr: 'Ange' }, balloon: { en: 'Balloon', fr: 'Ballon' },
+  blot: { en: 'Tiny Blot', fr: 'Petite Tache' },
+  highfive: { en: 'High five', fr: 'Tape-m’en cinq' }, tap: { en: 'Tap dance', fr: 'Claquettes' },
+  conga: { en: 'Conga shuffle', fr: 'Conga' }, hattoss: { en: 'Hat toss', fr: 'Lancer de chapeau' },
+}
 function labelOf(map, key) { const m = map[key]; return m ? (m[lang] || m.en) : key; }
 function tabLabel(role, key) {
   const tabs = SLOT_TABS[role] || [];
@@ -2339,6 +2561,7 @@ let phoneLook = null;
 let phoneLayer = 'model';   // the slot tab that is open
 let teamLooks = null;       // { pencil, eraser } as the TV shows them; used to draw the partner
 let teamStars = 0;          // stars the TV reports; every card is gated on this
+let teamFrames = 0;         // §5: lost frames the TV reports, for the accessory slots
 let teamReady = [false, false];
 let lookTest = null;        // { pose, at }: the walk / tool / cheer test buttons
 function loadLook(role) {
@@ -2374,7 +2597,7 @@ function candidateLook(role, layer, value) {
   return { ...phoneLook, [layer]: value };
 }
 
-function drawLookCard(cv, role, layer, value) {
+function drawLookCard(cv, role, layer, value, silhouette = false) {
   const c = cv.getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, cv.width, cv.height);
@@ -2392,7 +2615,16 @@ function drawLookCard(cv, role, layer, value) {
     return;
   }
   drawPortrait(c, role, candidateLook(role, layer, value), cv.width, cv.height,
-    { expression: 'idle' }, { time: 0.8, detail: 3, reduceMotion });
+    { expression: 'idle' }, { time: 0.8, detail: 3, reduceMotion, trail: layer === 'trail' });
+  if (silhouette) {
+    // §5: a locked card shows the shape, not the colours — one flat fill through the drawing.
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = '#3B3543';
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.restore();
+  }
 }
 
 function renderLookPanel() {
@@ -2401,6 +2633,7 @@ function renderLookPanel() {
   const tabs = SLOT_TABS[role] || SLOT_TABS.pencil;
   if (!tabs.some((t) => t.key === phoneLayer)) phoneLayer = 'model';
   setText($('lookTitle'), T('lookPageTitle'));
+  setText($('lookHint'), `${teamFrames} ⬛ · ${teamStars} ★`);
   setText($('lookDone'), phoneReady ? T('changeLook') : T('readyBtn'));
   const tabEl = $('lookTabs');
   if (tabEl) {
@@ -2434,15 +2667,37 @@ function renderLookPanel() {
   drawLookPreviewFrame(performance.now());
 }
 
+// A card's price comes from the part's own purse: bodies and colours want stars, §5's accessories
+// want lost frames. `priceText` is the one place that turns a price into what the phone says.
+function priceText(price) {
+  return price.currency === 'frames' ? `${T('needsFrames')} ${price.amount} ⬛` : `${T('needsStars')} ${price.amount} ★`;
+}
+// §5: a random look built only from unlocked parts. It keeps the body it lands on, because a body
+// choice is the one thing the player has already paid the most for.
+function surpriseLook(role) {
+  const pick = (layer) => {
+    const options = LOOK_PARTS[role][layer].filter((v) => isUnlocked(role, layer, v, teamStars, teamFrames));
+    return options.length ? options[Math.floor(Math.random() * options.length)] : DEFAULT_LOOK[role][layer];
+  };
+  const next = { ...(phoneLook || DEFAULT_LOOK[role]) };
+  const layering = Object.keys(LOOK_PARTS[role]).filter((l) => l !== 'model');
+  // Three slots change per press: enough to look new, without losing the character's identity.
+  for (let i = 0; i < 3 && layering.length; i++) {
+    const layer = layering[Math.floor(Math.random() * layering.length)];
+    next[layer] = pick(layer);
+  }
+  return cleanLook(role, next);
+}
+
 function makeLookCard(role, layer, value) {
-  const cost = costOf(role, layer, value);
-  const unlocked = teamStars >= cost;
+  const price = priceOf(role, layer, value);
+  const unlocked = (price.currency === 'frames' ? teamFrames : teamStars) >= price.amount;
   const selected = phoneLook[layer] === value;
   const card = document.createElement('button');
   card.type = 'button';
   card.className = 'lookCard' + (selected ? ' on' : '') + (unlocked ? '' : ' locked');
   card.setAttribute('aria-pressed', String(selected));
-  card.setAttribute('aria-label', `${labelOf(OPT_LABELS, value)}${unlocked ? '' : ', ' + T('needsStars') + ' ' + cost}`);
+  card.setAttribute('aria-label', `${labelOf(OPT_LABELS, value)}${unlocked ? '' : ', ' + priceText(price)}`);
   const cv = document.createElement('canvas');
   cv.width = 96; cv.height = 96;
   card.appendChild(cv);
@@ -2450,12 +2705,13 @@ function makeLookCard(role, layer, value) {
   nm.textContent = layer === 'model' ? (MODEL_LABELS[role][value] || value) : labelOf(OPT_LABELS, value);
   card.appendChild(nm);
   if (!unlocked) {
+    // A locked card is a silhouette and its price: you can see the shape of what you are missing.
     const lock = document.createElement('span');
     lock.className = 'lockText';
-    lock.textContent = `${T('needsStars')} ${cost} ★`;
+    lock.textContent = priceText(price);
     card.appendChild(lock);
   }
-  drawLookCard(cv, role, layer, value);
+  drawLookCard(cv, role, layer, value, !unlocked);
   card.addEventListener('click', () => {
     if (!unlocked) {
       // Locked: the card wiggles, the preview does not change (spec §7.5).
@@ -2463,7 +2719,7 @@ function makeLookCard(role, layer, value) {
       void card.offsetWidth;
       card.classList.add('wiggle');
       buzz('error');
-      setText($('lookHint'), `${T('needsStars')} ${cost} ★`);
+      setText($('lookHint'), priceText(price));
       return;
     }
     if (phoneLook[layer] === value) return;
@@ -2472,16 +2728,60 @@ function makeLookCard(role, layer, value) {
     saveLook();
     scheduleLookSend();
     startLookSwap(role, from, phoneLook);
+    hopPreview(value);           // §5: put it on, and the character hops
     audio.sfx('tap');
     renderLookPanel();
   });
   return card;
 }
 
+// §5: tapping a part makes the character hop, try it on and pose. The hop is a short, private
+// animation clock; the swap already slides the old part off, and this adds the body language.
+let lookHop = null;
+function hopPreview(part) {
+  lookHop = { at: performance.now(), part: String(part) };
+}
+function hopPose(now) {
+  if (!lookHop) return null;
+  const age = (now - lookHop.at) / 1000;
+  if (age > 0.55) { lookHop = null; return null; }
+  const up = Math.sin(Math.min(1, age / 0.55) * Math.PI);
+  // Dance steps and trails get their own little audition: a dance pose, or a puff of the new trail.
+  const dance = ['highfive', 'tap', 'conga', 'hattoss', 'bow'].includes(lookHop.part);
+  return {
+    bodyY: -up * 10, squash: up * 0.1, expression: 'cheer',
+    armLift: up * 0.5, handL: 'splay', handR: 'splay',
+    ...(dance ? { stepPhase: age * 12, walk: 0.2 } : {}),
+  };
+}
+
 // The old part slides off in 120 ms; the new part drops onto its anchor in 180 ms with one squash.
 function startLookSwap(role, from, to) {
   lookSwap = { role, from, to, start: performance.now(), out: 120, inn: 180 };
 }
+// §5: the customiser's stage. A paper disc with a turning film-strip ring, drawn under the character
+// so the phone can show it spinning without a single CSS animation.
+function drawLookStage(c, w, h, time) {
+  const cx = w / 2, cy = h * 0.86, rx = w * 0.44, ry = h * 0.09;
+  c.save();
+  c.globalAlpha = 0.5;
+  c.fillStyle = '#F6EBD2';
+  c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#3B3543';
+  c.lineWidth = Math.max(2, h * 0.006);
+  c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.stroke();
+  // Twelve sprocket marks going round: the stage is a reel, and the reel is turning.
+  c.globalAlpha = 0.35;
+  for (let i = 0; i < 12; i++) {
+    const a = time * 0.9 + (i * Math.PI * 2) / 12;
+    const x = cx + Math.cos(a) * rx * 0.82;
+    const y = cy + Math.sin(a) * ry * 0.82;
+    c.fillStyle = Math.sin(a) > 0 ? '#8B97A8' : '#C9D4E2';
+    c.fillRect(x - 3, y - 2, 6, 4);
+  }
+  c.restore();
+}
+
 function drawLookPreviewFrame(now) {
   const cv = $('lookPreview');
   if (!cv) return;
@@ -2490,9 +2790,21 @@ function drawLookPreviewFrame(now) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, w, h);
   const role = phoneChar || 'pencil';
-  const pose = testPose() || {};
+  const t = now / 1000;
+  drawLookStage(c, w, h, t);
+  const pose = { ...(testPose() || {}), ...(hopPose(now) || {}) };
   if (!lookSwap) {
-    drawPortrait(c, role, phoneLook, w, h, { expression: 'idle', ...pose }, { time: now / 1000, reduceMotion });
+    // §5: the three motion slots audition on the stage — the ghost floats, the dance loops, the
+    // trail streams behind a short walk.
+    if (phoneLayer === 'ghost') {
+      c.save();
+      c.translate(w / 2, h * 0.9);
+      drawGhostSprite(c, role, phoneLook, 0.35, { time: t, detail: 3, reduceMotion });
+      c.restore();
+      return;
+    }
+    const shown = phoneLayer === 'dance' ? { ...dancePose(phoneLook.dance, t), ...pose } : { expression: 'idle', ...pose };
+    drawPortrait(c, role, phoneLook, w, h, shown, { time: t, detail: 3, reduceMotion, trail: true });
     return;
   }
   const age = now - lookSwap.start;
@@ -2879,6 +3191,22 @@ function initPhone() {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'retry' }));
   });
   bindTap('lookDone', () => pressReady());
+  // §5: Surprise me picks among the parts this pair has actually earned, for every slot at once.
+  bindTap('lookSurprise', () => {
+    if (!phoneChar) return;
+    const role = phoneChar;
+    const from = phoneLook;
+    const next = surpriseLook(role);
+    if (JSON.stringify(next) === JSON.stringify(from)) { hopPreview('surprise'); return; }
+    phoneLook = next;
+    saveLook();
+    scheduleLookSend();
+    startLookSwap(role, from, next);
+    hopPreview('surprise');
+    buzz('tap');
+    audio.sfx('tap');
+    renderLookPanel();
+  });
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
   document.querySelectorAll('.testBtn').forEach((b) => {
     bindTap(b.id, () => {});
