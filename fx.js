@@ -15,6 +15,10 @@ export const MATERIALS = Object.freeze({
   red: { colors: ['#C4362F', '#8E1F1B', '#A5301F'], grav: 13, drag: 0.9, life: 0.75, size: 2.4, shape: 'sliver', lift: 1.6 },
   scrap: { colors: ['#FFF8E6', '#F6E6C4', '#E9D2A6'], grav: 10, drag: 1.6, life: 1.3, size: 4.2, shape: 'scrap', lift: 2.6 },
   shaving: { colors: ['#E3A83B', '#C89A6B', '#A96D20'], grav: 8, drag: 2.4, life: 1.5, size: 3.4, shape: 'shaving', lift: 2.0 },
+  graphiteStroke: { colors: ['#34313A', '#4A4450', '#625B66'], grav: 5.5, drag: 3.4, life: 0.42, size: 1.35, shape: 'grain', lift: 0.8 },
+  rubberCrumb: { colors: ['#E9A9B8', '#F3D3DC', '#C96E89'], grav: 7.5, drag: 1.1, life: 0.72, size: 2.8, shape: 'crumb', lift: 1.1 },
+  woodShaving: { colors: ['#D6A06C', '#F0C99A', '#A96F45'], grav: 6.5, drag: 1.8, life: 1.25, size: 3.8, shape: 'shaving', lift: 1.8 },
+  paperFibre: { colors: ['#F5E9D1', '#FFF8EA', '#D5C4A5'], grav: 4.8, drag: 2.7, life: 0.95, size: 2.2, shape: 'fibre', lift: 1.7 },
 });
 
 export const FX = (() => {

@@ -152,3 +152,82 @@ export const BOARD = Object.freeze({
   referenceTile: 73,
   printGridOpacity: 0.16,   // printed grids stay under 20% (spec §5.2)
 });
+
+
+/* ---------------------------------------------------------------- reboot identity tokens */
+/**
+ * The Long Desk reboot keeps the existing role and region IDs stable so saved looks,
+ * level data and network messages remain compatible. These tokens are additive: legacy
+ * renderers may continue reading COLORS, REGIONS and SHAPE while new presentation work
+ * adopts the richer material and lighting vocabulary below.
+ */
+export const REBOOT_PALETTE = Object.freeze({
+  ink: '#24283D',
+  paper: '#F5E9D1',
+  paperLight: '#FFF8EA',
+  graphite: '#55545B',
+  pencilYellow: '#F6C85F',
+  pencilShadow: '#C88A32',
+  eraserPink: '#F18CA5',
+  eraserShadow: '#C85D7B',
+  poppy: '#E85D4A',
+  teal: '#286D68',
+  lavender: '#9C83C7',
+  brass: '#C69B55',
+  night: '#20243F',
+  lamp: '#FFD98A',
+});
+
+export const MATERIALS = Object.freeze({
+  graphite: Object.freeze({
+    base: '#55545B', highlight: '#85838A', shadow: '#302F35',
+    roughness: 0.88, grain: 0.34, particle: '#77747B',
+  }),
+  rubber: Object.freeze({
+    base: '#F18CA5', highlight: '#FFC0CC', shadow: '#C85D7B',
+    roughness: 0.72, grain: 0.18, particle: '#E7A0AF',
+  }),
+  paper: Object.freeze({
+    base: '#F5E9D1', highlight: '#FFF8EA', shadow: '#D5C4A5',
+    roughness: 0.94, grain: 0.28, particle: '#E8DCC5',
+  }),
+  cork: Object.freeze({
+    base: '#B77B4B', highlight: '#D49B69', shadow: '#79502F',
+    roughness: 1, grain: 0.52, particle: '#C18A5B',
+  }),
+  wood: Object.freeze({
+    base: '#A96F45', highlight: '#D59C6C', shadow: '#70452F',
+    roughness: 0.82, grain: 0.4, particle: '#C18A5B',
+  }),
+  metal: Object.freeze({
+    base: '#8995A7', highlight: '#D5DCE5', shadow: '#4C586B',
+    roughness: 0.32, grain: 0.08, particle: '#C4CBD5',
+  }),
+  ink: Object.freeze({
+    base: '#29324C', highlight: '#56627D', shadow: '#171D30',
+    roughness: 0.38, grain: 0.12, particle: '#4C5872',
+  }),
+});
+
+export const WORLD_ART_DIRECTION = Object.freeze([
+  Object.freeze({ id: 1, title: 'The Cutting Mat', palette: ['#286D68', '#F5E9D1', '#F6C85F'], keyProp: 'ruler bridge', ambient: 'curling paper offcuts', light: 'warm broad studio light' }),
+  Object.freeze({ id: 2, title: 'The Pinboard', palette: ['#B77B4B', '#F18CA5', '#F5E9D1'], keyProp: 'pinned note platforms', ambient: 'lifting note corners and elastic sway', light: 'soft afternoon side light' }),
+  Object.freeze({ id: 3, title: 'The Pop-up Theatre', palette: ['#493252', '#9C83C7', '#E85D4A'], keyProp: 'folding cardboard stage', ambient: 'curtain and scenery movement', light: 'warm theatrical spotlights' }),
+  Object.freeze({ id: 4, title: 'The Drafting Table', palette: ['#294B78', '#D9E7F5', '#C69B55'], keyProp: 'rotating set-square', ambient: 'compass arms turning', light: 'cool precise task lighting' }),
+  Object.freeze({ id: 5, title: 'The Junk Drawer', palette: ['#765039', '#E9B77D', '#E85D4A'], keyProp: 'rubber-band trampoline', ambient: 'rolling spools and rattling buttons', light: 'warm enclosed bounce light' }),
+  Object.freeze({ id: 6, title: 'Under the Lamp', palette: ['#20243F', '#FFD98A', '#9C83C7'], keyProp: 'open pencil case', ambient: 'dust motes in a breathing lamp beam', light: 'single warm pool against deep indigo' }),
+]);
+
+export const REBOOT_MOTION = Object.freeze({
+  idleBreathSeconds: 2.8,
+  blinkSeconds: 0.13,
+  walkCycleSeconds: 0.5,
+  runCycleSeconds: 0.34,
+  jumpAnticipationSeconds: 0.1,
+  landingCompressSeconds: 0.12,
+  landingRecoverSeconds: 0.25,
+  drawAnticipationSeconds: 0.1,
+  deathSeconds: 0.6,
+  victorySeconds: 1.25,
+  reducedMotionScale: 0.35,
+});
