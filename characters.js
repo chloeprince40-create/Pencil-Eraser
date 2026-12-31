@@ -569,7 +569,19 @@ function paintPencilBarrel(c, model, col, half, detail) {
   } else if (model === 'colour') {
     shape = (p) => p.roundRect(-half, top + 4, half * 2, bottom - top - 4, 8);
   } else {
-    shape = (p) => p.roundRect(-half, top, half * 2, bottom - top, 5);
+    shape = (p) => {
+      // The Long Desk signature pencil: a gently tapered six-sided lacquer barrel.
+      p.moveTo(-half * 0.78, top);
+      p.lineTo(half * 0.78, top);
+      p.quadraticCurveTo(half, top + 5, half, top + 16);
+      p.lineTo(half, bottom - 13);
+      p.quadraticCurveTo(half, bottom, half * 0.72, bottom);
+      p.lineTo(-half * 0.72, bottom);
+      p.quadraticCurveTo(-half, bottom, -half, bottom - 13);
+      p.lineTo(-half, top + 16);
+      p.quadraticCurveTo(-half, top + 5, -half * 0.78, top);
+      p.closePath();
+    };
   }
 
   thickness(c, shape, col.edge);
