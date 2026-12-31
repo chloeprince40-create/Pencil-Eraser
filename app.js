@@ -3,7 +3,7 @@
 // Mo, paper foley, particle materials, camera motion and a procedural score.
 // Phone: a draw pad (pencil) or rub pad (eraser) plus hold-to-move controls and a stationery
 // customisation catalogue. The phone UI always stays in English; language is a TV setting only.
-import { initState, step, starsFor, applyStrokeToState as applyStrokeToSim } from './game.js';
+import { initState, step, starsFor, dustBudget, inkBudget, applyStrokeToState as applyStrokeToSim } from './game.js';
 import { LEVELS } from './levels.js';
 import { validateLevel } from './level-validator.js';
 import { extractPhoneMessage, applyPhoneInput, padPointToWorld, worldToPadPixel, PAD_SPAN, reconnectDelayMs, LOOK_PARTS, cleanLook, modelPreset, MODELS, MODEL_LABELS, USER_LAYERS } from './protocol.js';
@@ -973,7 +973,8 @@ function currentView() {
         eraser: { x: L.eraserStart[0] + 0.5, y: L.eraserStart[1], vx: 0, onGround: true, dead: false },
       },
       inkStrokes: [], fallTimers: {}, switches: (L.switches || []).map((s) => ({ ...s, open: false })),
-      openGates: new Set(), meters: { pencil: 5, eraser: 4 }, dead: false,
+      openGates: new Set(),
+      meters: { pencil: inkBudget(L), pencilMax: inkBudget(L), eraser: dustBudget(L) }, dead: false,
     };
   }
   return previewCache;
@@ -1848,7 +1849,10 @@ function renderTvHud() {
   }
   setText($('hudTime'), elapsed.toFixed(1) + 's');
   setStarHtml($('hudStars'), st);
-  const pP = clamp01(V.meters.pencil / 5), pE = clamp01(V.meters.eraser / 4);
+  // Budgets are per level: a 48-wide stage carries far more ink than a 16-wide one.
+  const inkMax = (V.meters && V.meters.pencilMax) || inkBudget(L) || 1;
+  const dustMax = dustBudget(L) || 1;
+  const pP = clamp01(V.meters.pencil / inkMax), pE = clamp01(V.meters.eraser / dustMax);
   $('meterPFill').style.width = (pP * 100).toFixed(1) + '%';
   $('meterEFill').style.width = (pE * 100).toFixed(1) + '%';
   setText($('hudPctP'), Math.round(pP * 100) + '%');
@@ -2128,7 +2132,8 @@ function runShowcase(dt) {
     grid: L.tiles.map((r) => r.split('')),
     players,
     inkStrokes: [], fallTimers: {}, switches: (L.switches || []).map((s) => ({ ...s, open: false })),
-    openGates: new Set(), meters: { pencil: 5, eraser: 4 }, dead: false,
+    openGates: new Set(),
+    meters: { pencil: inkBudget(L), pencilMax: inkBudget(L), eraser: dustBudget(L) }, dead: false,
   };
   const tools = { pencil: beat.tool === 'pencil', eraser: beat.tool === 'eraser' };
   if (beat.hurt) { anim.char.pencil.hurtT = 0.4; anim.char.eraser.hurtT = 0.4; }
@@ -2556,7 +2561,10 @@ function applyPhoneHud(m) {
   if (m.inkStrokes) phoneInkStrokes = m.inkStrokes;
   if (m.grid) phoneGrid = m.grid;
   const isP = phoneChar === 'pencil';
-  const pct = clamp01(isP ? phoneMeterP / 5 : phoneMeterE / 4);
+  const HUD = LEVELS[phoneLevelIndex] || LEVELS[0];
+  const inkMax = inkBudget(HUD) || 1;
+  const dustMax = dustBudget(HUD) || 1;
+  const pct = clamp01(isP ? phoneMeterP / inkMax : phoneMeterE / dustMax);
   setText($('rolePct'), Math.round(pct * 100) + '%');
   setText($('phoneRolePct'), Math.round(pct * 100) + '%');
   setText($('phoneRoleSub'), `${isP ? T('ink') : T('dust')} ${Math.round(pct * 100)}%`);

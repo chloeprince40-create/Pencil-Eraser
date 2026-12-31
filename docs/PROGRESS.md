@@ -1,6 +1,27 @@
 # Progress
 
-Last updated: 2026-12-31 (The Long Desk overhaul: characters, board, objects, screens, customiser).
+Last updated: 2026-12-31 (Midnight Reel milestone 0: board preview cast + HUD budgets).
+
+## Midnight Reel (current governing spec)
+
+`Pencil & Eraser: The Midnight Reel` (Freebuff build spec, 31 December 2026) now governs the art
+and the build order, and it supersedes `docs/THEME.md` where they disagree: rubber-hose limbs,
+gloves, shoes, ink outlines, gradients and bosses are *required* again. Unchanged: protocol
+version, room join, look IDs, level IDs 1–30, save data (new fields are additive).
+
+**Milestone 0 (done)**
+- `scripts/preview-board.mjs` opens the client's review mode (`?solo=1`), so Tilly and Mo are on
+  stage with no phones; previously the TV sat on the room screen and hid them.
+- `renderTvHud` divides the meters by `meters.pencilMax` and `dustBudget(level)` instead of the
+  constants 5 and 4; the phone HUD and both preview caches use the same budgets.
+- `scripts/check-hud.mjs` is the headless probe, wired into the suite as
+  `tests/hud-budgets.test.mjs`: 255 pass, `validate:levels` 15 levels / 0 errors.
+
+**Known conflicts to resolve at milestone 1** (spec §0.7 says to delete these assertions, and they
+are still in the tree today): `tests/characters.test.mjs` forbids outlines, gloves, legs, shoes and
+gradients; `scripts/audit-animation.mjs` still asserts "no boss monster" and the old-art deletion.
+
+
 
 ## The Long Desk overhaul (this branch)
 
