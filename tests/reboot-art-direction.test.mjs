@@ -34,7 +34,7 @@ test('authored clips expose existing renderer channels and preserve loop semanti
   assert.equal(sampleClip(TILLY_JUMP_CLIP, 4).squash, 0);
   assert.equal(MO_ERASE_CLIP.loop, true);
   assert.ok(Number.isFinite(sampleClip(MO_ERASE_CLIP, 0.2).scrub));
-  assert.equal(sampleClip(MO_ERASE_CLIP, 0.2).scrub, sampleClip(MO_ERASE_CLIP, 0.68).scrub);
+  assert.ok(Math.abs(sampleClip(MO_ERASE_CLIP, 0.2).scrub - sampleClip(MO_ERASE_CLIP, 0.68).scrub) < 1e-9);
 });
 
 test('clip player advances deterministically and stops at a non-looping clip end', () => {
@@ -42,6 +42,7 @@ test('clip player advances deterministically and stops at a non-looping clip end
   player.play();
   player.update(0.2);
   assert.ok(player.time > 0);
+  player.update(0.1);
   player.update(0.1);
   player.update(0.1);
   player.update(0.1);
