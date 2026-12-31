@@ -5,6 +5,7 @@
 //   { goto: { p?: x, e?: x } }        walk the pencil and/or eraser to x (feet on the floor)
 //   { stroke: [x0, x1] | [x0, x1, y] } pencil lays a flat line from x0 to x1 (at its feet, or at y)
 //   { draw: [[x, y], ...] }           pencil lays a polyline (the pencil must already be within reach)
+//   { drawAt: (state) => [[x, y]] }   the same, aimed from the state (a boss that walks, a bird)
 //   { rub: [x, y] }                   eraser rubs one dot
 //   { rubAt: (state) => ({x, y}) }    eraser rubs a spot the plan works out from the state
 //   { rubV: [x, y0, y1] }             eraser rubs a vertical line from y0 down to y1
@@ -74,6 +75,11 @@ export function runLevel(level, plan, opts = {}) {
     } else if (st.rub) {
       applyStrokeToState(s, 1, [{ x: st.rub[0], y: st.rub[1] }]);
       holdStill(5);
+    } else if (st.drawAt) {
+      // A polyline worked out from the state, the way a player aims at a boss that walks.
+      const pts = densifyPolyline(st.drawAt(s));
+      applyStrokeToState(s, 0, pts);
+      holdStill(6);
     } else if (st.draw) {
       const pts = densifyPolyline(st.draw);
       applyStrokeToState(s, 0, pts);
@@ -86,14 +92,16 @@ export function runLevel(level, plan, opts = {}) {
       let sawClosed = !s.tgOpen;
       for (let k = 0; k < 60 * 12; k++) {
         if (!s.tgOpen) { sawClosed = true; frame({}, {}); continue; }
-        const left = TG_HALF - (s.time % (2 * TG_HALF));
+        const half = s.level.tgHalf || TG_HALF;
+        const left = half - (s.time % (2 * half));
         if (sawClosed && left >= st.waitNextGate) break;
         frame({}, {});
       }
     } else if (st.waitGate) {
       // Hold still until the timed gates are open and have at least st.waitGate seconds left.
       for (let k = 0; k < 60 * 12; k++) {
-        const left = TG_HALF - (s.time % (2 * TG_HALF));
+        const half = s.level.tgHalf || TG_HALF;
+        const left = half - (s.time % (2 * half));
         if (s.tgOpen && left >= st.waitGate) break;
         frame({}, {});
       }
@@ -130,5 +138,5 @@ export function withoutRubs(plan) {
 
 // The same plan without any of the pencil's ink. A level that needs the pencil must not be won this way.
 export function withoutStrokes(plan) {
-  return plan.filter((st) => !(st.stroke || st.draw));
+  return plan.filter((st) => !(st.stroke || st.draw || st.drawAt));
 }

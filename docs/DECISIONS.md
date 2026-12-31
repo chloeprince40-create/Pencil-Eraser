@@ -95,3 +95,20 @@ Decisions made without asking, during the overnight run. Each one can be reverse
 27. **The yarn ball is a ball.** The shared hand art ends in a small mustard hook, which on a stage
     about a wrecking ball reads as a fishing line. `art: 'yarn'` now draws a wound ball of thread; the
     rule is that an actor named as an object in the level data should look like that object.
+28. **A set piece is a timeline, not a cutscene.** §8.2 is thirty seconds of scripted chaos, so it
+    lives in `showpiece.js` as a pure function of the stage clock: the state, the stun, the shake and
+    the numeral count can all be asserted in node, and the drawing reads the same function the tests
+    do. Nothing about it is frame-rate dependent, and the golden digest still covers the stage.
+29. **The stage clock is the music clock.** Reel III is a waltz, and §8's cuckoo doors "slam on the
+    waltz beat", so a level can name its own `tgHalf` and `reel.js` derives it from the reel's BPM and
+    meter (`barSeconds`). Two seconds was never a musical number; one bar of 108 in three is.
+30. **An actor can wait for its cue.** `at` is a property of any actor descriptor: before the cue it
+    holds no box and no view, so the minute hand at 25 s and the numbered falls at 45 s cannot touch
+    anybody early, and no special-case code exists in `stepActors` for the showpiece.
+31. **A swinging boss is a phase, not a new actor kind.** Old Tock's pendulum is `kind: 'pendulum'`
+    inside `bossPhase`, because everything §9 requires of it — the jam, the daze, the weak spot, the
+    doors staying locked — is already the boss's contract. The case is the body; the arm is the
+    attack; `walk` moves the body while the pendulum keeps its own period.
+32. **A plan may aim at the state.** `drawAt(state)` joins `rubAt(state)` in the harness: Old Tock
+    walks left in its last phase, so a plan that inks a fixed tile would pin nothing. The step is
+    still a plan — it draws ink from the pencil, which the pencil-alone test still removes.

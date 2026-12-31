@@ -21,6 +21,7 @@ import {
 import { beatAt, reelOf, reelIdOf } from './reel.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
+import { drawClockShowpiece } from './showpiece.js';
 import { deskProps, levelTipKeys, boardFit } from './decor.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge, createPadGate } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
@@ -1814,6 +1815,12 @@ function drawTv(now) {
   backdrop.drawBack({
     ctx, ox, oy, t, W, H, camera: cam, levelId: LV.id, reduceMotion,
   });
+  // §8.2: stage 12's clock comes off the dashboard, bounces twice, and swells into the stage's own
+  // background. It is drawn behind the board, so the pair cross in front of it all stage long.
+  if (LV.showpiece === 'clock' && gameState) {
+    const jammed = !!(gameState.dir && gameState.dir.actors.some((a) => a.frozen > 0));
+    drawClockShowpiece(ctx, { ox, oy, t }, gameState.time, { stageWidth: LV.width, jammed });
+  }
   // The board layer itself: blocks, taped paper and fixed ink, transparent everywhere else.
   ctx.drawImage(bgCanvas, 0, 0);
 
@@ -2193,6 +2200,11 @@ function handleSimEvents(now) {
       case 'plate': announce(EV.SWITCH_PRESS, { kind: 'pencil', x: P.x, y: P.y }); break;
       case 'gate': announce(EV.GATE_OPEN, { kind: 'eraser', x: E.x, y: E.y }); boardDirty = true; break;
       case 'death': announce(EV.PLAYER_DEATH, { kind: 'pencil', x: P.x, y: P.y }); audio.sfx('gasp'); break;
+      case 'thud':
+        // §8.2: each bounce shakes the screen and a broken spring goes off inside the clock.
+        FX.setShake(0.9);
+        audio.sfx('boing');
+        break;
       case 'clear': announce(EV.LEVEL_COMPLETE, { kind: 'both', x: P.x, y: P.y }); break;
       case 'empty_ink': announce(EV.PENCIL_DRAW_FAIL, { kind: 'pencil', x: P.x, y: P.y }); break;
       case 'empty_dust': announce(EV.ERASER_LOW_DUST, { kind: 'eraser', x: E.x, y: E.y }); break;

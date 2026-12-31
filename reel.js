@@ -40,6 +40,13 @@ export function bpmOf(levelId) {
   return Math.round(music.bpm + (BUILD_TO - music.bpm) * k);
 }
 
+// One bar of the reel's music, in seconds. §8's cuckoo doors slam on the waltz bar, so the level
+// reads its gate timing from the same clock the music plays to.
+export function barSeconds(levelId) {
+  const music = reelOf(levelId);
+  return (music.meter * 60) / bpmOf(levelId);
+}
+
 // The world's own geometry, so the backdrops can be laid out against the same 48-wide stage the
 // camera will eventually follow (spec §6.3).
 export function stageWidthOf(levelId) {

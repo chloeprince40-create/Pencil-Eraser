@@ -134,7 +134,15 @@ function makeActor(def, level) {
   if (a.kind === 'dark') a.radius = def.radius ?? 4;
   if (a.kind === 'boss') {
     a.hits = 0; a.dazed = 0; a.cycle = -1; a.targetX = null;
-    a.x = def.phase1.from[0]; a.y = def.phase1.from[1];
+    const p1 = def.phase1 || {};
+    if (p1.from) { a.x = p1.from[0]; a.y = p1.from[1]; }
+    else {
+      // A boss that stands and swings (§9 Old Tock) has no charge line: its body is at `phase1.x`,
+      // or on its weak spot.
+      a.x = p1.x ?? (def.weak && def.weak.x) ?? 12;
+      a.y = FLOOR;
+      a.bodyX = a.x;
+    }
   }
   return a;
 }
@@ -152,6 +160,9 @@ export function stepActors(state, dt) {
     if (a.dead) continue;
     if (a.frozen > 0) a.frozen = Math.max(0, a.frozen - dt);
     else a.t += dt;
+    // `at` keeps an actor off the stage until its cue: the minute hand joins at 25 s, the numerals
+    // fall at 45. Before the cue it holds no box and no view, so it cannot touch anybody.
+    if (a.def.at != null && a.t < a.def.at) { a.box = null; a.view = null; continue; }
     updateActor(state, dir, a, dt);
   }
   stepWells(state, dir, dt);
@@ -303,9 +314,22 @@ function updateSpin(state, dir, a) {
   const deg = (a.t * (d.degPerSec || 45)) % 360;
   a.angle = deg;
   const s = armSeg(a, d.pivot, d.len, deg);
-  // Solid like ink and not erasable: standable, so it never kills.
   a.box = { x0: Math.min(s.ax, s.bx) - 0.15, x1: Math.max(s.ax, s.bx) + 0.15, y0: Math.min(s.ay, s.by) - 0.15, y1: Math.max(s.ay, s.by) + 0.15 };
-  a.view = { kind: 'spin', phase: 'arm', seg: s, thick: 0.3 };
+  a.view = { kind: 'spin', phase: 'arm', seg: s, thick: 0.3, kill: !!d.kill };
+  if (!d.kill) return;   // by default a spin arm is solid like ink and standable, never lethal
+  // A kill arm: the minute hand of a clock that has learned to swing. Ink jams it (§8.2 step 5).
+  if (d.jam && a.frozen <= 0) {
+    const q = inkContact(state, a.box);
+    if (q) { consumeInk(state, q.x, q.y); a.frozen = JAM_FREEZE; dir.events.push('jam'); }
+  }
+  if (a.frozen > 0) return;
+  for (const key of ['pencil', 'eraser']) {
+    const p = state.players[key];
+    if (!p || p.dead) continue;
+    if (segDist(p.x, p.y - BODY_TOP / 2, s.ax, s.ay, s.bx, s.by) < 0.15 + BODY_HALF - SHRINK) {
+      kill(state); dir.events.push('hit'); return;
+    }
+  }
 }
 
 // ---------------------------------------------------------------- tiles
@@ -422,7 +446,7 @@ function updateBoss(state, dir, a, dt) {
       }
     }
   }
-  const box = bossPhase(state, dir, a, phaseDef);
+  const box = bossPhase(state, dir, a, phaseDef, dt);
   if (!box) { a.box = null; return; }
   a.box = box;
   // Ink jams the rivet, and the daze is the window to rub it.
@@ -439,7 +463,45 @@ function updateBoss(state, dir, a, dt) {
   if (a.frozen <= 0) hitPlayers(state, dir, box, 'boss');
 }
 
-function bossPhase(state, dir, a, p) {
+function bossPhase(state, dir, a, p, dt) {
+  if (p.kind === 'pendulum') {
+    // The clock stands and swings: the pendulum is the attack, the case is the body, and ink on the
+    // pendulum is what dazes it. In its last phase it walks left while the pendulum speeds up.
+    if (p.walk) {
+      if (a.bodyX == null) a.bodyX = a.x;
+      a.bodyX = Math.max(p.minX ?? 3.5, a.bodyX - p.walk * (dt || 0));
+      a.x = a.bodyX;
+    } else if (a.bodyX != null) a.x = a.bodyX;
+    const period = p.period || 3;
+    const min = p.min ?? -60, max = p.max ?? 60;
+    const deg = min + (max - min) * (0.5 - 0.5 * Math.cos((2 * Math.PI * a.t) / period));
+    a.angle = deg;
+    const s = armSeg(a, [a.x, p.pivotY ?? 2], p.len || 8.5, deg);
+    a.view = { kind: 'boss', phase: 'pendulum', x: a.x, y: FLOOR, hits: a.hits, angle: deg, seg: s, art: (a.def && a.def.art) || 'clock' };
+    const armBox = {
+      x0: Math.min(s.ax, s.bx) - 0.15, x1: Math.max(s.ax, s.bx) + 0.15,
+      y0: Math.min(s.ay, s.by) - 0.15, y1: Math.max(s.ay, s.by) + 0.15,
+    };
+    if (a.jam && a.frozen <= 0) {
+      const q = inkContact(state, armBox);
+      if (q) {
+        consumeInk(state, q.x, q.y);
+        a.frozen = JAM_FREEZE;
+        a.dazed = JAM_FREEZE;
+        dir.events.push('jam');
+        return null;
+      }
+    }
+    if (a.frozen > 0) return null;
+    for (const key of ['pencil', 'eraser']) {
+      const pl = state.players[key];
+      if (!pl || pl.dead) continue;
+      if (segDist(pl.x, pl.y - BODY_TOP / 2, s.ax, s.ay, s.bx, s.by) < 0.15 + BODY_HALF - SHRINK) {
+        kill(state); dir.events.push('hit'); return null;
+      }
+    }
+    return boxAround(a.x, FLOOR - 1, 1.2, 1);
+  }
   if (p.kind === 'fly') {
     const every = p.every || 4;
     const speed = p.speed || 4;

@@ -45,7 +45,7 @@ for (const L of LEVELS) {
 for (const L of LEVELS) {
   test(`level ${L.id} (${L.name}) cannot be finished by the eraser alone`, () => {
     const plan = PLANS[L.id] || [];
-    assert.ok(plan.some((st) => st.stroke || st.draw), "the plan draws something");
+    assert.ok(plan.some((st) => st.stroke || st.draw || st.drawAt), "the plan draws something");
     const r = runLevel(L, withoutStrokes(plan));
     assert.equal(r.won, false, `won without the pencil: ${JSON.stringify(r)}`);
   });

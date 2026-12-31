@@ -5,6 +5,7 @@
 import { kill, crushedInGate, movePlayer, handlePortals, handleSwitches, handleFallingPlatforms,
          tileSolidAt, computeSafeCells, eraseInkCircle, erasePaperTiles, distToStrokes } from './physics.js';
 import { createDirector, stepActors, applyZones, rubActors, standableUnder } from './director.js';
+import { clockAt } from './showpiece.js';
 
 export { distToStrokes, collidesBox, eraseInkCircle, erasePaperTiles } from './physics.js';
 
@@ -243,15 +244,24 @@ export function step(state, inputs, dt) {
   // against where the characters were a moment ago.
   stepActors(state, dt);
   if (state.dead) return state;
-  state.tgOpen = Math.floor(state.time / TG_HALF) % 2 === 0;
+  // A level may put its timed gates on the music: §8's cuckoo houses slam on the waltz bar.
+  const tgHalf = state.level.tgHalf || TG_HALF;
+  state.tgOpen = Math.floor(state.time / tgHalf) % 2 === 0;
   if (!state.tgOpen) {
     for (const key of ["pencil", "eraser"]) {
       if (!state.players[key].dead && crushedInGate(state, state.players[key])) kill(state);
     }
     if (state.dead) return state;
   }
-  const pIn = (inputs && inputs.pencil) || {};
-  const eIn = (inputs && inputs.eraser) || {};
+  let pIn = (inputs && inputs.pencil) || {};
+  let eIn = (inputs && inputs.eraser) || {};
+  // §8.2: the falling HUD clock knocks Tilly and Mo off their feet. A stun eats their input, so the
+  // beat lands the same way in play, in a plan and in a headless test.
+  if (state.level.showpiece === 'clock') {
+    const clock = clockAt(state.time);
+    if (clock.stun > 0) { pIn = {}; eIn = {}; }
+    if (clock.thud && state.lastThud !== clock.thud) { state.lastThud = clock.thud; state.events.push('thud'); }
+  }
   let fell = false;
   movePlayer(state, state.players.pencil, pIn, dt);
   if (state.dead) return state;

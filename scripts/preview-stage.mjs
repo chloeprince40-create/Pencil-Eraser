@@ -16,6 +16,7 @@ import { chapterLook } from '../worlds.js';
 import { drawActors, drawInkwells, drawActorDarkness } from '../actor-art.js';
 import { stepActors, createDirector } from '../director.js';
 import { MIDNIGHT } from '../theme.js';
+import { drawClockShowpiece } from '../showpiece.js';
 
 const id = Number(process.argv[2] || 1);
 const out = process.argv[3] || 'preview-stage.png';
@@ -43,6 +44,11 @@ dir.ghost = true;
 for (let i = 0; i < Math.round(seconds * 60); i++) stepActors(s, 1 / 60);
 dir.ghost = false;
 
+// §8.2's set piece, drawn behind the board exactly as the TV draws it.
+if (L.showpiece === 'clock') {
+  const jammed = dir.actors.some((a) => a.frozen > 0);
+  drawClockShowpiece(ctx, { ox, oy, t }, seconds, { stageWidth: L.width, jammed });
+}
 drawBoard(ctx, L, s, chapterLook(chapterOf(L.id)), 'full', { ox, oy, t, W, H });
 drawInkwells(ctx, s, ox, oy, t);
 drawActors(ctx, s, ox, oy, t, { now: 0, reduceMotion: true });

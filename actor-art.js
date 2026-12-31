@@ -92,6 +92,24 @@ function drawDrop(c, a, ox, oy, t, reduceMotion) {
   if (v.phase === 'idle') return;
   const bottom = v.bottom * t + oy;
   const h = 1.0 * t;
+  if (a.def && a.def.art === 'sandbag') {
+    // A stitched sandbag: a fat sack with a tie at the top and a slack seam.
+    c.save();
+    c.translate(cx, bottom - h / 2);
+    c.beginPath();
+    c.moveTo(-halfW * 0.85, h * 0.42);
+    c.quadraticCurveTo(-halfW * 1.05, -h * 0.1, -halfW * 0.3, -h * 0.5);
+    c.lineTo(halfW * 0.3, -h * 0.5);
+    c.quadraticCurveTo(halfW * 1.05, -h * 0.1, halfW * 0.85, h * 0.42);
+    c.closePath();
+    c.fillStyle = MIDNIGHT.mustard; c.fill();
+    c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+    // The tie, and two stitches of the seam.
+    line(c, -halfW * 0.34, -h * 0.5, halfW * 0.34, -h * 0.5, Math.max(2, 0.1 * t), MIDNIGHT.ink);
+    line(c, -halfW * 0.5, h * 0.1, halfW * 0.5, h * 0.1, Math.max(1, 0.04 * t), MIDNIGHT.ink);
+    c.restore();
+    return;
+  }
   // A grumpy mug, upside down on the way down.
   const sway = reduceMotion ? 0 : Math.sin((a.t || 0) * 6) * 0.05 * t;
   c.save();
@@ -132,6 +150,20 @@ function drawFly(c, a, ox, oy, t) {
     }
     const cx = ox + v.x * t, cy = oy + v.y * t;
     const r = (v.r || 0.25) * t;
+    if (a.def && a.def.art === 'bird') {
+      // A wooden cuckoo on a spring, beak first, with its little tail trailing.
+      c.save();
+      c.translate(cx, cy);
+      c.beginPath(); c.ellipse(0, 0, r * 1.5, r * 1.05, 0, 0, Math.PI * 2);
+      c.fillStyle = MIDNIGHT.mustard; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+      c.beginPath(); c.moveTo(-r * 1.4, 0); c.lineTo(-r * 2.1, -r * 0.7); c.lineTo(-r * 2.1, r * 0.5); c.closePath();
+      c.fillStyle = MIDNIGHT.mustard; c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-r * 1.4, 0); c.lineTo(-r * 2.3, r * 0.05); c.lineTo(-r * 1.4, r * 0.45); c.closePath();
+      c.fillStyle = MIDNIGHT.tomato; c.fill();
+      c.beginPath(); c.arc(r * 0.6, -r * 0.3, r * 0.2, 0, Math.PI * 2); c.fillStyle = INK; c.fill();
+      c.restore();
+      continue;
+    }
     c.save();
     c.translate(cx, cy);
     c.rotate(Math.PI / 2);
@@ -143,9 +175,53 @@ function drawFly(c, a, ox, oy, t) {
   }
 }
 
+// Old Tock: a grandfather clock with legs and a pendulum it swings at you (§9). The case is the body,
+// the arm in the view is the pendulum, and the keyhole is the weak spot.
+function drawClockBoss(c, a, ox, oy, t, now) {
+  const v = a.view || {};
+  const x = v.x ?? a.x ?? 16;
+  const tone = a.hits >= 2 ? MIDNIGHT.tomato : a.hits === 1 ? MIDNIGHT.plum : MIDNIGHT.teal;
+  const w = 2.1 * t;
+  const top = oy + 1.1 * t, bottom = oy + 11 * t;
+  const cx = ox + x * t;
+  // Legs and feet.
+  for (const side of [-1, 1]) {
+    line(c, { x: cx + side * w * 0.32, y: bottom }, { x: cx + side * w * 0.42, y: bottom + 0.5 * t }, 0.14 * t, INK);
+  }
+  roundRect(c, cx - w / 2, top, w, bottom - top, 0.3 * t, tone);
+  // The face, with the numerals hinted and the hands telling the stage's own time.
+  const fy = top + 1.15 * t, fr = 0.62 * t;
+  c.beginPath(); c.arc(cx, fy, fr, 0, Math.PI * 2);
+  c.fillStyle = MIDNIGHT.cream; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  const ang = now * 0.0012 % (Math.PI * 2);
+  for (const [len, sp] of [[0.42, ang], [0.3, ang * 12]]) {
+    line(c, { x: cx, y: fy }, { x: cx + Math.sin(sp) * fr * len, y: fy - Math.cos(sp) * fr * len }, 0.06 * t, INK);
+  }
+  // The keyhole: the weak spot, and it drips when the clock is dazed.
+  c.beginPath(); c.arc(cx, bottom - 2.1 * t, 0.16 * t, 0, Math.PI * 2);
+  c.fillStyle = a.dazed > 0 ? MIDNIGHT.mustard : MIDNIGHT.ink; c.fill();
+  c.fillRect(cx - 0.05 * t, bottom - 2.05 * t, 0.1 * t, 0.32 * t);
+  // The pendulum: rod from the pivot in the view to its bob.
+  const seg = v.seg;
+  if (seg) {
+    line(c, { x: ox + seg.ax * t, y: oy + seg.ay * t }, { x: ox + seg.bx * t, y: oy + seg.by * t }, 0.13 * t, MIDNIGHT.mustard);
+    c.beginPath();
+    c.arc(ox + seg.bx * t, oy + seg.by * t, 0.34 * t, 0, Math.PI * 2);
+    c.fillStyle = MIDNIGHT.brass; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  }
+  if (a.dazed > 0) {
+    // Crossed eyes and a bent hour hand tell you it is pinned.
+    for (const side of [-1, 1]) {
+      line(c, { x: cx + side * 0.18 * t - 0.1 * t, y: fy - 0.16 * t }, { x: cx + side * 0.18 * t + 0.1 * t, y: fy + 0.04 * t }, 0.04 * t, INK);
+      line(c, { x: cx + side * 0.18 * t + 0.1 * t, y: fy - 0.16 * t }, { x: cx + side * 0.18 * t - 0.1 * t, y: fy + 0.04 * t }, 0.04 * t, INK);
+    }
+  }
+}
+
 function drawBoss(c, a, ox, oy, t, now) {
   const v = a.view;
   if (!v) return;
+  if (a.def && a.def.art === 'clock') return drawClockBoss(c, a, ox, oy, t, now);
   const drawScissors = (x, y, tilt, colour) => {
     const cx = ox + x * t, cy = oy + y * t;
     c.save();

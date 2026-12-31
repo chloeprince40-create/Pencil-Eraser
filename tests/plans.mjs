@@ -50,6 +50,20 @@ const sign = (s) => s.dir.actors.find((a) => a.kind === 'fly');
 const signPassed = (s) => (sign(s).views || []).some((v) => v.phase === 'charge' && v.x < 34 && v.x > 28);
 const boss = (s) => s.dir.actors[0];
 
+// Reel III helpers. The sandbags and the clock's hands are handled like reel II's actors; Old Tock
+// swings its own pendulum, so both the pin and the bird trap are aimed from the state.
+const bag = (i) => (s) => s.dir.actors[i];
+const bird = (s) => s.dir.actors.find((a) => a.kind === 'fly');
+const birdPassed = (s) => (bird(s).views || []).some((v) => v.phase === 'charge' && v.x < 16 && v.x > 12);
+const pendulumPin = { drawAt: (s) => [[boss(s).x, 9.2], [boss(s).x, 9.9]] };
+const birdTrap = { drawAt: (s) => { const x = s.players.pencil.x + 4.6; return [[x, 10.3], [x + 0.5, 10.3]]; } };
+const tockLoop = [
+  pendulumPin, birdTrap,
+  { until: (s) => boss(s).dazed > 0, max: 10 },
+  { goto: { e: 14.4 } }, { rubAt: (s) => ({ x: boss(s).x, y: 9.25 }) },
+  { goto: { e: 12.6 } },
+];
+
 export const PLANS = {
   // Reel I, stages 1–5 (§8.1 / §8.2). Stages 3 and 5 add the co-op moves the stage text asks for:
   // an ink umbrella over the plate, and ink on the rivet then a rub.
@@ -150,9 +164,44 @@ export const PLANS = {
     { goto: { p: 3.2, e: 3.8 } }, { rubAt: (s) => ({ x: boss(s).x, y: 9.25 }) },
     { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
   ],
-  11: [{goto:{e:3.5}},{rubV:[4,6.9,3.6]},{goto:{p:5.4}},{stroke:[5.5,7.6]},{goto:{e:8.4}},{goto:{p:14.4}},{goto:{e:1.4}}],
-  12: [{goto:{e:2.4}},{rubV:[3,6.9,3.6]},{goto:{p:4.2}},{stroke:[4.4,6.6]},{goto:{p:7.5,e:7.5}},{rubV:[9,6.9,4.6]},{goto:{p:10.5}},{goto:{e:11.4}},{goto:{p:12.3}},{goto:{e:13.4}},{goto:{p:14.4}}],
-  13: [{goto:{e:5.5}},{rubV:[7,10,4.0]},{goto:{p:6.3}},{stroke:[6.6,9.0]},{goto:{p:8.4}},{stroke:[8.8,11.2]},{goto:{p:11.4}},{goto:{e:11.4}},{goto:{e:12.4}},{goto:{p:15.4}},{goto:{e:15.4}},{goto:{p:21.4,e:20.4}}],
-  14: [{goto:{e:5.5}},{rubV:[6,10,3.0]},{goto:{p:6.3}},{stroke:[6.6,9.0]},{goto:{p:8.4}},{stroke:[8.8,11.2]},{goto:{p:11.4}},{goto:{e:11.4}},{goto:{p:19.4,e:19.4}},{goto:{e:19.4}},{goto:{p:21.4}},{goto:{e:21.4}},{goto:{p:24.4,e:23.4}}],
-  15: [{goto:{e:4.5}},{rubV:[5,10,3.0]},{goto:{p:5.3}},{stroke:[5.6,8.0]},{goto:{p:7.4}},{stroke:[7.8,10.2]},{goto:{p:10.4}},{goto:{e:11.4}},{goto:{p:13.4}},{goto:{e:13.4}},{waitGate:0.9},{goto:{p:17.4,e:17.4}},{goto:{p:20.4,e:19.4}}],
+  // Reel III, stage 11: two sandbag drops over a plate. Ink an umbrella across both fall lines first
+  // — the bag jams in the air, the plate is safe, and the pair can do the gate at 11 underneath.
+  11: [
+    { goto: { p: 2.6, e: 4.4 } }, { rubV: [5.5, 10.4, 8.6] },
+    { goto: { p: 6.8 } },
+    { draw: [[7.7, 9.4], [9.3, 9.4]] }, { draw: [[7.7, 8.7], [9.3, 8.7]] },
+    { goto: { e: 8.5 } },
+    { goto: { p: 11.8 } },
+    { goto: { e: 12.6 } },
+    { goto: { p: 13.4 } },
+    { stroke: [13.6, 14.6] }, { stroke: [14.6, 16.4] },
+    { draw: [[15.5, 9.4], [16.5, 9.4]] },
+    { goto: { p: 17.6, e: 17.2 } }, { rubV: [18.5, 10.4, 8.6] },
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 12 is the §8.1 plan: the clock's hour hand ticks across the floor and the pair walk on
+  // the beat it is not pointing at them.
+  12: plan([['S', 6, 2], ['S', 15, 2], ['P', 19]], 24),
+  // Stage 13: the cuckoo house door at 15 is the shield — the birds stop at it. Cross the first
+  // timed gate, bridge the pit, then erase the far door only when a bird has just swept past.
+  13: [
+    { goto: { p: 4.3, e: 4.1 } },
+    { waitGate: 1.6 }, { goto: { p: 7.6, e: 7.4 } },
+    { goto: { p: 8.6 } }, { stroke: [8.7, 9.6] }, { stroke: [9.6, 11.5] }, { stroke: [11.5, 12.4] },
+    { goto: { p: 13.6, e: 13.2 } },
+    { until: birdPassed, max: 8 },
+    { rubV: [15.5, 10.4, 8.6] },
+    { goto: { p: 16.6, e: 16.4 } },
+    { waitGate: 1.2 },
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  14: plan([['P', 8], ['S', 14, 3], ['G', 24, 20, 'p'], ['S', 29, 4], ['P', 38]], 48),
+  // Stage 15, Old Tock (§9): pin the pendulum where it hangs lowest, keep a trap out for the cuckoo,
+  // and rub the keyhole while the clock is dazed. The pin and the trap are aimed from the state,
+  // because in its last phase the clock walks left while the pendulum speeds up.
+  15: [
+    { goto: { p: 12.2, e: 12.6 } },
+    ...tockLoop, ...tockLoop, ...tockLoop,
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
 };

@@ -140,125 +140,74 @@ const REEL_II = [
   }),
 ];
 
+
+// ---------------------------------------------------------------- Reel III: Midnight Theatre
+// Stage 12's showpiece (§8.2) is level data plus one scripted clock: showpiece.js owns the timeline,
+// the level owns the actors the timeline switches on.
+const REEL_III = [
+  // Stage 11 — spotlights on the pair; sandbags come down on both cues.
+  Object.assign(stage(11, 'Curtain Up', 24, [['P', 5], ['G', 11, 8, 'e'], ['S', 14, 2], ['P', 18]], 8, 8), {
+    exit: 'IR',
+    actors: [
+      { kind: 'drop', x: 8.5, w: 1.2, every: 4, jam: true, art: 'sandbag' },
+      { kind: 'drop', x: 16, w: 1.2, every: 4, offset: 2, jam: true, art: 'sandbag' },
+    ],
+  }),
+  // Stage 12 — The Clock Falls (§8.2). The HUD clock comes off the dashboard, bounces, and swells
+  // into the stage's own background; its hour hand then ticks across the floor between the pits,
+  // its minute hand joins at 25 s, and at 45 s it strikes twelve.
+  Object.assign(stage(12, 'The Clock Falls', 24, [['S', 6, 2], ['S', 15, 2], ['P', 19]], 12, 6), {
+    exit: 'DROP',
+    showpiece: 'clock',
+    actors: [
+      { kind: 'hand', pivot: [11.5, 4], len: 6.9, min: -60, max: 60, step: 15, every: 0.5, jam: true, art: 'tick' },
+      { kind: 'spin', pivot: [11.5, 4], len: 5, degPerSec: 24, kill: true, jam: true, at: 25, art: 'minute' },
+      { kind: 'drop', x: 4, w: 1, every: 3, at: 45, jam: true },
+      { kind: 'drop', x: 10, w: 1, every: 3, offset: 1, at: 45, jam: true },
+      { kind: 'drop', x: 17, w: 1, every: 3, offset: 2, at: 45, jam: true },
+    ],
+  }),
+  // Stage 13 — the cuckoo houses slam their doors on the waltz bar, and the birds come out wet.
+  // `tgHalf` is one bar of reel III's 108 BPM waltz (1.667 s), so the doors are on the music.
+  Object.assign(stage(13, 'Cuckoo Chorus', 24, [['T', 6], ['S', 9, 3], ['P', 15], ['T', 18]], 11, 5), {
+    exit: 'SPLAT',
+    tgHalf: (3 * 60) / 108,
+    actors: [{ kind: 'fly', from: [22, 10.4], to: [1, 10.4], speed: 4, every: 4, jam: true, wet: true, art: 'bird' }],
+  }),
+  // Stage 14 — a pop-up book closing behind you: the whole 48 is one long fold, and the wall of the
+  // page comes forward from behind.
+  Object.assign(stage(14, 'The Fold-Up', 48, [['P', 8], ['S', 14, 3], ['G', 24, 20, 'p'], ['S', 29, 4], ['P', 38]], 18, 9), {
+    exit: 'WALK',
+    actors: [{ kind: 'chase', x0: -4, speed: 0.5, delay: 8, art: 'fold' }],
+  }),
+  // Stage 15 — Old Tock (§9): a grandfather clock with legs. Phase 1 is the pendulum, phase 2 adds
+  // the cuckoo, phase 3 walks him left while the pendulum speeds up. The keyhole is the weak spot.
+  Object.assign(stage(15, 'Old Tock', 24, [], 14, 8, 150), {
+    exit: 'IR',
+    boss: 'Old Tock',
+    actors: [{
+      kind: 'boss', name: 'Old Tock', hits: 3, jam: true, wet: true, art: 'clock',
+      phase1: { kind: 'pendulum', x: 16, pivotY: 2, len: 8.5, min: -60, max: 60, period: 3 },
+      phase2: {
+        kind: 'pendulum', x: 16, pivotY: 2, len: 8.5, min: -60, max: 60, period: 3,
+        plus: [{ kind: 'fly', from: [22, 10.4], to: [1, 10.4], speed: 4, every: 4, jam: true, art: 'bird' }],
+      },
+      phase3: { kind: 'pendulum', x: 16, pivotY: 2, len: 8.5, min: -60, max: 60, period: 2, walk: 0.3, minX: 4 },
+      weak: { x: 16, y: 9.25 },
+    }],
+  }),
+];
+
 export const LEVELS = [
   ...REEL_I,
   ...REEL_II,
+  ...REEL_III,
   /* ---------------------------------------------------------------- Draft II: Marginalia */
 
 
 
 
 
-  /* --------------------------------------------------------------- Draft III: The Struck Page */
-  // 11 Three Keys — paper, pit, pad and clip
-  {
-    id: 11, name: 'Three Keys', tag: 'Three locks, two hands.', par: 90, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#.........#....#',
-      '#.........#....#',
-      '#.........#....#',
-      '#.........#....#',
-      '#...p.....#....#',
-      '#...p.....#....#',
-      '#...p.....g....#',
-      '######^^=#######',
-    ],
-    pencilStart: [2, 8], eraserStart: [1, 8],
-    pencilDoor: [14, 8], eraserDoor: [1, 8],
-    switches: [{ id: 1, plate: [8, 8], owner: 'eraser', gates: [[10, 7]] }], ink: 7, dust: 5,
-  },
-
-  // 12 The Last Erasure — paper, pit, dried ink, pad and a clip the pencil must prop
-  {
-    id: 12, name: 'The Last Erasure', tag: 'The final mark is a shared one.', par: 110, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#...........#..#',
-      '#...........#..#',
-      '#...........#..#',
-      '#...........#..#',
-      '#..p.....i..#..#',
-      '#..p.....i..#..#',
-      '#..p.....i..g..#',
-      '#####^^####=####',
-    ],
-    pencilStart: [1, 8], eraserStart: [2, 8],
-    pencilDoor: [14, 8], eraserDoor: [13, 8],
-    switches: [{ id: 1, plate: [11, 8], owner: 'eraser', gates: [[12, 7]] }], ink: 7, dust: 8,
-  },
-
-  // 13 The Clockmaker's Page — the chapter opens on a clock face. The paper wall is the hour
-  // hand, the gate is the escapement, and the pit is the swing of the pendulum.
-  {
-    id: 13, name: "The Clockmaker's Shelf", tag: 'When the clock falls, the desk becomes its face.', par: 110, width: 24, height: 12,
-    setpiece: 'clock',
-    tiles: [
-      '########################',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '#.....p................#',
-      '#.....p................#',
-      '#.....p................#',
-      '#.....p................#',
-      '#.....p................#',
-      '#.....p................#',
-      '#......p.......g.......#',
-      '#######^^^##=###########',
-    ],
-    pencilStart: [1, 11], eraserStart: [2, 11],
-    pencilDoor: [21, 11], eraserDoor: [20, 11],
-    switches: [{ id: 1, plate: [12, 11], owner: 'eraser', gates: [[15, 10]] }], ink: 6, dust: 7,
-  },
-
-  // 14 A Fold in Time — the page is folded down the middle. The only way through the fold is the
-  // portal, and the escapement gate still needs two pairs of hands.
-  {
-    id: 14, name: 'A Fold in Time', tag: 'A sheet folds; the desk opens somewhere else.', par: 100, width: 26, height: 12,
-    setpiece: 'fold',
-    tiles: [
-      '##########################',
-      '#.....p.......#..........#',
-      '#.....p.......#..........#',
-      '#.....p.......#..........#',
-      '#.....p.......#..........#',
-      '#.....p.......#..........#',
-      '#.....p.......#..........#',
-      '#.....p.......#..........#',
-      '#.....p.......#..........#',
-      '#.....p.......#..........#',
-      '#.....p.....n.#...m..g...#',
-      '########^^^########=######',
-    ],
-    pencilStart: [1, 11], eraserStart: [2, 11],
-    pencilDoor: [24, 11], eraserDoor: [23, 11],
-    switches: [{ id: 1, plate: [19, 11], owner: 'eraser', gates: [[21, 10]] }], ink: 6, dust: 7,
-  },
-
-  // 15 The Cuckoo's Hour — the clock strikes and a small bird escapes its house. The hour is short:
-  // the timed clip at the door only opens twice a minute.
-  {
-    id: 15, name: "The Cuckoo's Hour", tag: 'The house opens on the hour. Be inside when it does.', par: 120, width: 22, height: 12,
-    setpiece: 'cuckoo',
-    tiles: [
-      '######################',
-      '#....................#',
-      '#....................#',
-      '#....p...............#',
-      '#....p...............#',
-      '#....p...............#',
-      '#....p...............#',
-      '#....p...............#',
-      '#....p...............#',
-      '#....p...............#',
-      '#....p.......g...t...#',
-      '#######^^^#=##########',
-    ],
-    pencilStart: [1, 11], eraserStart: [2, 11],
-    pencilDoor: [20, 11], eraserDoor: [19, 11],
-    switches: [{ id: 1, plate: [11, 11], owner: 'eraser', gates: [[13, 10]] }], ink: 6, dust: 7,
-  },
 ];
 
 export default LEVELS;

@@ -211,3 +211,23 @@ first five stages, and the single physics-digest regeneration the spec permits.
 - **Open:** the 48-wide board is still drawn fit-all (the §6.3 pan needs a full-stage bitmap), `ride`
   is unused (stage 7 pins a plane instead of riding one), boss art is still shared, and reel III
   (11–15, including §8.2 *The Clock Falls*) is next.
+
+## Milestone 6 — Reel III: Midnight Theatre (stages 11–15)
+
+- **`levels.js`** — `REEL_III`: 11 Curtain Up (IR), 12 The Clock Falls (DROP, `showpiece: 'clock'`),
+  13 Cuckoo Chorus (SPLAT, `tgHalf` = one waltz bar), 14 The Fold-Up, 48 wide (WALK), 15 Old Tock (IR).
+  The last Long Desk drafts are gone: all fifteen stages now come from the reel tables.
+- **`showpiece.js` (new)** — §8.2's clock: rattle, fall, two bounces (stun + shake), swell into the
+  background, numerals landing one per tick, a face that crosses its eyes when the hand is jammed.
+- **`director.js`** — actor `at` cues, a `spin` arm that can kill and be jammed, and a `pendulum` boss
+  phase (the case is the body, the arm is the attack, `walk` for the last phase).
+- **`reel.js`** — `barSeconds()`; **`game.js`** — per-level `tgHalf` and the showpiece's stun;
+  **`app.js`** — the clock behind the board, `thud` → shake + `boing`.
+- **`actor-art.js`** — Old Tock's clock body and pendulum, the sandbag, the wooden cuckoo.
+- **`tests/harness.mjs`** — `drawAt(state)`.
+- Plans 11–15 all win: 11.7 / 14.8 / 19.5 / 26.1 / 15.0 s. Digest regenerated.
+- Proof: `docs/milestone6/screens/`; notes in `docs/milestone6/README.md`.
+- Tests: `npm test` 301 pass / 0 fail (incl. `tests/showpiece.test.mjs`, 8).
+- **Open:** the HUD clock falls from above the board rather than off the dashboard widget itself, the
+  48-wide pan is still unwired (stages 8 and 14), boss art covers Old Tock only, and reel IV (16–20)
+  is next.
