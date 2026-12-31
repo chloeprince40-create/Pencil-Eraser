@@ -1,6 +1,30 @@
 # Progress
 
-Last updated: 2026-12-31 (overnight presentation and chapter III pass).
+Last updated: 2026-12-31 (The Long Desk overhaul: characters, board, objects, screens, customiser).
+
+## The Long Desk overhaul (this branch)
+
+- **Cast:** `characters.js` rewritten. Tilly (1.20 tiles) and Mo (0.86 tiles), split-pin arm tabs,
+  half-disc feet, graphite oval eyes, no outlines. Sharp and Dot added for tips and the clear stamp.
+- **Looks:** `protocol.js` now carries five slots (body, colour, face, topper, sticker), plus ink
+  colour for the Pencil. `unlocks.js` is new: star prices, gates, steps and the "saved look that is
+  now locked stays usable" rule.
+- **Board:** `board-renderer.js` rewritten as flat cut card: region surface, printed grid, far props,
+  play sheet with one folded corner, corrugated card walls, pink-dotted rubbable paper, fixed ink,
+  ruler shelves, and thumbnail/pad variants.
+- **Objects:** doors are zip pouches with emblems, hazards are safety scissors, gates are binder
+  clips, bounce pads are rubber bands on pins, portals are chalk rings, pads are stamp pads, and the
+  page-fold/APPROVED/stamp art is gone.
+- **UI:** `index.html` and `styles.css` rebuilt on the spec tokens (folded cards, stack-shadow
+  buttons, six region palettes); the TV screens (home, countdown, cover, clear, level select,
+  sound, pause) and the phone (join, five-tab customiser with locked cards, pad, controller, more
+  sheet) were rewritten around them.
+- **Verification:** `npm test` 253 pass, `npm run smoke:client` and `MODE=phone` smoke pass, the
+  animation audit passes 34/34, and `docs/phase1/` holds the art approval sheet.
+
+---
+
+Previous baseline: 2026-12-31 (overnight presentation and chapter III pass).
 Baseline: `8028bb5` (PR #25 merged into `main`).
 
 ## Verified on this branch

@@ -73,91 +73,67 @@ export const LIMITS = {
 
 const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", "pauseToggle", "pause", "ping", "skin", "ready", "menu"]);
 
-// Customisation layers (Splatoon-style): each role picks one option per layer. Options are stationery
-// finishes and parts only. The TV never draws a value that is not in these lists.
-// Rich stationery-only customisation. Every option is a real pencil or eraser detail:
-// wood finishes, barrel sections, lead grades, ferrules, washi wraps, nib wear, animal erasers,
-// paper sleeves and stamped marks. No crowns, stars or human accessories.
+// Customisation layers (spec §7.2). A look is a body plus four attachments, each fixed to an
+// authored anchor point in characters.js. The options are Long Desk stationery only: no human
+// accessories, no chewed or broken parts.
 export const LOOK_PARTS = Object.freeze({
   pencil: Object.freeze({
     model: Object.freeze(["hb", "mech", "carpenter", "colour", "charcoal", "redEditor", "artist", "gold"]),
     finish: Object.freeze(["honey", "vermilion", "pine", "midnight", "ebony", "cedar", "cobalt", "burgundy"]),
-    length: Object.freeze(["full", "short", "stub"]),
-    bite: Object.freeze(["none", "nibbled", "chewed"]),
-    tip: Object.freeze(["sharp", "worn", "broken"]),
-    barrel: Object.freeze(["round", "hex", "tri", "fluted"]),
-    pattern: Object.freeze(["none", "stripes", "dots", "checks", "zigzag", "marble", "blueprint"]),
-    grade: Object.freeze(["HB", "2B", "4H", "6B"]),
-    cap: Object.freeze(["none", "brass", "pinkCap", "whiteCap", "cork", "gunmetal"]),
-    wrap: Object.freeze(["none", "band", "washi", "label", "tape"]),
+    face: Object.freeze(["dot", "freckles", "glasses", "sleepy", "gap"]),
+    topper: Object.freeze(["none", "boat", "tipcap", "bow", "crest"]),
+    sticker: Object.freeze(["none", "star", "leaf", "comet", "cloud", "fish"]),
     ink: Object.freeze(["graphite", "blue", "red", "green", "violet", "sepia"]),
   }),
   eraser: Object.freeze({
     model: Object.freeze(["school", "vinyl", "kneaded", "charcoal", "chalk", "ink"]),
     sleeve: Object.freeze(["pearl", "vinyl", "monolith", "sage", "cream", "charcoal", "kraft"]),
-    shape: Object.freeze(["block", "wedge", "round"]),
-    worn: Object.freeze(["crisp", "chipped", "crumbly"]),
-    collar: Object.freeze(["none", "paper", "silver", "copper", "washi"]),
-    stamp: Object.freeze(["none", "ring", "tag", "postmark", "monogram"]),
-    pattern: Object.freeze(["none", "stripes", "dots", "checks", "zigzag", "marble"]),
+    face: Object.freeze(["dot", "freckles", "glasses", "sleepy", "gap"]),
+    topper: Object.freeze(["none", "boat", "thimble", "button", "tab"]),
+    sticker: Object.freeze(["none", "star", "leaf", "comet", "cloud", "fish"]),
   }),
 });
-// A model is a real pencil or eraser, described by the layers it implies. Picking a model fills the
-// other layers with a combination that belongs together, which is what stops customisation from
-// producing a pencil wearing a hat. The layers stay editable afterwards for the details that model
-// actually has (lead grade, wear, wrap).
-// The names a player sees. A model is a whole character variant, not a pile of parts (§17, §18).
+
+// The names a player sees. Each body changes silhouette, not just colour (spec §7.3).
 export const MODEL_LABELS = Object.freeze({
   pencil: Object.freeze({
-    hb: 'Classic HB', mech: 'Mechanical', carpenter: 'Carpenter', colour: 'Coloured',
-    charcoal: 'Charcoal', redEditor: 'Red Editor', artist: 'Artist', gold: 'Golden',
+    hb: 'Classic', mech: 'Clicker', carpenter: 'Builder', colour: 'Crayon',
+    charcoal: 'Smudge', redEditor: 'Two-Tone', artist: 'Brush', gold: 'Golden',
   }),
   eraser: Object.freeze({
-    school: 'School', vinyl: 'Vinyl', kneaded: 'Kneaded',
-    charcoal: 'Charcoal', chalk: 'Chalk', ink: 'Ink',
+    school: 'Block', vinyl: 'Snowslab', kneaded: 'Dough',
+    charcoal: 'Night', chalk: 'Board', ink: 'Duo',
   }),
 });
 
+// A body carries its default colour and its own face, so picking a body is one tap and never
+// leaves the character half-dressed. Face, topper and sticker survive a body change (spec §7.5).
 export const MODELS = Object.freeze({
   pencil: Object.freeze({
-    // Classic HB: the wooden pencil everything else is measured against.
-    hb: Object.freeze({ finish: "honey", length: "full", bite: "none", tip: "sharp", barrel: "hex", pattern: "none", grade: "HB", cap: "none", wrap: "band", ink: "graphite" }),
-    // Mechanical: short metal barrel, brass clutch, a clicker at the top.
-    mech: Object.freeze({ finish: "midnight", length: "short", bite: "none", tip: "sharp", barrel: "round", pattern: "none", grade: "HB", cap: "brass", wrap: "none", ink: "graphite" }),
-    // Carpenter: flat oval body, wide chisel lead, unpainted cedar.
-    carpenter: Object.freeze({ finish: "cedar", length: "stub", bite: "none", tip: "worn", barrel: "fluted", pattern: "none", grade: "2B", cap: "none", wrap: "none", ink: "graphite" }),
-    // Coloured: dyed barrel, wax lead, pigment flakes while it works.
-    colour: Object.freeze({ finish: "vermilion", length: "full", bite: "none", tip: "sharp", barrel: "hex", pattern: "stripes", grade: "2B", cap: "whiteCap", wrap: "label", ink: "red" }),
-    // Charcoal: matte black, nibbled wood, sheds dust on every step.
-    charcoal: Object.freeze({ finish: "ebony", length: "short", bite: "nibbled", tip: "worn", barrel: "round", pattern: "none", grade: "6B", cap: "none", wrap: "none", ink: "graphite" }),
-    // Red editor: the correction pencil the manuscript is afraid of.
-    redEditor: Object.freeze({ finish: "vermilion", length: "full", bite: "none", tip: "sharp", barrel: "tri", pattern: "none", grade: "2B", cap: "cork", wrap: "band", ink: "red" }),
-    // Artist: slim lacquered graphite, hard lead, a name label.
-    artist: Object.freeze({ finish: "pine", length: "full", bite: "none", tip: "sharp", barrel: "hex", pattern: "none", grade: "4H", cap: "gunmetal", wrap: "label", ink: "graphite" }),
-    // Gilded: the manuscript's own pencil — marble lacquer, brass ferrule, gold leaf.
-    gold: Object.freeze({ finish: "burgundy", length: "full", bite: "none", tip: "sharp", barrel: "hex", pattern: "marble", grade: "HB", cap: "brass", wrap: "washi", ink: "sepia" }),
+    hb: Object.freeze({ finish: "honey", ink: "graphite" }),
+    mech: Object.freeze({ finish: "cobalt", ink: "graphite" }),
+    carpenter: Object.freeze({ finish: "cedar", ink: "graphite" }),
+    colour: Object.freeze({ finish: "vermilion", ink: "red" }),
+    charcoal: Object.freeze({ finish: "ebony", ink: "graphite" }),
+    redEditor: Object.freeze({ finish: "burgundy", ink: "red" }),
+    artist: Object.freeze({ finish: "pine", ink: "green" }),
+    gold: Object.freeze({ finish: "honey", ink: "sepia" }),
   }),
   eraser: Object.freeze({
-    // School: the pink slab, crisp corners, a printed paper sleeve.
-    school: Object.freeze({ sleeve: "pearl", shape: "block", worn: "crisp", collar: "none", stamp: "none", pattern: "none" }),
-    // Vinyl: white, hard, bevelled — it squeaks and keeps its edge.
-    vinyl: Object.freeze({ sleeve: "vinyl", shape: "wedge", worn: "crisp", collar: "paper", stamp: "tag", pattern: "none" }),
-    // Kneaded: a soft grey ball that squashes when it walks.
-    kneaded: Object.freeze({ sleeve: "cream", shape: "round", worn: "crumbly", collar: "none", stamp: "none", pattern: "none" }),
-    // Charcoal: a dark art eraser, matte, with a cloth wrap.
-    charcoal: Object.freeze({ sleeve: "monolith", shape: "block", worn: "chipped", collar: "none", stamp: "monogram", pattern: "none" }),
-    // Chalk: the classroom board eraser, wide, flat and always shedding.
-    chalk: Object.freeze({ sleeve: "kraft", shape: "block", worn: "chipped", collar: "washi", stamp: "none", pattern: "none" }),
-    // Ink: hard, slightly greasy, steel collar, a ring stamp on the sleeve.
-    ink: Object.freeze({ sleeve: "charcoal", shape: "block", worn: "crisp", collar: "silver", stamp: "ring", pattern: "none" }),
+    school: Object.freeze({ sleeve: "pearl" }),
+    vinyl: Object.freeze({ sleeve: "vinyl" }),
+    kneaded: Object.freeze({ sleeve: "cream" }),
+    charcoal: Object.freeze({ sleeve: "monolith" }),
+    chalk: Object.freeze({ sleeve: "kraft" }),
+    ink: Object.freeze({ sleeve: "charcoal" }),
   }),
 });
 
-// What the player is allowed to choose. A model is the whole character (§16 of the brief): the
-// layers below it are the model's own description, not a costume the player assembles.
+// What the player is allowed to choose (spec §7.2). `ink` exists for the Pencil only; the phone
+// shows it inside the Colour tab. Everything else the old catalogue exposed stays internal.
 export const USER_LAYERS = Object.freeze({
-  pencil: Object.freeze(["model"]),
-  eraser: Object.freeze(["model"]),
+  pencil: Object.freeze(["model", "finish", "face", "topper", "sticker", "ink"]),
+  eraser: Object.freeze(["model", "sleeve", "face", "topper", "sticker"]),
 });
 
 // The layers a model owns: changing the model rewrites all of them, changing anything else does not.
@@ -170,13 +146,10 @@ export function modelPreset(role, model) {
 
 export const DEFAULT_LOOK = Object.freeze({
   pencil: Object.freeze({
-    model: "hb",
-    finish: "honey", length: "full", bite: "none", tip: "sharp", barrel: "hex",
-    pattern: "none", grade: "HB", cap: "none", wrap: "none", ink: "graphite",
+    model: "hb", finish: "honey", face: "dot", topper: "none", sticker: "none", ink: "graphite",
   }),
   eraser: Object.freeze({
-    model: "school",
-    sleeve: "pearl", shape: "block", worn: "crisp", collar: "none", stamp: "none", pattern: "none",
+    model: "school", sleeve: "pearl", face: "dot", topper: "none", sticker: "none",
   }),
 });
 // True when `value` is an option of the role's layer.
@@ -276,12 +249,16 @@ export function validatePhoneMessage(msg) {
     }
     case "skin": {
       // Each layer must be one of the role's listed options, so the TV never draws an unknown part.
+      // A layer that is absent takes the default: a phone on a cached older page still has a
+      // complete look, and old saves keep loading (spec §12.4).
       if (msg.role !== "pencil" && msg.role !== "eraser") return { ok: false, reason: "bad_role" };
       if (!msg.look || typeof msg.look !== "object") return { ok: false, reason: "bad_look" };
       const look = {};
       for (const layer of Object.keys(LOOK_PARTS[msg.role])) {
-        if (!isLookPart(msg.role, layer, msg.look[layer])) return { ok: false, reason: "bad_part" };
-        look[layer] = msg.look[layer];
+        const v = msg.look[layer];
+        if (v === undefined || v === null) { look[layer] = DEFAULT_LOOK[msg.role][layer]; continue; }
+        if (!isLookPart(msg.role, layer, v)) return { ok: false, reason: "bad_part" };
+        look[layer] = v;
       }
       return { ok: true, value: { type: "skin", role: msg.role, look } };
     }

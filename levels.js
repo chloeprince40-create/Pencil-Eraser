@@ -1,4 +1,4 @@
-// Level definitions for Ink & Rubber.
+// Level definitions for Pencil & Eraser.
 //
 // Design rules for this set (rewritten from the old 30 corridor levels):
 //   • every level is a conversation between the two roles: the eraser clears paper that the pencil
@@ -25,7 +25,7 @@ export const LEVELS = [
   /* -------------------------------------------------------------- Draft I: The First Pass */
   // 1 Shake Hands — paper column + staple pit
   {
-    id: 1, name: 'Shake Hands', tag: 'Two strangers, one margin.', par: 45, width: 16, height: 9,
+    id: 1, name: 'Shake Hands', tag: 'Two strangers, one cutting mat.', par: 45, width: 16, height: 9,
     tiles: [
       '################',
       '#..............#',
@@ -44,7 +44,7 @@ export const LEVELS = [
 
   // 2 Call and Answer — paper, then the pencil holds the stamp pad for the eraser
   {
-    id: 2, name: 'Call and Answer', tag: 'One holds the page open.', par: 60, width: 16, height: 9,
+    id: 2, name: 'Call and Answer', tag: 'One holds the sheet open.', par: 60, width: 16, height: 9,
     tiles: [
       '################',
       '#......#.......#',
@@ -159,7 +159,7 @@ export const LEVELS = [
 
   // 8 Timed Turn — pits either side, paper in the middle, a timed clip between
   {
-    id: 8, name: 'Timed Turn', tag: 'The page will not wait.', par: 80, width: 16, height: 9,
+    id: 8, name: 'Timed Turn', tag: 'The clip will not wait.', par: 80, width: 16, height: 9,
     tiles: [
       '################',
       '#..............#',
@@ -256,7 +256,7 @@ export const LEVELS = [
   // 13 The Clockmaker's Page — the chapter opens on a clock face. The paper wall is the hour
   // hand, the gate is the escapement, and the pit is the swing of the pendulum.
   {
-    id: 13, name: "The Clockmaker's Page", tag: 'When the clock falls, the page becomes its face.', par: 110, width: 24, height: 12,
+    id: 13, name: "The Clockmaker's Shelf", tag: 'When the clock falls, the desk becomes its face.', par: 110, width: 24, height: 12,
     setpiece: 'clock',
     tiles: [
       '########################',
@@ -280,7 +280,7 @@ export const LEVELS = [
   // 14 A Fold in Time — the page is folded down the middle. The only way through the fold is the
   // portal, and the escapement gate still needs two pairs of hands.
   {
-    id: 14, name: 'A Fold in Time', tag: 'A letter folds; the page opens somewhere else.', par: 100, width: 26, height: 12,
+    id: 14, name: 'A Fold in Time', tag: 'A sheet folds; the desk opens somewhere else.', par: 100, width: 26, height: 12,
     setpiece: 'fold',
     tiles: [
       '##########################',

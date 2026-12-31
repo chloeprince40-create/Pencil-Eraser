@@ -5,116 +5,122 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2C7A6B">
 <title>Pencil &amp; Eraser</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23F5E7C9'/%3E%3Cg transform='rotate(-20 32 32)'%3E%3Crect x='24' y='17' width='16' height='34' rx='2' fill='%23E3A83B' stroke='%231D1619' stroke-width='4'/%3E%3Cpath d='M24 17 L32 7 L40 17 Z' fill='%23F5E7C9' stroke='%231D1619' stroke-width='4' stroke-linejoin='round'/%3E%3Crect x='24' y='46' width='16' height='8' fill='%23F0B8C4' stroke='%231D1619' stroke-width='4'/%3E%3Crect x='27' y='25' width='3' height='17' fill='%23FBE6B4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232C7A6B'/%3E%3Cg transform='rotate(-12 24 32)'%3E%3Crect x='17' y='20' width='14' height='28' rx='3' fill='%23FFC62E'/%3E%3Cpath d='M17 20 L24 9 L31 20 Z' fill='%23F2C9A0'/%3E%3Cpath d='M21 15 L24 9 L27 15 Z' fill='%2325304A'/%3E%3C/g%3E%3Cg transform='rotate(8 45 34)'%3E%3Crect x='36' y='24' width='18' height='20' rx='4' fill='%23FF8FA3'/%3E%3Crect x='36' y='36' width='18' height='8' rx='2' fill='%232F5BEA'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- ============================== TV ============================== -->
   <div id="tv" hidden>
     <header id="tvTop">
-      <div class="hudCard">
-        <div id="hudLevelCircle" class="levelBadge">1</div>
-        <div class="levelText">
-          <div class="kicker">No.</div>
-          <div id="hudLevelName" class="levelName">MARGIN LINE</div>
-        </div>
-        <div id="hudStars" class="stars" aria-label="Ink marks"></div>
+      <div class="hudTag hudLevel">
+        <span id="hudLevelCircle" class="hudNum">1</span>
+        <span id="hudLevelName" class="hudName">Shake Hands</span>
+        <span id="hudStars" class="stars" aria-label="Stars"></span>
       </div>
-      <div class="hudCard timerCard">
-        <span class="clock" aria-hidden="true"></span>
-        <div id="hudTime">0.0s</div>
+      <div class="hudTag hudTime"><span id="hudTime">0:00</span></div>
+      <div class="hudTag hudMeter" id="hudPlayerP">
+        <canvas id="hudAvatarP" class="hudAvatar" width="96" height="96" aria-hidden="true"></canvas>
+        <span class="meterIcon iconPencil" aria-hidden="true"></span>
+        <div class="meter"><i id="meterPFill"></i></div>
+        <span id="hudPctP" class="hudPct">100%</span>
       </div>
-      <div class="spacer"></div>
-      <div id="hudPlayerP" class="hudCard playerCard">
-        <canvas id="hudAvatarP" class="avatar" width="96" height="96"></canvas>
-        <div class="playerText">
-          <div class="kicker">Pencil · Ink</div>
-          <div class="meter"><div id="meterPFill" class="meterFill"></div></div>
-        </div>
-        <span id="hudPctP" class="pct">100%</span>
+      <div class="hudTag hudMeter" id="hudPlayerE">
+        <canvas id="hudAvatarE" class="hudAvatar" width="96" height="96" aria-hidden="true"></canvas>
+        <span class="meterIcon iconEraser" aria-hidden="true"></span>
+        <div class="meter"><i id="meterEFill"></i></div>
+        <span id="hudPctE" class="hudPct">100%</span>
       </div>
-      <div id="hudPlayerE" class="hudCard playerCard">
-        <canvas id="hudAvatarE" class="avatar" width="96" height="96"></canvas>
-        <div class="playerText">
-          <div class="kicker">Eraser · Dust</div>
-          <div class="meter"><div id="meterEFill" class="meterFill"></div></div>
-        </div>
-        <span id="hudPctE" class="pct">100%</span>
-      </div>
-      <div class="tvBtns">
-        <button id="tvMenuBtn" class="iconBtn" type="button" title="Menu" aria-label="Menu"></button>
-        <button id="tvRetryBtn" class="iconBtn" type="button" title="Retry" aria-label="Retry"></button>
-        <button id="tvSoundBtn" class="iconBtn" type="button" title="Sound" aria-label="Sound"></button>
-      </div>
+      <button id="tvMenuBtn" class="iconBtn hudMenu" type="button" title="Menu" aria-label="Menu"></button>
+      <button id="tvRetryBtn" class="iconBtn hudMenu" type="button" title="Retry" aria-label="Retry" hidden></button>
+      <button id="tvSoundBtn" class="iconBtn hudMenu" type="button" title="Sound" aria-label="Sound" hidden></button>
     </header>
     <main id="tvMain">
       <canvas id="gameCanvas" width="1280" height="720"></canvas>
       <div id="tvMusicHint" class="musicHint" hidden></div>
-      <div id="tvOffline" class="offlineSlip" hidden><b>THE PAGE WENT BLANK</b><span>Reconnecting to the studio…</span></div>
+      <div id="tvOffline" class="offlineNote" hidden><b>Connection lost.</b><span>Reconnecting.</span></div>
       <div id="tvOverlay"></div>
+      <div id="tipCard" class="tipCard" hidden role="status" aria-live="polite">
+        <canvas id="tipSharp" width="96" height="96" aria-hidden="true"></canvas>
+        <span id="tipTag" class="tipTag"></span><span id="tipText"></span>
+      </div>
     </main>
-    <canvas id="confetti"></canvas>
+    <canvas id="confetti" aria-hidden="true"></canvas>
   </div>
 
   <div id="tvLoad" class="loadPage">
-    <div class="loadRule"><i></i></div>
-    <div class="loadPencil" aria-hidden="true"></div>
-    <p class="loadText">SHARPENING THE PENCIL</p>
+    <canvas id="loadPencil" width="180" height="360" aria-hidden="true"></canvas>
+    <div class="loadStrip"><i id="loadFill"></i></div>
+    <p class="loadText">Getting the desk ready</p>
+    <button id="loadReload" class="btn primary" type="button" hidden>Reload</button>
   </div>
 
+  <!-- ============================== PHONE ============================== -->
   <div id="phone" hidden>
-    <header id="phoneTop">
+    <header id="phoneTop" hidden>
       <button id="btnPause" class="iconBtn" type="button" aria-label="Pause"></button>
       <div id="phoneRole">
-        <span id="phoneRoleName">PENCIL</span>
-        <span id="phoneRoleSub">PLAYER 1</span>
-        <span id="phoneRolePct">100%</span>
+        <span id="phoneRoleName" class="roleName">Pencil</span>
+        <span id="phoneRoleSub" class="roleSub">Ink 100%</span>
+        <span id="phoneRolePct" class="srOnly">100%</span>
       </div>
-      <button id="btnMenuPhone" class="iconBtn" type="button" aria-label="Menu"></button>
-      <button id="btnRetryPhone" class="iconBtn" type="button" aria-label="Retry"></button>
-      <button id="btnSound" class="iconBtn" type="button" aria-label="Sound"></button>
+      <button id="btnMore" class="iconBtn" type="button" aria-label="More"></button>
+      <button id="btnMenuPhone" class="iconBtn" type="button" aria-label="Menu" hidden></button>
+      <button id="btnRetryPhone" class="iconBtn" type="button" aria-label="Retry" hidden></button>
+      <button id="btnSound" class="iconBtn" type="button" aria-label="Sound" hidden></button>
     </header>
-    <div id="phoneStatus">Enter the code shown on the TV.</div>
+    <div id="phoneStatus" class="phoneStatus">Enter the code shown on the TV.</div>
 
     <main class="phoneMain">
-      <section id="joinPanel" class="card">
-        <div class="phoneBrand">Ink <span>&amp;</span> Rubber</div>
-        <div class="phoneTag">Two phones. One page.</div>
-        <div class="phoneCast">
-          <canvas class="phoneCv" data-kind="pencil" width="140" height="160" aria-hidden="true"></canvas>
-          <canvas class="phoneCv" data-kind="eraser" width="140" height="160" aria-hidden="true"></canvas>
+      <section id="joinPanel" class="joinPanel">
+        <h1 class="joinBrand">Pencil <span>&amp;</span> Eraser</h1>
+        <p class="joinTag">Two phones, one desk.</p>
+        <div class="joinCast">
+          <canvas class="phoneCv" data-kind="pencil" width="180" height="260" aria-hidden="true"></canvas>
+          <canvas class="phoneCv" data-kind="eraser" width="180" height="260" aria-hidden="true"></canvas>
         </div>
         <div id="joinTitle" class="joinTitle">Room code</div>
-        <input id="codeInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" inputmode="latin">
-        <button id="joinBtn" class="btn mint" type="button">Join</button>
+        <input id="codeInput" class="codeInput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" inputmode="latin" aria-label="Room code">
+        <button id="joinBtn" class="btn primary wide" type="button">Join</button>
+        <p id="joinError" class="joinError" role="alert"></p>
       </section>
 
-      <section id="lookPage" class="card" hidden>
-        <h2 id="lookTitle" class="joinTitle">Customize</h2>
-        <canvas id="lookPreview" width="240" height="260" aria-label="Your character"></canvas>
-        <div id="lookTabs" class="chips"></div>
-        <div id="lookOpts" class="modelGrid"></div>
-        <button id="lookDone" class="btn mint wide" type="button">Ready</button>
+      <section id="lookPage" class="lookPage" hidden>
+        <h2 id="lookTitle" class="lookTitle">Your look</h2>
+        <div class="lookStage">
+          <canvas id="lookPreview" width="360" height="420" aria-label="Your character"></canvas>
+          <div class="lookTests">
+            <button class="testBtn" type="button" data-test="walk">Walk</button>
+            <button class="testBtn" type="button" data-test="tool">Draw</button>
+            <button class="testBtn" type="button" data-test="cheer">Cheer</button>
+          </div>
+        </div>
+        <div id="lookTabs" class="lookTabs" role="tablist"></div>
+        <div id="lookOpts" class="lookOpts"></div>
+        <div class="lookFooter">
+          <span id="lookHint" class="lookHint"></span>
+          <button id="lookDone" class="btn primary wide" type="button">Ready</button>
+        </div>
       </section>
 
-      <section id="padCard" class="card" hidden>
+      <section id="padCard" class="padCard" hidden>
         <div class="padHead">
           <span id="padActionLabel" class="tag">Draw</span>
-          <span id="padLevelName" class="levelTag">Level 1</span>
+          <span id="padLevelName" class="padLevel">Level 1</span>
         </div>
-        <div class="padWrap"><canvas id="drawPad" width="600" height="600"></canvas></div>
+        <div class="padWrap"><canvas id="drawPad" width="600" height="600" aria-label="Draw or rub"></canvas></div>
       </section>
 
-      <section id="phoneHud" class="card" hidden>
-        <canvas id="roleIconCanvas" width="112" height="112"></canvas>
+      <section id="phoneHud" class="phoneHud" hidden>
+        <canvas id="roleIconCanvas" width="112" height="112" aria-hidden="true"></canvas>
         <div class="roleInfo">
           <div class="roleTop">
-            <span id="roleLabel" class="roleLabel">DRAW</span>
+            <span id="roleLabel" class="roleLabel">Draw</span>
             <span id="rolePct" class="rolePct">100%</span>
           </div>
-          <div class="roleBar"><div id="roleBarFill" class="roleBarFill"></div></div>
+          <div class="roleBar"><i id="roleBarFill" class="roleBarFill"></i></div>
           <div class="roleHolds">
             <span id="roleHoldLeft">Ink</span>
             <span id="roleHoldRight">Drag on the pad</span>
@@ -124,21 +130,32 @@
     </main>
 
     <div id="controller" class="controller" hidden>
-      <button id="btnLeft" class="ctrl" type="button" aria-label="Left"></button>
-      <button id="btnRight" class="ctrl" type="button" aria-label="Right"></button>
+      <button id="btnLeft" class="ctrlBtn" type="button" aria-label="Walk left">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 6 L9 16 L20 26 Z" fill="currentColor"/></svg>
+      </button>
+      <button id="btnRight" class="ctrlBtn" type="button" aria-label="Walk right">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 6 L23 16 L12 26 Z" fill="currentColor"/></svg>
+      </button>
       <button id="btnAction" type="button" tabindex="-1" aria-hidden="true">
         <span class="icon"></span><span class="label"></span>
         <span class="actionMeter"><span id="phoneActionMeter"></span></span>
       </button>
     </div>
 
+    <div id="moreSheet" class="moreSheet" hidden>
+      <button class="btn secondary wide" id="moreResume" type="button">Resume</button>
+      <button class="btn secondary wide" id="moreRetry" type="button">Retry</button>
+      <button class="btn secondary wide" id="moreMenu" type="button">Choose a level</button>
+      <button class="btn secondary wide" id="moreSound" type="button">Sound</button>
+      <button class="btn ghost wide" id="moreClose" type="button">Close</button>
+    </div>
+
     <div id="phoneBottom" hidden>
-      <div id="nextWrap" hidden><button id="nextBtn" class="btn wide" type="button">Next level</button></div>
+      <div id="nextWrap" hidden><button id="nextBtn" class="btn primary wide" type="button">Next level</button></div>
       <div id="selectWrap" hidden></div>
     </div>
   </div>
 
 <script type="module" src="./app.js"></script>
-<div id="tipCard" class="tipCard" hidden role="status" aria-live="polite"><span id="tipTag" class="tipTag"></span><span id="tipText"></span></div>
 </body>
 </html>

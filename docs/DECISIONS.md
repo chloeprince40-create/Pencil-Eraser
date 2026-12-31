@@ -6,3 +6,19 @@ Decisions made without asking, during the overnight run. Each one can be reverse
 2. **README level count follows the code, not the brief.** The README now says 12 levels are built and 30 are the target. Chapters III–VI stay `planned` in `worlds.js` until their levels pass validation and a playthrough.
 3. **Document files live in `docs/`** (`PROGRESS.md`, `DECISIONS.md`). `MORNING_REPORT.md` lives at the repository root, as the brief asks.
 4. **No new levels this run until the Priority 1 bugs are fixed.** The brief says to fix what fails before adding content.
+
+## The Long Desk overhaul
+
+5. **The four owner questions are answered "yes" in code**, as recorded in
+   `docs/phase1/README.md`: toppers are allowed again, Tilly/Mo and the new chapter names stand,
+   the story is the journey home rather than the Red Pen, and the level taglines/briefs were
+   rewritten to talk about the desk instead of margins and pages.
+6. **Locked looks are gated twice.** The phone refuses to apply a locked card, and the TV ignores a
+   locked part in any later `skin` message. The first look a slot sends is accepted whole, so a
+   saved look that later becomes locked keeps working.
+7. **The backdrop no longer draws manuscript marginalia.** The board renderer owns the surface and
+   far props; `backdrop.js` is reduced to region props at low contrast, one paper fragment in front
+   and a landing ring, so the only lines on screen stay the players' ink.
+8. **Old art is deleted, not hidden.** `drawSetpiece`, `paintDeskProp`, `paintPageState`, the
+   manuscript door arch, the red strike-through spikes and the APPROVED/pages arts are removed;
+   `scripts/audit-animation.mjs` fails if any of them comes back.
