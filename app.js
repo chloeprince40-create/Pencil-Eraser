@@ -2200,6 +2200,14 @@ function handleSimEvents(now) {
       case 'plate': announce(EV.SWITCH_PRESS, { kind: 'pencil', x: P.x, y: P.y }); break;
       case 'gate': announce(EV.GATE_OPEN, { kind: 'eraser', x: E.x, y: E.y }); boardDirty = true; break;
       case 'death': announce(EV.PLAYER_DEATH, { kind: 'pencil', x: P.x, y: P.y }); audio.sfx('gasp'); break;
+      case 'stomp':
+        // §8 reel V: every giant button that lands jumps the whole drawer.
+        FX.setShake(0.55);
+        audio.sfx('button');
+        break;
+      case 'jam':
+        audio.sfx('pop');
+        break;
       case 'thud':
         // §8.2: each bounce shakes the screen and a broken spring goes off inside the clock.
         FX.setShake(0.9);

@@ -257,11 +257,67 @@ const REEL_IV = [
   }),
 ];
 
+const REEL_V = [
+  // Stage 21 — a marble machine clanks behind and the marbles run the near half of the floor, right
+  // over the second pit. A jammed marble is a step, which is the other way to cross it. The lane stops
+  // at 15.5, short of the paper door at 13: a marble that has stopped at a wall must not be released
+  // onto the pair the moment the door is rubbed away.
+  Object.assign(stage(21, 'Marble Run', 24, [['S', 6, 3], ['P', 13], ['S', 17, 2]], 12, 5), {
+    exit: 'IR',
+    actors: [{ kind: 'fly', from: [22, 10.6], to: [15.5, 10.6], speed: 5.5, every: 3, r: 0.4, jam: true, step: true, art: 'marble' }],
+  }),
+  // Stage 22 — the drawer's battery throws its lever every six seconds and the whole floor changes
+  // its mind. The pads and the gates only work in one direction, so the belt is the clock.
+  Object.assign(stage(22, 'Battery Belt', 24, [['P', 4], ['G', 9, 6, 'p'], ['S', 12, 3], ['G', 18, 15, 'e']], 10, 5), {
+    exit: 'WALK',
+    actors: [{ kind: 'zone', x0: 1, x1: 22, zoneKind: 'belt', v: 1, flip: { period: 6, v: 1 }, art: 'battery' }],
+  }),
+  // Stage 23 — two giant buttons on a four-second beat, off by two, and every stomp jumps the drawer.
+  Object.assign(stage(23, 'Button Bounce', 24, [['P', 7], ['S', 11, 4], ['I', 18]], 11, 8), {
+    exit: 'WIPE',
+    actors: [
+      { kind: 'drop', x: 5, w: 1.5, every: 4, offset: 0, jam: true, art: 'button' },
+      { kind: 'drop', x: 15.5, w: 1.5, every: 4, offset: 2, jam: true, art: 'button' },
+    ],
+  }),
+  // Stage 24 — three patches of glue and a tape dispenser rolling up behind you: the glue is half
+  // speed, which is exactly enough for the chase to catch what the glue holds.
+  Object.assign(stage(24, 'Sticky Situation', 24, [['P', 6], ['G', 13, 10, 'e'], ['S', 16, 3]], 10, 8), {
+    exit: 'SPLAT',
+    actors: [
+      { kind: 'zone', x0: 2, x1: 5, zoneKind: 'glue' },
+      { kind: 'zone', x0: 7, x1: 9, zoneKind: 'glue' },
+      { kind: 'zone', x0: 20, x1: 22, zoneKind: 'glue' },
+      { kind: 'chase', x0: -5, speed: 0.4, delay: 10, art: 'tape' },
+    ],
+  }),
+  // Stage 25 — The Snapback Big Band (§9): a drum drop on the beat, then the band snaps and its notes
+  // fly across the arena at five tiles a second, then both at once, at 160 BPM. The knot on the
+  // bandleader's tail is the weak spot.
+  Object.assign(stage(25, 'Snapback Big Band', 24, [], 14, 8, 150), {
+    exit: 'IR',
+    boss: 'Snapback Big Band',
+    actors: [{
+      kind: 'boss', name: 'Snapback Big Band', hits: 3, jam: true, wet: true, art: 'band',
+      // The drum keeps the beat on his own spot, which is also the only place the pair can reach the
+      // knot: the answer is to stand off the beat, not to outrun it. Phase 3 doubles the tempo.
+      phase1: { kind: 'chop', every: 3, w: 1.4, xs: [12] },
+      phase2: { kind: 'fly', from: [24, 10.4], to: [1, 10.4], speed: 5, every: 4, jam: true, art: 'note' },
+      phase3: {
+        kind: 'chop', every: 2.2, w: 1.4, xs: [12],
+        plus: [{ kind: 'fly', from: [24, 10.4], to: [1, 10.4], speed: 5, every: 4, jam: true, art: 'note' }],
+      },
+      weak: { x: 12, y: 9.25 },
+    }],
+  }),
+];
+
 export const LEVELS = [
   ...REEL_I,
   ...REEL_II,
   ...REEL_III,
   ...REEL_IV,
+  ...REEL_V,
   /* ---------------------------------------------------------------- Draft II: Marginalia */
 
 

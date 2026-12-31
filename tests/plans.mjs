@@ -75,6 +75,23 @@ const compassLoop = [
   { goto: { e: 8.8 } },
 ];
 
+// Reel V helpers. The marbles run a band of the floor on a three-second cycle, so the plan waits for
+// one to be leaving and then crosses in the gap; the Snapback's drum keeps the beat at his own spot.
+const buttonUp = (i) => (s) => {
+  const a = s.dir.actors[i];
+  const every = a.def.every || 4, off = a.def.offset || 0;
+  const u = (((a.t + off) % every) + every) % every;
+  return u < 1.45 - 0.7 || u > every - 0.4;
+};
+const marble = (s) => s.dir.actors.find((a) => a.kind === 'fly');
+const marbleLeaving = (s) => (marble(s).views || []).some((v) => v.phase === 'fly' && v.x < 16.6);
+const snapLoop = [
+  { draw: [[12, 9.2], [12, 10.5]] },
+  { until: (s) => boss(s).dazed > 0, max: 10 },
+  { goto: { e: 10.6 } }, { rubAt: (s) => ({ x: boss(s).x, y: 9.25 }) },
+  { goto: { e: 9.6 } },
+];
+
 export const PLANS = {
   // Reel I, stages 1–5 (§8.1 / §8.2). Stages 3 and 5 add the co-op moves the stage text asks for:
   // an ink umbrella over the plate, and ink on the rivet then a rub.
@@ -257,9 +274,54 @@ export const PLANS = {
   // Stage 20, The Compass King (§9): stay out of the body, ink the circle the leg turns through, and
   // rub the crown screw while he is dazed. The legs never reach the doors, so the fight is fought
   // from the left and won from the left.
+  // Stage 20, The Compass King (§9): stay out of the body, ink the circle the leg turns through, and
+  // rub the crown screw while he is dazed. The legs never reach the doors, so the fight is fought
+  // from the left and won from the left.
   20: [
     { goto: { p: 9.2, e: 8.8 } },
     ...compassLoop, ...compassLoop, ...compassLoop,
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 21: the marbles run the near half over the second pit. Wait for one to be on its way out,
+  // then bridge and cross in the gap.
+  21: [
+    { goto: { p: 4.6, e: 4.4 } },
+    { stroke: [5.6, 7.9] }, { goto: { p: 7.7 } }, { stroke: [7.7, 8.7] },
+    { goto: { p: 9.4, e: 9.2 } },
+    { goto: { e: 12.2 } }, { rubV: [13.5, 10.4, 8.6] },
+    { goto: { p: 12.9, e: 12.7 } },
+    { goto: { p: 14.6 } },
+    { until: marbleLeaving, max: 6 },
+    { stroke: [16.9, 19.2] },
+    { goto: { p: 19.9 } },
+    { until: marbleLeaving, max: 6 },
+    { goto: { e: 19.6 } },
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 22 is the §8.1 plan: the belt carries both ways, and a plan that walks on the belt is right
+  // half the time, which is enough with the pads and the gates where they are.
+  22: plan([['P', 4], ['G', 9, 6, 'p'], ['S', 12, 3], ['G', 18, 15, 'e']], 24),
+  // Stage 23: cross the first button on its beat, bridge the four-tile pit while it is down, then the
+  // second button, then the ink door.
+  23: [
+    { goto: { p: 3.4, e: 3.8 } },
+    { until: buttonUp(0), max: 6 }, { goto: { p: 6.6, e: 6.2 } },
+    { rubV: [7.5, 10.4, 8.6] },
+    { goto: { p: 8.6, e: 8.2 } },
+    { stroke: [10.4, 12.6] }, { goto: { p: 12.4 } }, { stroke: [12.4, 14.6] },
+    { goto: { p: 14.6, e: 14.2 } },
+    { until: buttonUp(1), max: 6 }, { goto: { p: 17.2, e: 17.0 } },
+    { rubV: [18.5, 10.4, 8.6] },
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 24 is the §8.1 plan again: the tape dispenser is slower than the pair, and the glue costs
+  // them half a step each but never the run.
+  24: plan([['P', 6], ['G', 13, 10, 'e'], ['S', 16, 3]], 24),
+  // Stage 25, The Snapback Big Band (§9): a dab that crosses both the drum's line and the notes' lane,
+  // stand off the beat, and rub the knot while he is dazed.
+  25: [
+    { goto: { p: 10.0, e: 9.6 } },
+    ...snapLoop, ...snapLoop, ...snapLoop,
     { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
   ],
 };

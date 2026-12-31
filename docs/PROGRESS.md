@@ -248,3 +248,22 @@ first five stages, and the single physics-digest regeneration the spec permits.
 - Tests: `npm test` 332 pass / 0 fail; `validate:levels` 20 levels, 0 errors.
 - **Open:** the ruler-mark camera zoom (19) is not wired and the 48-wide camera is still fit-all
   (stages 8, 14, 19); background scenery (gears, spotlights) is still flat art; reel V (21–25) is next.
+
+## Milestone 8 — Reel V: Junk Drawer Jamboree (stages 21–25)
+
+- **`levels.js`** — `REEL_V`: 21 Marble Run (IR), 22 Battery Belt (WALK), 23 Button Bounce (WIPE),
+  24 Sticky Situation (SPLAT), 25 Snapback Big Band (§9, IR).
+- **`director.js`** — a belt that flips and warns (`flip: { period, v }`, `applyZones` reads it), and a
+  `stomp` event once per landing for drops with `art: 'button'`.
+- **`game.js`** — forwards the director's `stomp` and `jam` into the state's events.
+- **`app.js`** — `case 'stomp'` (shake + button click) and `case 'jam'` (pop).
+- **`actor-art.js`** — marble, musical note, giant button, tape dispenser, belt warning glow, and the
+  Snapback's matchbox body, drum, mallet and knot.
+- **`tests/reel-v.test.mjs`** — eight tests: the belt flips and warns, a stomp lands once per button,
+  a jammed marble is standable, the band's phases, and no reel-V stage is winnable by one half of a plan.
+- Plans 21–25 all win: 24.6 / 13.9 / 9.6 / 14.5 / 20.0 s. Digest regenerated (75).
+- Proof: `docs/milestone8/screens/`; deviations in `docs/milestone8/README.md`.
+- Tests: `npm test` 360 pass / 0 fail; `validate:levels` 25 levels, 0 errors.
+- **Open:** marbles fly at 5.5 rather than 3.5 tiles/s and their lane stops short of the paper door (a
+  stopped fly resumes from where it would have been — see DECISIONS #40); phase `every` must exceed
+  `WARN` and the validator does not check it; reel VI (26–30) is next.

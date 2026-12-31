@@ -243,6 +243,11 @@ export function step(state, inputs, dt) {
   // §7: actors move on the level clock, before the characters do, so belts and glue can compare
   // against where the characters were a moment ago.
   stepActors(state, dt);
+  // A few actor events are things the screen and the speakers answer: the drawer jumps when a button
+  // lands on it, and a jam gets its own sting.
+  if (state.dir && state.dir.events && state.dir.events.length) {
+    for (const ev of state.dir.events) if (ev === 'stomp' || ev === 'jam') state.events.push(ev);
+  }
   if (state.dead) return state;
   // A level may put its timed gates on the music: §8's cuckoo houses slam on the waltz bar.
   const tgHalf = state.level.tgHalf || TG_HALF;

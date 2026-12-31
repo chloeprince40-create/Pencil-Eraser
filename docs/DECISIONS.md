@@ -130,3 +130,19 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     each blade's column rather than a roof over the walkway: the same idea as the mug's umbrella, at
     a fifth of the ink, because `MAX_STROKE_INK` makes roofs expensive and `JAM_FREEZE` makes a dab
     as good as a wall. A plan is a proof of what a careful player can afford.
+37. **A belt's direction is state, not scenery.** The battery belt flips every six seconds, so the
+    direction lives on the actor and `applyZones` reads it, rather than reading the level's static
+    `v`. The flip also has a warning second, because a hazard a player cannot see coming is a coin
+    toss. Same reasoning as the sandbag's shadow.
+38. **A stomp is an event the game answers.** The drawer jumps under a landing button, so the landing
+    pushes one event per cycle, and `game.step` forwards the director's `stomp` and `jam` into the
+    state's own event list — the place the screen, the speakers and the plans all already read.
+39. **A boss that moves cannot be the target of a plan.** The Snapback's weak spot has to be
+    reachable from a spot a plan can name, so the drum keeps its beat in one place and the *phase*
+    brings the variety (notes, then notes faster). A boss that hops between four positions looks
+    better and cannot be proved winnable by a plan that does not know where he will be.
+40. **A stopped fly is a bug waiting to be released.** Stage 21's marbles stop at the paper door;
+    when the door is rubbed away the fly's position is recomputed from its own age, so it resumes
+    from where it *would* have been — instantly, onto the Eraser's head. Until a per-fly progress
+    counter lands, a lane that ends short of a door is the honest fix, and the deviation is written
+    down in the milestone notes rather than hidden.

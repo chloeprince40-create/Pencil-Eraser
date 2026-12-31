@@ -46,6 +46,23 @@ function warnMark(c, x, y, w, h, t, colour = MIDNIGHT.tomato) {
 
 function drawChase(c, a, ox, oy, t) {
   const x = ox + a.x * t;
+  if (a.def && a.def.art === 'tape') {
+    // A roll of sticky tape rolling up behind you, with its tongue stuck to the floor.
+    const top = oy + 3.4 * t, rr = 3.1 * t;
+    c.beginPath(); c.arc(x - rr * 1.15, top + rr, rr, 0, Math.PI * 2);
+    c.fillStyle = MIDNIGHT.cream; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+    c.beginPath(); c.arc(x - rr * 1.15, top + rr, rr * 0.45, 0, Math.PI * 2);
+    c.fillStyle = MIDNIGHT.plum; c.fill(); c.stroke();
+    // The sticky tail runs back along the floor to where the roll has been.
+    c.beginPath();
+    c.moveTo(x - rr * 0.2, top + rr);
+    c.lineTo(x - 3.2 * t, oy + 10.6 * t);
+    c.lineTo(x - 2.4 * t, oy + 10.6 * t);
+    c.closePath();
+    c.fillStyle = 'rgba(243, 227, 188, 0.75)'; c.fill();
+    c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+    return;
+  }
   const top = oy + 0.4 * t;
   const h = 10.6 * t;
   // The sharpener's grinding face, with a chute behind it.
@@ -92,6 +109,23 @@ function drawDrop(c, a, ox, oy, t, reduceMotion) {
   if (v.phase === 'idle') return;
   const bottom = v.bottom * t + oy;
   const h = 1.0 * t;
+  if (a.def && a.def.art === 'button') {
+    // A giant coat button coming down flat: a disc with four holes and a thread.
+    c.save();
+    c.translate(cx, bottom - h / 2);
+    c.beginPath(); c.arc(0, 0, Math.max(halfW, h * 0.5), 0, Math.PI * 2);
+    c.fillStyle = MIDNIGHT.rose; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+    c.beginPath(); c.arc(0, 0, Math.max(halfW, h * 0.5) * 0.72, 0, Math.PI * 2);
+    c.strokeStyle = INK; c.lineWidth = Math.max(1, 0.04 * t); c.stroke();
+    for (const [hx, hy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      c.beginPath();
+      c.arc(hx * halfW * 0.3, hy * halfW * 0.3, Math.max(1.5, halfW * 0.12), 0, Math.PI * 2);
+      c.fillStyle = MIDNIGHT.ink; c.fill();
+    }
+    line(c, -halfW * 0.3, -halfW * 0.3, halfW * 0.3, halfW * 0.3, Math.max(1, 0.05 * t), MIDNIGHT.cream);
+    c.restore();
+    return;
+  }
   if (a.def && a.def.art === 'blade') {
     // A T-square coming down edge first: a long steel rule with a crossbar on top.
     c.save();
@@ -160,6 +194,34 @@ function drawFly(c, a, ox, oy, t) {
     }
     const cx = ox + v.x * t, cy = oy + v.y * t;
     const r = (v.r || 0.25) * t;
+    if (a.def && a.def.art === 'marble') {
+      // A glass marble: a bright ball with a highlight and a twist of colour inside.
+      c.save();
+      c.translate(cx, cy);
+      c.beginPath(); c.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+      c.fillStyle = MIDNIGHT.dustyBlue; c.fill();
+      c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+      c.beginPath(); c.ellipse(-r * 0.4, r * 0.15, r * 0.55, r * 0.22, 0.6, 0, Math.PI * 2);
+      c.fillStyle = MIDNIGHT.tomato; c.fill();
+      c.beginPath(); c.arc(-r * 0.4, -r * 0.45, r * 0.22, 0, Math.PI * 2);
+      c.fillStyle = MIDNIGHT.cream; c.fill();
+      c.restore();
+      continue;
+    }
+    if (a.def && a.def.art === 'note') {
+      // A note off the snapping band: a crotchet with its flag.
+      c.save();
+      c.translate(cx, cy);
+      c.beginPath(); c.ellipse(r * 0.6, r * 0.7, r * 0.62, r * 0.48, -0.4, 0, Math.PI * 2);
+      c.fillStyle = MIDNIGHT.ink; c.fill();
+      line(c, { x: r * 1.15, y: r * 0.6 }, { x: r * 1.15, y: -r * 1.1 }, Math.max(2, r * 0.22), MIDNIGHT.ink);
+      c.beginPath();
+      c.moveTo(r * 1.15, -r * 1.1);
+      c.quadraticCurveTo(r * 1.9, -r * 0.7, r * 1.3, -r * 0.1);
+      c.strokeStyle = MIDNIGHT.ink; c.lineWidth = Math.max(2, r * 0.2); c.stroke();
+      c.restore();
+      continue;
+    }
     if (a.def && a.def.art === 'pencil') {
       // A loose pencil, rolling along its own length: hex body, a point and an eraser end.
       c.save();
@@ -277,9 +339,56 @@ function drawCompassBoss(c, a, ox, oy, t, now) {
   }
 }
 
+// The Snapback Big Band (§9): a matchbox drummer wound round with rubber bands, with a drum on the
+// floor in front of him. The knot on his tail is the weak spot, and the drum is what keeps the beat.
+function drawBandBoss(c, a, ox, oy, t, now) {
+  const v = a.view || {};
+  const x = v.x ?? a.x ?? 12;
+  const cx = ox + x * t;
+  const tone = a.hits >= 2 ? MIDNIGHT.tomato : a.hits === 1 ? MIDNIGHT.plum : MIDNIGHT.teal;
+  const bodyY = oy + 7.4 * t, bodyH = 3.2 * t, bodyW = 2.6 * t;
+  // The drum, flat on the floor in front of the box.
+  c.beginPath(); c.ellipse(cx, oy + 10.9 * t, 1.5 * t, 0.45 * t, 0, 0, Math.PI * 2);
+  c.fillStyle = MIDNIGHT.cream; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  roundRect(c, cx - 1.5 * t, oy + 10.1 * t, 3 * t, 0.85 * t, 0.2 * t, MIDNIGHT.mustard, INK, OUTLINE);
+  // The matchbox body, with its label and a striker strip.
+  roundRect(c, cx - bodyW / 2, bodyY, bodyW, bodyH, 0.24 * t, tone, INK, OUTLINE);
+  c.fillStyle = MIDNIGHT.cream;
+  c.fillRect(cx - bodyW / 2 + 0.2 * t, bodyY + 1.1 * t, bodyW - 0.4 * t, 0.6 * t);
+  c.fillStyle = MIDNIGHT.ink;
+  c.fillRect(cx - bodyW / 2 + 0.2 * t, bodyY + 2.1 * t, bodyW - 0.4 * t, 0.28 * t);
+  // Two rubber bands wound round the box, and a bow at the top.
+  for (let i = 0; i < 2; i++) {
+    line(c, { x: cx - bodyW / 2 - 0.1 * t, y: bodyY + (0.7 + i * 1.6) * t }, { x: cx + bodyW / 2 + 0.1 * t, y: bodyY + (0.55 + i * 1.6) * t }, 0.09 * t, MIDNIGHT.rose);
+  }
+  // The mallet: up on the beat, down on the chop.
+  const chop = v.phase === 'chop' && v.targetX != null;
+  const tipY = chop ? (v.y ?? 10) : 7.0;
+  line(c, { x: cx + 0.9 * t, y: bodyY + 0.6 * t }, { x: cx + 1.1 * t, y: oy + tipY * t }, 0.11 * t, MIDNIGHT.ink);
+  c.beginPath(); c.arc(cx + 1.1 * t, oy + tipY * t, 0.26 * t, 0, Math.PI * 2);
+  c.fillStyle = MIDNIGHT.cream; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  // The knot: the weak spot, lit while he is dazed.
+  const ky = oy + 9.25 * t;
+  c.beginPath(); c.ellipse(cx - 0.2 * t, ky, 0.5 * t, 0.34 * t, 0.4, 0, Math.PI * 2);
+  c.fillStyle = a.dazed > 0 ? MIDNIGHT.mustard : MIDNIGHT.rose; c.fill();
+  c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  c.beginPath();
+  c.moveTo(cx - 0.55 * t, ky);
+  c.quadraticCurveTo(cx - 1.1 * t, ky - 0.5 * t, cx - 1.1 * t, ky + 0.1 * t);
+  c.strokeStyle = a.dazed > 0 ? MIDNIGHT.mustard : MIDNIGHT.rose; c.lineWidth = Math.max(2, 0.08 * t); c.stroke();
+  if (a.dazed > 0) {
+    for (let i = 0; i < 3; i++) {
+      const ang = (now || 0) / 300 + i * 2.1;
+      line(c, { x: cx - 0.2 * t + Math.cos(ang) * 0.7 * t, y: ky + Math.sin(ang) * 0.5 * t },
+        { x: cx - 0.2 * t + Math.cos(ang) * 1.0 * t, y: ky + Math.sin(ang) * 0.72 * t }, 0.06 * t, MIDNIGHT.cream);
+    }
+  }
+}
+
 function drawBoss(c, a, ox, oy, t, now) {
   const v = a.view;
   if (!v) return;
+  if (a.def && a.def.art === 'band') return drawBandBoss(c, a, ox, oy, t, now);
   if (a.def && a.def.art === 'clock') return drawClockBoss(c, a, ox, oy, t, now);
   if (a.def && a.def.art === 'compass') return drawCompassBoss(c, a, ox, oy, t, now);
   const drawScissors = (x, y, tilt, colour) => {
@@ -398,6 +507,13 @@ function drawZone(c, a, ox, oy, t) {
   c.globalAlpha = 0.9;
   c.strokeStyle = INK; c.lineWidth = Math.max(1, t * 0.04);
   c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
+  if (v.warn > 0) {
+    // The battery has thrown the lever before; here it is yawning, about to do it again.
+    c.globalAlpha = 0.35 + 0.5 * v.warn;
+    c.fillStyle = MIDNIGHT.mustard;
+    c.fillRect(x0, y, x1 - x0, 0.5 * t);
+    c.globalAlpha = 1;
+  }
   if (v.zone !== 'glue') {
     const drift = ((a.t * (v.v || 1)) % 1 + 1) % 1;
     for (let x = x0 + drift * t; x < x1; x += t) {

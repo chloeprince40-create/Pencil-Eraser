@@ -99,11 +99,13 @@ test('build-in drops tiles left to right, 25 ms apart', () => {
 test('a reel plays back to back, and only ends with a results panel', () => {
   const levels = LEVELS.map((l) => ({ ...l, reel: Math.ceil(l.id / 5) }));
   const plan = playReelPlan(levels);
-  assert.equal(plan.reels.length, 4, 'twenty stages make four reels of five');
+  assert.equal(plan.reels.length, 5, 'twenty-five stages make five reels of five');
   assert.equal(plan.order[0].id, 1);
   assert.equal(plan.endsReel(levels[4]), true, 'stage 5 ends reel I');
   assert.equal(plan.endsReel(levels[9]), true, 'stage 10 ends reel II');
   assert.equal(plan.endsReel(levels[14]), true, 'stage 15 ends reel III');
+  assert.equal(plan.endsReel(levels[19]), true, 'stage 20 ends reel IV');
+  assert.equal(plan.endsReel(levels[24]), true, 'stage 25 ends reel V');
   assert.equal(plan.endsReel(levels[3]), false, 'stage 4 does not');
   assert.equal(plan.next(levels[0]).id, 2, 'the next stage follows on with no menu');
 });

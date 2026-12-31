@@ -206,7 +206,12 @@ function updateDrop(state, dir, a) {
     return;
   }
   if (u < fallEnd) { a.phase = 'fall'; bottom = 1 + (FLOOR - 1) * ((u - WARN) / FALL_TIME); }
-  else if (u < holdEnd) { a.phase = 'hold'; bottom = FLOOR; }
+  else if (u < holdEnd) {
+    a.phase = 'hold'; bottom = FLOOR;
+    // The landing is the beat the whole drawer jumps on (§8 reel V).
+    const cycle = Math.floor((a.t + (a.def.offset || 0)) / every);
+    if (a.stompAt !== cycle) { a.stompAt = cycle; dir.events.push(a.def.art === 'button' ? 'stomp' : 'thud'); }
+  }
   else if (u < riseEnd) { a.phase = 'rise'; bottom = FLOOR - (FLOOR - 1) * ((u - holdEnd) / RISE_TIME); }
   else { a.phase = 'idle'; a.box = null; a.view = { kind: 'drop', x, w, phase: 'idle', shadow: 0 }; return; }
   a.view = { kind: 'drop', x, w, phase: a.phase, shadow: 1, bottom };
@@ -422,9 +427,23 @@ function updateChase(state, dir, a) {
 // ---------------------------------------------------------------- zone, dark
 
 function updateZone(state, dir, a) {
+  const kind = a.def.zoneKind || a.def.zone || 'belt';
+  let v = a.def.v || 0;
+  let warn = 0;
+  // §8 reel V: the drawer's battery belt throws its lever every few seconds, and the bounce pad is
+  // the only thing that makes the *sign* of a belt matter.
+  if (a.def.flip) {
+    const period = a.def.flip.period ?? 6;
+    const amp = a.def.flip.v ?? 1;
+    const u = mod(a.t, period * 2);
+    v = (u < period ? amp : -amp);
+    const left = u < period ? period - u : period * 2 - u;
+    warn = left < WARN ? 1 - left / WARN : 0;   // the battery yawns before it throws the lever
+  }
+  a.v = v;
   a.view = {
     kind: 'zone', phase: a.rubbed ? 'rubbed' : 'live',
-    x0: a.def.x0, x1: a.def.x1, zone: a.def.zoneKind || a.def.zone || 'belt', v: a.def.v || 0,
+    x0: a.def.x0, x1: a.def.x1, zone: kind, v, warn,
   };
 }
 
@@ -744,7 +763,7 @@ export function applyZones(state, dt) {
       if (p.x < a.def.x0 || p.x > a.def.x1) continue;
       if (kind === 'belt') {
         // A belt carries, but never into a wall: a body pushed inside a solid could not walk out.
-        const nx = p.x + (a.def.v || 1) * dt;
+        const nx = p.x + (a.v ?? a.def.v ?? 1) * dt;
         if (!collidesBox(state, nx, p.y)) p.x = nx;
         continue;
       }
