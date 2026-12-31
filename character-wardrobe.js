@@ -223,7 +223,7 @@ export function faceExtras(c, face, mode, detail) {
     }
   }
   if (face === 'glasses') {
-    c.strokeStyle = FACE_INK;
+    c.strokeStyle = INK;
     c.lineWidth = 2.2;
     c.lineCap = 'round';
     for (const side of [-1, 1]) {
