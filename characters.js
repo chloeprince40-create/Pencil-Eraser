@@ -845,20 +845,20 @@ function eraserSlab(c, model, half) {
       },
     };
   }
-  // school: a rounded slab with the top-right corner worn into a slant
+  // Mo's signature soft, slightly lopsided rubber block with a worn shoulder.
   return {
     top, bottom,
     path: (p) => {
       const r = 13;
-      p.moveTo(-half + r, top);
-      p.lineTo(half - 26, top);
-      p.lineTo(half, top + 24);
-      p.lineTo(half, bottom - r);
-      p.quadraticCurveTo(half, bottom, half - r, bottom);
-      p.lineTo(-half + r, bottom);
-      p.quadraticCurveTo(-half, bottom, -half, bottom - r);
-      p.lineTo(-half, top + r);
-      p.quadraticCurveTo(-half, top, -half + r, top);
+      p.moveTo(-half + r, top + 5);
+      p.quadraticCurveTo(-half * 0.42, top - 4, half - 30, top + 1);
+      p.quadraticCurveTo(half - 7, top + 4, half, top + 25);
+      p.lineTo(half - 2, bottom - 20);
+      p.quadraticCurveTo(half - 5, bottom + 3, half - 25, bottom);
+      p.lineTo(-half + 18, bottom - 2);
+      p.quadraticCurveTo(-half - 3, bottom - 4, -half, bottom - 22);
+      p.lineTo(-half + 2, top + 22);
+      p.quadraticCurveTo(-half + 3, top + 8, -half + r, top + 5);
       p.closePath();
     },
   };
