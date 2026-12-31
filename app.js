@@ -48,8 +48,8 @@ const I18N = {
     brief7: "Drop the note onto the pencil side, then rub the wall.", brief8: "Bounce, then rub the wall.",
     brief9: "Cross the crumbling floor quickly and rub the wall.", brief10: "Cross the crumbling floor and rub the wall.",
     brief11: "Wait for the timed gate to open, then rub the wall.", brief12: "Two timed gates: wait at each one, then rub the wall.",
-    brief13: "Step into the portal and come out the other side.", brief14: "Hold the plate to keep the gate open for the eraser.",
-    brief15: "Hold the plate and send the eraser through the portal, then rub the wall.", brief16: "Draw a bridge over the spikes, then rub the wall.",
+    brief13: "Clock face: rub the paper hand, bridge the pit, prop the gate.", brief14: "Fold: rub the paper hand, bridge the pit, then use the portal.",
+    brief15: "Cuckoo: rub the hand, bridge the pit, then cross the timed clip.", brief16: "Draw a bridge over the spikes, then rub the wall.",
     brief17: "The eraser stands on the ink pad to hold three gates open, then rubs the wall.", brief18: "Two bridges over two spike pits, then rub the wall.",
     brief19: "Step into the left portal to come out of the right one, then rub the wall.", brief20: "Two long bridges over the spikes, then rub the wall.",
     brief21: "Rub the first wall, then bridge the spikes with two strokes.", brief22: "Rub each wall in turn: the eraser does both.",
@@ -114,7 +114,7 @@ const I18N = {
     brief7: "Lâchez la note du côté du Crayon, puis gommez le mur.", brief8: "Rebondissez, puis gommez le mur.",
     brief9: "Traversez vite le sol qui s'effondre, puis gommez le mur.", brief10: "Traversez le sol qui s'effondre, puis gommez le mur.",
     brief11: "Attendez que la pince minuterie s'ouvre, puis gommez le mur.", brief12: "Deux pinces minuterie : attendez à chacune, puis gommez le mur.",
-    brief13: "Entrez dans l'enveloppe et ressortez de l'autre côté.", brief14: "Tenez le tampon pour garder la porte ouverte à la Gomme.",
+    brief13: "Horloge : gommez l'aiguille, pontez la fosse, calez la porte.", brief14: "Pli : gommez l'aiguille, pontez la fosse, puis prenez le portail.",
     brief15: "Tenez le tampon, envoyez la Gomme par l'enveloppe, puis gommez le mur.", brief16: "Tracez un pont au-dessus des pointes, puis gommez le mur.",
     brief17: "La Gomme se tient sur le tampon pour garder trois portes ouvertes, puis gomme le mur.", brief18: "Deux ponts au-dessus de deux fosses, puis gommez le mur.",
     brief19: "Entrez dans l'enveloppe de gauche pour ressortir à droite, puis gommez le mur.", brief20: "Deux longs ponts au-dessus des pointes, puis gommez le mur.",
@@ -264,7 +264,7 @@ function syncHooks() {
 
 /* ================= overlays ================= */
 const overlay = $('tvOverlay');
-function setOverlay(html, kind = '') { overlay.innerHTML = html; overlayKind = kind; }
+function setOverlay(html, kind = '') { overlay.innerHTML = html; overlayKind = kind; document.body.dataset.screen = kind || 'play'; }
 function hideOverlay() { setOverlay('', ''); }
 
 function broadcast(payload) { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'broadcast', payload })); } catch (e) { /* ignore */ } }
@@ -293,24 +293,31 @@ function drawRoomCast() {
 }
 function showRoomCode() {
   const tiles = roomCode.split('').map((ch, i) => `<span class="codeTile" style="--i:${i}">${ch}</span>`).join('');
+  const done = LEVELS.filter((L) => progress.get(L.id).cleared).length;
   setOverlay(`
-    <div class="panel homePanel">
-      <div class="homeTop">
-        <div><div class="logo">Ink <span class="amp">&amp;</span> Rubber</div>
-        <div class="logoSub">A stationery co-op · pencil &amp; eraser</div></div>
-        <div class="langRow">
-          <button class="chip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
-          <button class="chip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
+    <div class="homeStage">
+      <div class="homeCast homeCastP">
+        <div class="castCard"><canvas class="castCv" data-kind="pencil" width="220" height="270"></canvas><div class="castName">${T('charPencil')}</div><span class="pill ${readySlots.has(0) ? 'ok' : 'wait'}">${peerSlots.has(0) ? (readySlots.has(0) ? T('readyTag') + ' ✓' : T('choosing')) : T('waitingPlayer')}</span></div>
+      </div>
+      <div class="homeCenter">
+        <div class="homeKicker">A LIVING MANUSCRIPT</div>
+        <div class="logo homeLogo">Ink <span class="amp">&amp;</span> Rubber</div>
+        <div class="homeTagline">Two phones. One page. Neither of you gets out alone.</div>
+        <section class="homeCode">
+          <div class="codeLabel"><span class="kicker">${T('roomCode')}</span><span class="homeProgress">${done}/${LEVELS.length} PAGES</span></div>
+          <div class="codeTiles">${tiles}</div>
+          <p class="sub">${T('joinHint')}</p>
+        </section>
+        <div class="homeBar">
+          <button class="btn yellow" id="roomSelectBtn" type="button">${T('select')}</button>
+          <button class="btn ghost" id="roomSoundBtn" type="button">${T('soundTitle')}</button>
+          <button class="chip langChip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
+          <button class="chip langChip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
         </div>
       </div>
-      <section class="homeCode">
-        <div class="kicker">${T('roomCode')}</div>
-        <div class="codeTiles">${tiles}</div>
-        <p class="sub">${T('joinHint')}</p>
-      </section>
-      <section class="homeCast"><div class="castRow">${castCard('pencil', 0)}${castCard('eraser', 1)}</div>
-      <p class="small">${T('readyHint')}</p></section>
-      <div class="homeBar"><button class="btn ghost" id="roomSelectBtn" type="button">${T('select')}</button><button class="btn ghost" id="roomSoundBtn" type="button">${T('soundTitle')}</button></div>
+      <div class="homeCast homeCastE">
+        <div class="castCard"><canvas class="castCv" data-kind="eraser" width="220" height="270"></canvas><div class="castName">${T('charEraser')}</div><span class="pill ${readySlots.has(1) ? 'ok' : 'wait'}">${peerSlots.has(1) ? (readySlots.has(1) ? T('readyTag') + ' ✓' : T('choosing')) : T('waitingPlayer')}</span></div>
+      </div>
     </div>`, 'room');
   drawRoomCast();
   const rsb = $('roomSelectBtn'); if (rsb) rsb.onclick = () => showLevelSelect();
@@ -325,6 +332,7 @@ function showCountdown(n) {
     <div class="panel countPanel">
       <div class="kicker">${T('level')} ${currentLevel + 1}</div>
       <h2>${LEVELS[currentLevel].name}</h2>
+      <p class="lvlSub">${LEVELS[currentLevel].tag || ''}</p>
       <div id="countdownNum">${n}</div>
     </div>`, 'countdown');
 }
@@ -504,9 +512,11 @@ function showLevelSelect() {
     card.disabled = !open;
     card.className = 'lvlCard' + (i === currentLevel ? ' current' : '') + (cleared ? ' cleared' : '') + (open ? '' : ' locked');
     card.style.setProperty('--i', i);
-    card.innerHTML = `<canvas width="240" height="140"></canvas>
+    const lockBadge = open ? '' : `<span class="lockBadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span>`;
+    card.innerHTML = `<canvas width="240" height="140"></canvas>${lockBadge}
       <div class="lvlNum">${T('level')} ${i + 1}</div>
       <div class="lvlName">${open ? L.name : T('locked')}</div>
+      <div class="lvlTag">${open && L.tag ? L.tag : ''}</div>
       <div class="lvlStars">${[0, 1, 2].map((i) => `<span class="mark ${i < st ? 'on' : ''}"></span>`).join('')}</div>
       <div class="lvlTime">${bt ? T('best') + ' ' + bt.toFixed(1) + 's' : ''}</div>`;
     drawThumb(card.querySelector('canvas'), L);
@@ -831,6 +841,7 @@ function startLevel(i) {
   anim.startLevel({ chapter: chapterOf(LEVELS[i].id) });
   announce(EV.LEVEL_START, { kind: 'level', x: 0, y: 0, power: i });
   FX.reset();
+  document.body.dataset.screen = 'play';
   hideOverlay();
   boardDirty = true;
   syncHooks();
@@ -1635,6 +1646,116 @@ function drawShadowBand(c, px, py, t) {
   c.fillStyle = sh; c.fillRect(px, py, t, t * 0.22);
 }
 
+// A set-piece is a drawing that lives on the page behind the tiles: level 13 is a clock face that
+// has fallen onto the paper, with its own slow hands. Decoration only; the tiles still decide play.
+function drawSetpiece(now, ox, oy, t, W, H) {
+  const L = LEVELS[currentLevel];
+  if (!L || !L.setpiece) return;
+  const c = ctx;
+  if (L.setpiece === 'fold') {
+    // A letter folded down the middle: two soft paper flaps and a crease that catches the light.
+    const creaseX = ox + W * t * 0.5;
+    c.save();
+    c.globalAlpha = 0.12;
+    c.fillStyle = '#C9A36B';
+    c.beginPath();
+    c.moveTo(ox, oy); c.lineTo(creaseX, oy); c.lineTo(creaseX + W * t * 0.06, oy + H * t); c.lineTo(ox, oy + H * t); c.closePath(); c.fill();
+    c.globalAlpha = 0.1;
+    c.fillStyle = '#FFF8E6';
+    c.beginPath();
+    c.moveTo(creaseX, oy); c.lineTo(ox + W * t, oy); c.lineTo(ox + W * t, oy + H * t); c.lineTo(creaseX + W * t * 0.06, oy + H * t); c.closePath(); c.fill();
+    c.globalAlpha = 0.45;
+    c.strokeStyle = '#8A6A3C'; c.lineWidth = Math.max(1.5, t * 0.02);
+    c.beginPath(); c.moveTo(creaseX, oy + t * 0.3); c.lineTo(creaseX + W * t * 0.06, oy + H * t - t * 0.3); c.stroke();
+    c.globalAlpha = 0.2; c.lineWidth = Math.max(1, t * 0.008);
+    for (let k = 1; k < 5; k++) {
+      const y = oy + H * t * (k / 5);
+      c.beginPath(); c.moveTo(creaseX - W * t * 0.08, y); c.lineTo(creaseX + W * t * 0.02, y + t * 0.12); c.stroke();
+    }
+    c.restore();
+    return;
+  }
+  if (L.setpiece === 'cuckoo') {
+    // A cuckoo clock on the page: a little chalet, a round dial, a bird on its perch and a
+    // pendulum that keeps time with the level's timed clip.
+    const cx = ox + W * t * 0.5, cy = oy + H * t * 0.36;
+    const s = Math.min(W, H) * t * 0.09;
+    c.save();
+    c.globalAlpha = 0.18;
+    c.fillStyle = '#8A6A3C';
+    c.beginPath();
+    c.moveTo(cx - s * 2.4, cy); c.lineTo(cx, cy - s * 2.7); c.lineTo(cx + s * 2.4, cy); c.closePath(); c.fill();
+    c.fillRect(cx - s * 1.8, cy, s * 3.6, s * 2.5);
+    c.globalAlpha = 0.42;
+    c.strokeStyle = '#5B4430'; c.lineWidth = Math.max(1.5, s * 0.08);
+    c.beginPath(); c.arc(cx, cy + s * 0.4, s * 0.9, 0, TAU); c.stroke();
+    c.beginPath(); c.moveTo(cx, cy + s * 2.5); c.lineTo(cx + Math.sin(now / 900) * s * 0.1, cy + s * 4.3); c.stroke();
+    c.beginPath(); c.arc(cx + Math.sin(now / 900) * s * 0.1, cy + s * 4.5, s * 0.3, 0, TAU); c.stroke();
+    // The bird pops out on the half hour.
+    const pop = clamp((Math.sin(now / 2400) - 0.4) * 3, 0, 1);
+    c.globalAlpha = 0.3 + pop * 0.2;
+    c.fillStyle = '#C4362F';
+    c.beginPath(); c.ellipse(cx + s * 1.9 + pop * s * 1.1, cy - s * 0.3, s * 0.55, s * 0.36, -0.2, 0, TAU); c.fill();
+    c.fillStyle = '#E3A83B'; c.beginPath(); c.moveTo(cx + s * 2.4 + pop * s * 1.1, cy - s * 0.3); c.lineTo(cx + s * 2.9 + pop * s * 1.1, cy - s * 0.42); c.lineTo(cx + s * 2.4 + pop * s * 1.1, cy - s * 0.16); c.closePath(); c.fill();
+    c.globalAlpha = 0.25;
+    c.fillStyle = '#FFF8E6';
+    c.fillRect(cx - s * 0.55, cy + s * 0.9, s * 1.1, s * 0.55);
+    c.restore();
+    return;
+  }
+  if (L.setpiece !== 'clock') return;
+  const cx = ox + W * t * 0.5, cy = oy + H * t * 0.48;
+  const R = Math.min(W, H) * t * 0.38;
+  c.save();
+  c.lineCap = 'round';
+  // The dial is a ghost of a clock: printed in sepia, not a second layer of wall.
+  c.globalAlpha = 0.2;
+  c.fillStyle = '#D9C49A';
+  c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
+  c.globalAlpha = 0.5;
+  c.strokeStyle = '#6A555A'; c.lineWidth = Math.max(2, R * 0.012);
+  c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
+  c.globalAlpha = 0.3; c.lineWidth = Math.max(1, R * 0.006);
+  c.beginPath(); c.arc(cx, cy, R * 0.93, 0, TAU); c.stroke();
+  // Hours: twelve heavy ticks, with the quarters a little longer.
+  c.globalAlpha = 0.45;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU - Math.PI / 2;
+    const long = i % 3 === 0;
+    const r0 = R * (long ? 0.8 : 0.86), r1 = R * 0.93;
+    c.lineWidth = Math.max(1.5, R * (long ? 0.017 : 0.009));
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    c.stroke();
+  }
+  // Roman numerals, set in the paper's own face.
+  c.globalAlpha = 0.34;
+  c.fillStyle = '#3C2E32';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  c.font = `${Math.round(R * 0.12)}px "Courier Prime", monospace`;
+  numerals.forEach((n, i) => {
+    const a = (i / 12) * TAU - Math.PI / 2;
+    c.fillText(n, cx + Math.cos(a) * R * 0.68, cy + Math.sin(a) * R * 0.68);
+  });
+  // Hands: one slow, one brisk, both with a soft shadow like marks on the page.
+  const sec = now / 1000;
+  const hands = [
+    { a: sec * 0.05 - Math.PI / 2, len: R * 0.45, w: R * 0.035, col: 'rgba(29,22,25,.55)' },
+    { a: sec * 0.35 - Math.PI / 2, len: R * 0.66, w: R * 0.022, col: 'rgba(196,54,47,.6)' },
+  ];
+  for (const h of hands) {
+    c.globalAlpha = 0.8;
+    c.strokeStyle = h.col; c.lineWidth = h.w;
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(h.a) * h.len, cy + Math.sin(h.a) * h.len); c.stroke();
+  }
+  c.globalAlpha = 0.7;
+  c.fillStyle = '#C4362F';
+  c.beginPath(); c.arc(cx, cy, R * 0.04, 0, TAU); c.fill();
+  c.restore();
+}
+
 function drawDynamicTiles(V, now, ox, oy, t) {
   const L = LEVELS[currentLevel];
   const G = V.grid;
@@ -1684,6 +1805,24 @@ function approach(map, key, target, dt) {
 /* ---------- ink ---------- */
 // The pencil's ink colour (its look): every stroke on the TV uses it.
 const INK_COLOURS = { graphite: '#3A2A3F', blue: '#2D5BBF', red: '#C8382F', green: '#2A8A4E', violet: '#7B3FB5' };
+// Wet ink: the stroke is drawn on the TV while the finger is still moving, so the line follows
+// the hand instead of appearing only after the lift. The settled stroke is applied on release.
+function drawWetStroke(ox, oy, t) {
+  const c = ctx;
+  const line = (pts, col, lw, alpha) => {
+    if (!pts || pts.length < 2) return;
+    c.save();
+    c.globalAlpha = alpha;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath();
+    pts.forEach((pt, i) => { const x = ox + pt.x * t, y = oy + pt.y * t; if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+    c.strokeStyle = col; c.lineWidth = lw; c.stroke();
+    c.restore();
+  };
+  if (phoneInputs[0] && phoneInputs[0].draw) line(phoneInputs[0].drawStroke, 'rgba(58,42,63,.72)', Math.max(2, t * 0.3), 0.72);
+  if (phoneInputs[1] && phoneInputs[1].rub) line(phoneInputs[1].rubStroke, 'rgba(255,248,232,.9)', Math.max(2, t * 0.4), 0.55);
+}
+
 function drawInk(V, ox, oy, t) {
   if (!V.inkStrokes || !V.inkStrokes.length) return;
   const c = ctx;
@@ -2176,6 +2315,11 @@ function drawIntroSequence(c, o, u) {
     const title = (L.name || '').toUpperCase();
     const shown = title.slice(0, Math.max(1, Math.floor(title.length * clamp((u - 0.18) / 0.35, 0, 1))));
     c.fillText(shown, ox + W * t * 0.5, oy + t * 0.55);
+    if (L.tag) {
+      c.globalAlpha = Math.max(0, fade) * 0.62;
+      c.font = `${Math.round(t * 0.12)}px "Courier Prime", monospace`;
+      c.fillText(L.tag, ox + W * t * 0.5, oy + t * 0.74);
+    }
     c.globalAlpha = 1;
   }
   // A soft vignette while the page settles.
@@ -2199,6 +2343,79 @@ function drawAudioDiag(c, w, h) {
   c.font = '11px "Courier Prime", monospace';
   c.textAlign = 'left';
   lines.forEach((l, i) => c.fillText(l, w - 320, 32 + i * 15));
+  c.restore();
+}
+
+// Screen-space finish for the TV: a warm desk lamp from the upper left and soft shaded edges.
+// It ties the sheet, the blotter and the HUD into one lit scene without touching the page art.
+function drawScreenGrade(c, w, h) {
+  c.save();
+  let g = c.createRadialGradient(w * 0.26, h * 0.08, 0, w * 0.26, h * 0.08, w * 0.8);
+  g.addColorStop(0, 'rgba(255,224,160,.12)');
+  g.addColorStop(0.45, 'rgba(255,224,160,.03)');
+  g.addColorStop(1, 'rgba(20,12,8,0)');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  g = c.createRadialGradient(w / 2, h * 0.52, Math.min(w, h) * 0.36, w / 2, h * 0.52, Math.max(w, h) * 0.72);
+  g.addColorStop(0, 'rgba(18,12,9,0)');
+  g.addColorStop(0.65, 'rgba(18,12,9,.08)');
+  g.addColorStop(1, 'rgba(18,12,9,.34)');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.restore();
+}
+
+// Stationery resting on the blotter at the foot of the title page: shavings, crumbs and a paper clip.
+// Decoration only, in screen space, kept clear of the room code and the cast.
+function drawRoomDoodles(c, w, h) {
+  const u = Math.min(w / 1600, h / 900);
+  if (u <= 0) return;
+  c.save();
+  c.translate(w / 2, h);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+
+  const shaving = (x, y, s, rot, tone) => {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.shadowColor = 'rgba(24,16,10,.28)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.strokeStyle = 'rgba(112,74,38,.55)'; c.lineWidth = 15;
+    c.beginPath(); c.moveTo(-26, 4); c.bezierCurveTo(-18, -19, -3, -15, 4, -4); c.bezierCurveTo(10, 6, 21, 4, 25, -9); c.stroke();
+    c.shadowColor = 'transparent';
+    c.strokeStyle = tone; c.lineWidth = 11;
+    c.beginPath(); c.moveTo(-26, 4); c.bezierCurveTo(-18, -19, -3, -15, 4, -4); c.bezierCurveTo(10, 6, 21, 4, 25, -9); c.stroke();
+    c.strokeStyle = 'rgba(255,248,226,.75)'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(-24, 1); c.bezierCurveTo(-17, -15, -5, -12, 1, -3); c.bezierCurveTo(9, 8, 20, 4, 22, -7); c.stroke();
+    c.strokeStyle = 'rgba(243,186,196,.85)'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(-19, 9); c.bezierCurveTo(-10, 1, 1, 4, 8, 11); c.stroke();
+    c.restore();
+  };
+  shaving(-565 * u, -88 * u, u, -0.22, '#EACB8E');
+  shaving(-505 * u, -66 * u, 0.78 * u, 0.5, '#F1D6A1');
+
+  for (const [x, y, rx, ry, rot] of [[-410, -54, 7, 4, 0.3], [-358, -66, 5, 3.4, -0.5], [-300, -52, 6, 3.6, 0.8], [-610, -40, 4.5, 3, 0.1], [-268, -70, 3.4, 2.4, -0.2]]) {
+    c.save(); c.translate(x * u, y * u); c.rotate(rot);
+    c.fillStyle = 'rgba(60,38,30,.22)'; c.beginPath(); c.ellipse(1.8 * u, 2 * u, rx * u, ry * u, 0, 0, TAU); c.fill();
+    c.fillStyle = '#F0B8C4'; c.beginPath(); c.ellipse(0, 0, rx * u, ry * u, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,245,240,.65)'; c.beginPath(); c.ellipse(-rx * 0.2 * u, -ry * 0.25 * u, rx * 0.42 * u, ry * 0.34 * u, 0, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(112,68,76,.45)'; c.lineWidth = 1.2 * u; c.beginPath(); c.ellipse(0, 0, rx * u, ry * u, 0, 0, TAU); c.stroke();
+    c.restore();
+  }
+
+  c.save(); c.translate(470 * u, -74 * u); c.rotate(0.32); c.scale(u, u);
+  const wire = (lw, col, dx, dy) => {
+    c.save(); c.translate(dx, dy);
+    c.shadowColor = 'rgba(24,16,10,.28)'; c.shadowBlur = 7; c.shadowOffsetY = 4;
+    c.strokeStyle = col; c.lineWidth = lw;
+    c.beginPath(); c.moveTo(-13, 22); c.lineTo(-13, -17); c.quadraticCurveTo(-13, -27, -3, -27); c.quadraticCurveTo(7, -27, 7, -17); c.lineTo(7, 27); c.quadraticCurveTo(7, 37, 17, 37); c.quadraticCurveTo(27, 37, 27, 27); c.lineTo(27, -8); c.stroke();
+    c.restore();
+  };
+  wire(9, 'rgba(64,68,72,.7)', 0, 0);
+  wire(5, '#B9C1C4', 0, 0);
+  wire(2, 'rgba(255,255,250,.8)', -1.2, -1.2);
+  c.restore();
+
+  c.fillStyle = 'rgba(42,42,48,.18)';
+  for (let i = 0; i < 16; i++) {
+    const x = (300 + (i * 173) % 310) * u, y = (-44 - (i * 37) % 34) * u;
+    c.beginPath(); c.arc(x, y, (1 + (i % 3) * 0.5) * u, 0, TAU); c.fill();
+  }
   c.restore();
 }
 
@@ -2245,9 +2462,11 @@ function drawTv(now) {
     ctx.scale(1 + flex * 0.004, 1 - flex * 0.003);
     ctx.translate(-cxp, -cyp);
   }
+  drawSetpiece(now, ox, oy, t, W, H);
   drawDynamicTiles(V, now, ox, oy, t);
   drawDoors(V, now, ox, oy, t);
   drawInk(V, ox, oy, t);
+  drawWetStroke(ox, oy, t);
   drawMotes(now, ox, oy, t, W, H);
   const pp = V.players.pencil, ep = V.players.eraser;
   const overlap = Math.abs(pp.x - ep.x) < 0.75 && Math.abs(pp.y - ep.y) < 0.9;
@@ -2257,7 +2476,10 @@ function drawTv(now) {
   wasDeadDraw = !!V.dead;
   const dying = V.dead ? Math.min(1, Math.max(0, (now - deathAt) / 500)) : 0;
   const rise = Math.min(1, Math.max(0, (now - respawnAt) / 420));
-  if (!V.dead || dying < 1) {
+  // The title screen has its own cast: the preview pair stays off the stage behind it.
+  const screenNow = document.body.dataset.screen || 'play';
+  const showSceneCast = showcase || ['play', 'pause', 'clear', 'countdown'].includes(screenNow);
+  if (showSceneCast && (!V.dead || dying < 1)) {
     drawPlayer('eraser', ep, o, now, eOff, dying, rise);
     drawPlayer('pencil', pp, o, now, pOff, dying, rise);
   }
@@ -2267,6 +2489,9 @@ function drawTv(now) {
   // Loose paper crosses in front of play, but never hides it (§45).
   backdrop.drawFront({ ctx, ox, oy, t, W, H, camera: cam });
   ctx.restore();
+
+  drawScreenGrade(ctx, canvas.width, canvas.height);
+  if ((document.body.dataset.screen || 'play') === 'room') drawRoomDoodles(ctx, canvas.width, canvas.height);
 
   // Cinematic passes, in screen space so they frame the page rather than move with it.
   drawPageTurn(ctx, canvas.width / dpr, canvas.height / dpr, anim.world.pageTurn);
@@ -2995,6 +3220,7 @@ function bindTap(btnId, cb) {
 /* ---------- pad: drawing input (pencil) and rubbing input (eraser) ---------- */
 let pad = null, padCtx = null;
 let livePadStroke = [];
+let padAnchor = null; // the character's place when the stroke began: the pad stays still under the finger
 function myPos() {
   const p = phoneChar === 'pencil' ? phonePencilPos : phoneEraserPos;
   if (p && (p.x !== 0 || p.y !== 0)) return p;
@@ -3018,8 +3244,11 @@ function setupPad() {
     if (e.cancelable) e.preventDefault();
     try { if (e.pointerId !== undefined) pad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     padOrigin = myPos();
+    padAnchor = padOrigin;
     stroke = [pointOf(e)];
     livePadStroke = stroke;
+    phoneInputState.drawStroke = phoneChar === 'pencil' ? (stroke.length > 360 ? stroke.slice(-360) : stroke) : [];
+    phoneInputState.rubStroke = phoneChar === 'eraser' ? (stroke.length > 360 ? stroke.slice(-360) : stroke) : [];
     window.__padStroke = stroke;
     drawPadPreview(performance.now());
   };
@@ -3031,6 +3260,8 @@ function setupPad() {
     if (Math.hypot(p.x - last.x, p.y - last.y) < 0.05) return;
     stroke.push(p);
     livePadStroke = stroke;
+    if (phoneChar === 'pencil') phoneInputState.drawStroke = stroke.length > 360 ? stroke.slice(-360) : stroke;
+    else phoneInputState.rubStroke = stroke.length > 360 ? stroke.slice(-360) : stroke;
     window.__padStroke = stroke;
     drawPadPreview(performance.now());
   };
@@ -3040,14 +3271,24 @@ function setupPad() {
     phoneInputState.draw = false; phoneInputState.rub = false;
     if (e && e.cancelable) e.preventDefault();
     padOrigin = null;
-    const s = stroke.slice();
+    let s = stroke.slice();
     if (s.length >= 2 && ws && ws.readyState === 1) {
+      // A long scribble is thinned before sending so the room never rejects the whole stroke.
+      if (s.length > 380) {
+        const step = Math.ceil(s.length / 380), thin = [];
+        for (let i = 0; i < s.length; i += step) thin.push(s[i]);
+        if (thin[thin.length - 1] !== s[s.length - 1]) thin.push(s[s.length - 1]);
+        s = thin;
+      }
       const type = phoneChar === 'pencil' ? 'draw' : 'rub';
       ws.send(JSON.stringify({ type, slot: phoneSlot, id: ++strokeId, stroke: s }));
       buzz('stroke');
     }
     stroke = [];
     livePadStroke = stroke;
+    padAnchor = null;
+    phoneInputState.drawStroke = [];
+    phoneInputState.rubStroke = [];
     window.__padStroke = stroke;
     drawPadPreview(performance.now());
   };
@@ -3075,7 +3316,7 @@ function drawPadPreview(now) {
   const w = pad.width, h = pad.height;
   const S = PAD_SPAN, scale = w / S;
   const L = LEVELS[phoneLevelIndex] || LEVELS[0];
-  const me = myPos();
+  const me = (padAnchor && (phoneInputState.draw || phoneInputState.rub)) ? padAnchor : myPos();
   const other = phoneChar === 'pencil' ? phoneEraserPos : phonePencilPos;
   const cx = me.x, cy = me.y;
   const toPx = (gx, gy) => ({ x: w / 2 + (gx - cx) * scale, y: h / 2 + (gy - cy) * scale });
@@ -3178,6 +3419,9 @@ function drawPadPreview(now) {
 function initPhone() {
   $('phone').hidden = false;
   $('tv').hidden = true;
+  const phLoad = $('tvLoad');
+  if (phLoad) { phLoad.classList.add('gone'); phLoad.hidden = true; }
+  document.querySelectorAll('.phoneCv').forEach((cv) => drawAvatar(cv.getContext('2d'), cv.dataset.kind, cv.width / 2, cv.height / 2, cv.width / 2 - 6, SKIN[cv.dataset.kind]));
   setupPad();
   // A phone that dropped remembers its room, so it can rejoin with the same code and keep its character.
   try { const last = localStorage.getItem('pe_last_code'); if (last && /^[A-Z0-9]{4}$/.test(last)) $('codeInput').value = last; } catch (e) { /* storage off */ }
