@@ -1,10 +1,11 @@
 /* Pencil & Eraser — the cast (Midnight Reel build spec §3)
  *
  * Flat printed stationery: every shape is one flat fill with a tidy ink outline 5 units wide, one
- * soft shadow shape on its right, one small highlight on its upper left. Limbs are short noodles
- * with a small mitten hand or a neat small shoe at the end. Tilly is a straight hex pencil with a
- * ferrule and pink eraser at the base; Mo is a rounded block eraser in a tidy blue band overall.
- * Eyes are soft dark ink ovals with one small round highlight each. Nothing here uses a gradient,
+ * soft shadow shape on its right, one small highlight on its upper left. Limbs are cream noodles in
+ * a thin ink rim, ending in a traced glove (a palm, three fingers, a thumb and a cuff) or a bean
+ * boot on a flat sole. Tilly is a straight hex pencil with a sharpened cone, a slim lead, a ferrule
+ * and a pink eraser at the base; Mo is a rounded block eraser in a blue paper sleeve with a label.
+ * Eyes are soft dark ink ovals with one round catchlight each (and a small echo at full detail). Nothing here uses a gradient,
  * a blur or a random number: the boiling line is three fixed offsets swapped eight times a second
  * off the passed-in clock.
  *
@@ -126,13 +127,16 @@ function eye(c, x, y, lookX, lookY, mode, detail, side) {
   const tall = detail >= 2 ? 1 : 0.84;
   const ox = clamp(lookX, -1, 1) * 1.8;
   const oy = clamp(lookY, -1, 1) * 2.2;
-  facet(c, (q) => q.ellipse(x + ox, y + oy, 5.8, 8.2 * tall, 0, 0, TAU), INK);
+  // A flat ink oval, a shade taller than wide: the eye the sheet asks for, with a soft lid over it.
+  facet(c, (q) => q.ellipse(x + ox, y + oy, 6.2, 8.6 * tall, 0, 0, TAU), INK);
   if (mode === 'star') {
     starPupil(c, x + ox, y + oy, 3.4);
     return;
   }
-  // One round highlight, upper left of the oval.
-  facet(c, (q) => q.arc(x + ox - 1.9, y + oy - 2.8, detail >= 2 ? 1.9 : 1.5, 0, TAU), PAPER);
+  // One big catchlight and, on the full-detail face, a small echo below it.
+  facet(c, (q) => q.arc(x + ox - 2.0, y + oy - 3.0, detail >= 2 ? 2.1 : 1.6, 0, TAU), PAPER);
+  if (detail >= 2) facet(c, (q) => q.arc(x + ox + 2.0, y + oy + 3.4, 1.1, 0, TAU), PAPER);
+
 }
 
 const BROW_ANGLE = { flat: 0, up: -0.16, down: 0.22, worried: -0.3, angry: 0.4 };
@@ -162,7 +166,7 @@ function mouth(c, x, y, mode, detail) {
 
 function mouthShape(c, mode, detail) {
   if (mode === 'grin') {
-    // A small open smile in dark ink: friendly, with no pink blob.
+    // A small open smile in dark ink: friendly, with one rose tongue and no pink blob.
     facet(c, (q) => {
       q.moveTo(-8.6, -1.4);
       q.quadraticCurveTo(0, 1.2, 8.6, -1.4);
@@ -170,6 +174,9 @@ function mouthShape(c, mode, detail) {
       q.quadraticCurveTo(-6.4, 9.6, -8.6, -1.4);
       q.closePath();
     }, INK);
+    if (detail >= 2) {
+      facet(c, (q) => q.ellipse(0, 7.0, 4.4, 2.6, 0, 0, Math.PI), '#E58C8A');
+    }
     return;
   }
   if (mode === 'o') {
@@ -213,10 +220,11 @@ function mouthShape(c, mode, detail) {
     }, 3.2);
     return;
   }
+  // The resting smile: one generous curve with rounded corners.
   detailLine(c, (q) => {
-    q.moveTo(-7.6, 0);
-    q.quadraticCurveTo(0, 6.4, 7.6, 0);
-  }, 3.2);
+    q.moveTo(-8.2, -1.0);
+    q.quadraticCurveTo(0, 7.6, 8.2, -1.0);
+  }, 3.6);
 }
 
 const MOUTH_FOR = {
@@ -250,8 +258,8 @@ function face(c, kind, p, look, detail) {
     }
     if (style === 'monocle') monocle(c, gap, y, detail);
   }
-  brow(c, -gap, y - 16, p.brow || 'flat', -1, detail);
-  brow(c, gap, y - 16, p.brow || 'flat', 1, detail);
+  brow(c, -gap, y - 17.5, p.brow || 'flat', -1, detail);
+  brow(c, gap, y - 17.5, p.brow || 'flat', 1, detail);
   mouth(c, 0, y + 17, p.mouth || 'smile', detail);
   // Two flat rose cheeks: the only other colour on the face.
   if (detail >= 2) {
@@ -280,50 +288,73 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   const tipW = Math.max(5, half * 0.3);
   const barrelH = FERRULE_TOP - top;
   const hands = handPoints('pencil', p, lean, detail);
-  const feetPose = footPoints(p, foot, 16);
+  const feetPose = footPoints(p, foot * 1.15, 16);
 
   // Back arm, then legs, then the body: the spec's draw order.
   armTo(c, 'pencil', hands.left, -1, body, detail, gloves);
   legTo(c, hip, PENCIL_BOTTOM, feetPose.left, -1, detail, shoes, time);
   legTo(c, hip, PENCIL_BOTTOM, feetPose.right, 1, detail, shoes, time);
 
-  // The sharpened end: a clean wood cone and a straight graphite tip, drawn behind the barrel.
+  // The sharpened end: a tapered wood cone with a real point of lead on top. The lead is a long
+  // slim cone, not a cap: that is the one shape that says "pencil" at a glance.
+  const leadLen = clamp((top - crown) * 0.36, 11, 17);
+  const woodY = crown + leadLen;                      // where the wood ends and the lead starts
+  const tipLen = leadLen;
+  const leadW = Math.max(4.4, half * 0.2);
+  const leadTop = crown + 2.4;
   inked(c, (q) => {
     q.moveTo(-half, top);
-    q.lineTo(-tipW, wood);
-    q.lineTo(tipW, wood);
+    q.lineTo(-leadW * 1.15, woodY + 0.6);
+    q.quadraticCurveTo(0, woodY - 1.4, leadW * 1.15, woodY + 0.6);
     q.lineTo(half, top);
     q.closePath();
   }, WOOD);
+  // The lit left plane of the cone, then the shadowed right plane.
   facet(c, (q) => {
-    q.moveTo(half * 0.12, top);
-    q.lineTo(tipW, wood);
-    q.lineTo(half, top);
+    q.moveTo(-half * 0.94, top + 0.6);
+    q.lineTo(-leadW * 1.1, woodY - 0.2);
+    q.lineTo(-leadW * 0.06, woodY - 0.2);
+    q.lineTo(-half * 0.1, top + 0.6);
+    q.closePath();
+  }, '#F5D6B4');
+  facet(c, (q) => {
+    q.moveTo(half * 0.1, top + 0.6);
+    q.lineTo(leadW * 0.06, woodY - 0.2);
+    q.lineTo(leadW * 1.1, woodY - 0.2);
+    q.lineTo(half * 0.94, top + 0.6);
     q.closePath();
   }, WOOD_LO);
+  // The sharpened rim where the lacquer stops.
+  detailLine(c, (q) => {
+    q.moveTo(-half + 1.2, top + 2.0);
+    q.quadraticCurveTo(0, top - 1.8, half - 1.2, top + 2.0);
+  }, 2.2, WOOD_LO, 0.9);
   if (p.smearTips) {
     for (let i = 1; i <= 2; i++) {
       c.save();
       c.globalAlpha *= 0.22;
       facet(c, (q) => {
-        q.moveTo(-4, wood);
-        q.quadraticCurveTo(i * 10, wood - 14, i * 15, crown + i * 5);
-        q.quadraticCurveTo(4, wood - 4, 4, wood);
+        q.moveTo(-4, woodY);
+        q.quadraticCurveTo(i * 10, woodY - 12, i * 15, crown + i * 4);
+        q.quadraticCurveTo(4, woodY - 4, 4, woodY);
       }, GRAPHITE);
       c.restore();
     }
   }
+  // The lead: a slim triangle with a rounded point, so it stays readable when the sprite is 40px tall.
   inked(c, (q) => {
-    q.moveTo(-tipW, wood);
-    q.lineTo(0, crown);
-    q.lineTo(tipW, wood);
+    q.moveTo(-leadW, woodY + 0.4);
+    q.lineTo(-0.9, leadTop + 1.0);
+    q.quadraticCurveTo(0, leadTop - 1.8, 0.9, leadTop + 1.0);
+    q.lineTo(leadW, woodY + 0.4);
     q.closePath();
   }, GRAPHITE);
   if (detail >= 2) {
     facet(c, (q) => {
-      q.moveTo(-tipW * 0.45, wood);
-      q.lineTo(-tipW * 0.05, wood);
-      q.lineTo(-0.6, crown + (wood - crown) * 0.55);
+      q.moveTo(-leadW * 0.82, woodY);
+      q.lineTo(-0.7, leadTop + 2.0);
+      q.lineTo(-0.1, leadTop + 2.0);
+      q.lineTo(-leadW * 0.2, woodY);
       q.closePath();
     }, GRAPHITE_HI);
   }
@@ -339,12 +370,11 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   c.restore();
   highlight(c, -half * 0.66, top + 12, Math.max(4, half * 0.14), barrelH - 26, 0.5);
   if (detail >= 2) {
+    // One soft corner where the lit face turns away: the hex is read from the shading, not from rules.
     detailLine(c, (q) => {
-      q.moveTo(-half * 0.4, top + 5);
-      q.lineTo(-half * 0.4, FERRULE_TOP - 5);
-      q.moveTo(half * 0.4, top + 5);
-      q.lineTo(half * 0.4, FERRULE_TOP - 5);
-    }, 2.4, INK, 0.45);
+      q.moveTo(-half * 0.42, top + 6);
+      q.lineTo(-half * 0.42, FERRULE_TOP - 6);
+    }, 2.0, INK, 0.22);
   }
   pencilMaterialDetails(c, half, detail, time, !!(opts.reduceMotion || opts.reduce));
 
@@ -359,8 +389,9 @@ function drawTilly(c, look, body, p, detail, time, opts) {
       q.lineTo(half * 0.88, FERRULE_BOTTOM - 3);
     }, 1.8, INK, 0.5);
   }
-  inked(c, (q) => q.roundRect(-half * 0.84, FERRULE_BOTTOM, half * 1.68, PENCIL_BOTTOM - FERRULE_BOTTOM, 4), PENCIL_ERASER);
-  facet(c, (q) => q.rect(half * 0.34, FERRULE_BOTTOM + 1.5, half * 0.48, PENCIL_BOTTOM - FERRULE_BOTTOM - 3), PENCIL_ERASER_LO);
+  inked(c, (q) => q.roundRect(-half * 0.9, FERRULE_BOTTOM, half * 1.8, PENCIL_BOTTOM - FERRULE_BOTTOM + 1, 4), PENCIL_ERASER);
+  facet(c, (q) => q.roundRect(half * 0.3, FERRULE_BOTTOM + 1.2, half * 0.52, PENCIL_BOTTOM - FERRULE_BOTTOM - 2.2, 2), PENCIL_ERASER_LO);
+  if (detail >= 2) highlight(c, -half * 0.62, FERRULE_BOTTOM + 1.6, Math.max(2.4, half * 0.16), PENCIL_BOTTOM - FERRULE_BOTTOM - 3, 0.45);
 
   if (!p.smear) {
     face(c, 'pencil', p, look, detail);
@@ -385,61 +416,67 @@ function drawMo(c, look, body, p, detail, time, opts) {
   const lean = clamp(num(p.lean, 0), -30, 30);
   const k = half / 46;
   const hands = handPoints('eraser', p, lean, detail);
-  const feetPose = footPoints(p, foot, 14);
+  const feetPose = footPoints(p, foot * 1.18, 14);
 
   armTo(c, 'eraser', hands.left, -1, body, detail, gloves);
   legTo(c, hip, body.bottom, feetPose.left, -1, detail, shoes, time);
   legTo(c, hip, body.bottom, feetPose.right, 1, detail, shoes, time);
 
-  // The block: a neat rounded slab of pink rubber.
+  // The block: a neat rounded slab of pink rubber, cleanly inked.
   const slab = (q) => q.roundRect(-half, top, half * 2, bottom - top, 16);
   inked(c, slab, RUBBER);
   c.save();
   c.beginPath();
   slab(c);
   c.clip();
-  facet(c, (q) => q.rect(half * 0.42, top - 2, half * 0.7, bottom - top + 4), RUBBER_LO);
-  // One tidy blue band wraps the lower part of the block.
-  facet(c, (q) => q.rect(-half - 2, MO_BAND_TOP, half * 2 + 4, bottom - MO_BAND_TOP + 4), sleeve.mid);
-  facet(c, (q) => q.rect(half * 0.42, MO_BAND_TOP, half * 0.7, bottom - MO_BAND_TOP + 4), sleeve.lo);
+  facet(c, (q) => q.rect(half * 0.44, top - 2, half * 0.7, bottom - top + 4), RUBBER_LO);
   c.restore();
-  highlight(c, -half * 0.68, top + 12, Math.max(5, half * 0.13), 24, 0.4);
+  highlight(c, -half * 0.62, top + 13, Math.max(5, half * 0.12), 26, 0.4);
   rubberMaterialDetails(c, half, detail, opts.rubs);
-  // The tidy outline goes on last, so the band and the slab share one clean edge.
-  strokePath(c, slab);
-  // The band's top edge.
+
+  // The paper sleeve: a wrap that sits over the lower half of the block, a shade wider than the
+  // rubber so it reads as card, with a folded top edge and a small printed label.
+  const band = (q) => q.roundRect(-half - 2, MO_BAND_TOP, (half + 2) * 2, bottom - MO_BAND_TOP + 2,
+    [3, 3, 18, 18]);
+  inked(c, band, sleeve.mid);
+  c.save();
+  c.beginPath();
+  band(c);
+  c.clip();
+  // The fold: a lighter strip along the top edge, and the shadowed right side of the wrap.
+  facet(c, (q) => q.rect(-half - 3, MO_BAND_TOP, (half + 3) * 2, 4.2), sleeve.hi);
+  facet(c, (q) => q.rect(half * 0.44, MO_BAND_TOP, half * 0.7, bottom - MO_BAND_TOP + 4), sleeve.lo);
+  if (detail >= 2) {
+    highlight(c, -half * 0.66, MO_BAND_TOP + 8, Math.max(4, half * 0.1), 14, 0.3);
+  }
+  c.restore();
+  // The fold line, in ink, just under the light strip.
   detailLine(c, (q) => {
-    q.moveTo(-half + 4, MO_BAND_TOP);
-    q.lineTo(half - 4, MO_BAND_TOP);
-  }, 4);
+    q.moveTo(-half + 5, MO_BAND_TOP + 4.4);
+    q.lineTo(half - 5, MO_BAND_TOP + 4.4);
+  }, 2.2, INK, 0.6);
 
-  // Two wide soft straps over the shoulders, well clear of the face, with brass buttons where
-  // they meet the band.
-  for (const side of [-1, 1]) {
-    const xb = side * 34 * k;
-    const xt = side * 30 * k;
-    inked(c, (q) => {
-      q.moveTo(xb - 5.5 * k, MO_BAND_TOP);
-      q.lineTo(xt - 5.5 * k, top + 7);
-      q.lineTo(xt + 5.5 * k, top + 7);
-      q.lineTo(xb + 5.5 * k, MO_BAND_TOP);
-      q.closePath();
-    }, sleeve.mid);
-    inked(c, (q) => q.arc(xb, MO_BAND_TOP - 5, 3.8 * k, 0, TAU), MIDNIGHT.brass, 2.6);
-  }
-
-  // A small pocket with crumbs on the band.
-  const pocketY = MO_BAND_TOP + 7;
-  inked(c, (q) => q.roundRect(-10.5 * k, pocketY, 21 * k, 15, 4), sleeve.hi, DETAIL_W);
-  if (detail >= 3) {
+  // A cream label with two printed rules: the eraser's name plate, not a pocket.
+  const labelY = MO_BAND_TOP + 11;
+  const labelW = 30 * k;
+  inked(c, (q) => q.roundRect(-labelW / 2, labelY, labelW, 15, 3.4), '#FFF3DC', DETAIL_W);
+  if (detail >= 2) {
     detailLine(c, (q) => {
-      q.moveTo(-10 * k, pocketY + 5);
-      q.lineTo(10 * k, pocketY + 5);
-    }, 1.8, INK, 0.5);
+      q.moveTo(-labelW * 0.3, labelY + 5.4);
+      q.lineTo(labelW * 0.3, labelY + 5.4);
+      q.moveTo(-labelW * 0.2, labelY + 10.2);
+      q.lineTo(labelW * 0.2, labelY + 10.2);
+    }, 1.9, INK, 0.55);
+    // One colour flash across the label's left end.
+    c.save();
+    c.globalAlpha *= 0.9;
+    facet(c, (q) => q.roundRect(-labelW / 2 + 3.4, labelY + 3.4, 4.2, 8.2, 1.6), sleeve.mid);
+    c.restore();
   }
+  // Crumbs on the fold: the block has been rubbed.
   const crumbs = p.crumbs ? 3 : 1;
   for (let i = 0; i < crumbs; i++) {
-    facet(c, (q) => q.arc(-6 * k + i * 5 * k, pocketY + 1.5, 1.7 * k, 0, TAU), WOOD_LO);
+    facet(c, (q) => q.arc(half * 0.52 + i * 4 * k, MO_BAND_TOP + 1.5, 1.7 * k, 0, TAU), WOOD_LO);
   }
 
   if (!p.smear) {
@@ -501,7 +538,7 @@ function footPoints(p, footX, stride) {
 
 function legTo(c, hipX, hipY, foot, side, detail, style = 'classic', time = 0) {
   const bend = foot.y < -1 ? -10 * side : -3 * side;
-  noodle(c, side * hipX, hipY, foot.x, foot.y - 8.5, bend, LIMB, 8.5);
+  noodle(c, side * hipX, hipY, foot.x, foot.y - 10.5, bend, LIMB, 13, OUTLINE * 0.55);
   shoe(c, foot.x, foot.y, side, BOOT, detail, style, time);
 }
 
@@ -513,9 +550,10 @@ function armTo(c, kind, hand, side, body, detail, style = 'white') {
   const dy = hand.y - sy;
   const len = Math.hypot(dx, dy) || 1;
   const bend = side * clamp(12 - len * 0.06, 3, 12);
-  noodle(c, sx, sy, hand.x, hand.y, bend, LIMB, 7);
-  const angle = Math.atan2(dx, -dy) * 0.6;
-  glove(c, hand.x, hand.y, angle, hand.shape, detail, kind === 'eraser' ? 0.78 : 0.84, style);
+  noodle(c, sx, sy, hand.x, hand.y, bend, LIMB, 11.5, OUTLINE * 0.5);
+  // The glove follows the arm, but only a little: fingers stay up unless the pose asks otherwise.
+  const angle = clamp(Math.atan2(dx, -dy) * 0.3, -0.45, 0.45);
+  glove(c, hand.x, hand.y, angle, hand.shape, detail, kind === 'eraser' ? 0.88 : 0.94, style);
 }
 
 /* ------------------------------------------------------------------ accessories (unchanged IDs) */
@@ -531,10 +569,10 @@ function pencilMaterialDetails(c, half, detail, time, reduce) {
   if (detail < 2) return;
   c.save();
   // One quiet lacquer streak down the left of the barrel; it never moves off the body.
-  c.globalAlpha = reduce ? 0.2 : 0.2 + Math.sin(time * 2.2) * 0.04;
+  c.globalAlpha = reduce ? 0.14 : 0.14 + Math.sin(time * 2.2) * 0.03;
   c.fillStyle = '#FFF4C7';
   c.beginPath();
-  c.roundRect(-half * 0.28, -118, Math.max(2.4, half * 0.1), 50, 2);
+  c.roundRect(-half * 0.52, -124, Math.max(3.2, half * 0.16), 58, 2.4);
   c.fill();
   c.restore();
 }

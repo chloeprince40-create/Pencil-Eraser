@@ -182,3 +182,22 @@ Decisions made without asking, during the overnight run. Each one can be reverse
 50. **A locked part is a silhouette, not a greyed-out stranger.** Filling the drawing flat through
     `source-in` shows the shape a player is saving for, which is the only thing a locked card can
     usefully promise.
+51. **A glove is one traced silhouette, not a pile of circles.** Stroking each finger as its own
+    circle and then filling them leaves the hand reading as a fluffy blob at the join card's 180 px,
+    and at 40 px it reads as a starfish. The hand is now a single closed path — a palm, three
+    fingertip arcs joined by shallow valleys, one thumb bump — filled then inked at 0.4 × the body
+    outline. The outline weight drops on the small parts (hands 0.4, cuffs 0.34, limbs 0.5–0.55)
+    because a 5-unit line round a 4-unit finger is not a line, it is a hole.
+52. **The sharpened end is a cone and a point, not a cone and a cap.** A graphite triangle in the top
+    8 units of the envelope read as a black bean on a party hat. The tip region is now split 2:1 —
+    wood from the barrel to `crown + 0.36 × (top − crown)`, then a slim lead with a rounded apex — so
+    the silhouette says *pencil* before the face does. `crown`, `top`, `wood` and the anchors are
+    untouched, so no height, collision box or digest moved.
+53. **Mo wears a paper sleeve, not overalls.** The straps and brass buttons read as a backpack from
+    the front and cut the block's silhouette in half. A wrap that is two units wider than the block,
+    with a folded top edge, a shadowed right side and a cream label, reads as card on rubber — and
+    the rubber stays the largest area of the character, which is what makes him an eraser.
+54. **The art pass is checked at the size it ships at.** `scripts/preview-leads.mjs` renders the
+    join card exactly as `app.js` draws it (two 180 × 260 portraits, `curious`), the 110/78/50/34 px
+    ladder the detail thresholds follow, and every glove pose. A redesign that is only looked at
+    at 4× is a redesign nobody has seen.

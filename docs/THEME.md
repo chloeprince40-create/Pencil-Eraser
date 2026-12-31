@@ -135,13 +135,13 @@ pseudo-elements, the APPROVED stamp art and the red strike-through hazard art st
 |---------|------|
 | Body | The stationery object *is* the body. No separate head or torso |
 | Outline | 5 units of `#1B1410` around every shape; 3 units on inner detail |
-| Arms | Noodle arms: a quadratic limb 8 units thick, ending in a white glove |
-| Gloves | Palm r = 11, three fingers and a thumb, a flared cuff with two stitch lines. Shapes: open, fist, point, grip, splay, thumb |
-| Legs | Noodle legs from the hip to a bean shoe, 30 × 17 units, on a 4-unit sole |
-| Eyes | Pie eyes: a 14 × 21 white, an 8 × 13 pupil, and a 40° wedge cut from the pupil's top left |
+| Arms | Noodle arms: a quadratic limb 11.5 units of cream in a 2.5-unit ink rim, ending in a glove |
+| Gloves | One traced silhouette: a 26-wide palm, three fingertip arcs joined by rounded valleys, a thumb bump and a short cuff. Shapes: open, fist, point, grip, splay, thumb |
+| Legs | Noodle legs, 13 units of cream in a 2.75-unit rim, from the hip to a bean boot 34 × 13 on a 5-unit sole, with a welt, a toe cap and two laces |
+| Eyes | Flat ink ovals, 12.4 × 17.2, with one round catchlight (and a small echo at full detail) |
 | Mouth | Six mouths: smile, grin, o, wobble, grit, sly — plus a small x for hurt |
 | Cheeks | Two flat rose discs, shown for happy and effort |
-| Brows | Two 4-unit arcs that float clear of the eye and carry the expression |
+| Brows | Two 3-unit arcs, 17.5 units above the eye line, that carry the expression |
 
 Draw order is fixed: back arm → back leg → front leg → body → face → accessories → front arm. The
 front arm is last so the glove always reads against the body.
@@ -152,15 +152,16 @@ same. Art overlaps ledges the body does not touch.
 ### Tilly — the Pencil
 
 - **Personality:** eager planner who starts before thinking and is proud of every line.
-- **Silhouette:** tall hexagonal barrel drawn as three flat vertical facets, a wide wooden cone and
-  a blunt graphite point.
+- **Silhouette:** tall hexagonal barrel drawn as three flat vertical facets, a sharpened wooden cone
+  and a slim graphite point with a rounded tip.
 - **Size:** 1.20 tiles tall; the collision box is still 0.58 × 0.89 and the art overhangs it.
 - **Geometry (local units):** hex barrel 50 wide from −44 to −130, wood cone to −164, graphite tip
   to −172 with a floppy cowlick. Pink eraser end −36 to −44 worn like shorts, ferrule band −44 to
   −54.
 - **Face:** eyes at −108; gloves rest at (±42, −62); legs at (±12, −36).
 - **Colours:** `#FFC62E` front, `#FFDA6B` left facet, `#D99A00` right facet and edge; wood
-  `#F2C9A0`; point `#25304A`; foil `#AEBBCD`.
+  `#E8C39A` with a lit `#F5D6B4` plane and a `#C2946A` shadow plane; point `#3B3543` with a
+  `#6E6878` facet; foil `#BFC9D6`.
 - **Acting:** leans toward whatever interests her; her point tips like a nodding head
   (`tipBend`).
 - **Signature:** pale ringed wood grain on the cone.
@@ -171,7 +172,8 @@ same. Art overlaps ledges the body does not touch.
 - **Silhouette:** rounded slab with the top-right corner worn into a slant.
 - **Size:** 0.86 tile tall; the collision box is still 0.72 × 0.89.
 - **Geometry (local units):** block 92 wide from −20 up to −112, top corners rounded, the right one
-  chewed. Sleeve overalls from −20 to −54 with straps, brass buttons, a pocket and crumbs.
+  chewed. A paper sleeve wraps the lower part from −48 down, a shade wider than the block, with a
+  folded top edge, a shadowed right side, a cream label with two printed rules and crumbs.
 - **Face:** eyes at −82; gloves rest at (±56, −50); legs at (±20, −20).
 - **Sleeve:** paper wrap over the lower 38%, never crossing the face.
 - **Colours:** rubber `#FF8FA3`, side `#E8677F`, top `#FFB8C4`; sleeve `#2F5BEA` with a white
