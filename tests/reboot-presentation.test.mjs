@@ -24,6 +24,6 @@ test('desk surface includes a layered cutting mat treatment', () => {
 
 test('TV and phone interfaces receive reboot tactile styling', () => {
   assert.match(styles, /The Long Desk reboot: tactile studio HUD and phone controls/);
-  assert.match(styles, /\.joinPanel\\{[^}]*border-radius:26px/s);
-  assert.match(styles, /\.ctrlBtn\\{[^}]*box-shadow:/s);
+  assert.match(styles, /\.joinPanel\{[^}]*border-radius:26px/s);
+  assert.match(styles, /\.ctrlBtn\{[^}]*box-shadow:/s);
 });
