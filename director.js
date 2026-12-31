@@ -14,7 +14,7 @@
 // Fairness: every attack warns for at least 1.5 s, hit boxes are 0.05 smaller than the art, and a
 // stage with a jam or wet actor carries an inkwell at x=3 (48-wide: also x=26).
 
-import { tileSolidAt, kill } from './physics.js';
+import { tileSolidAt, kill, collidesBox } from './physics.js';
 
 export const FLOOR = 11;
 export const WARN = 1.5;             // seconds every attack warns for
@@ -93,7 +93,7 @@ export function consumeInk(state, x, y, r = JAM_COST) {
 
 export function createDirector(level) {
   const defs = Array.isArray(level.actors) ? level.actors : [];
-  const actors = defs.map(makeActor);
+  const actors = defs.map((def) => makeActor(def, level));
   const wells = [];
   // Every stage with a jam or wet actor has an inkwell at x=3, and at x=26 when it is 48 wide.
   if (actors.some((a) => a.jam || a.wet)) {
@@ -111,7 +111,7 @@ export function createDirector(level) {
   };
 }
 
-function makeActor(def) {
+function makeActor(def, level) {
   const a = {
     def, kind: def.kind, t: 0, frozen: 0, phase: 'idle', box: null, dead: false,
     jam: !!def.jam, wet: !!def.wet, step: !!def.step, view: null,
@@ -121,7 +121,15 @@ function makeActor(def) {
   if (a.kind === 'fly') { a.pos = { x: def.from[0], y: def.from[1] }; a.progress = 0; }
   if (a.kind === 'hand') a.angle = def.min ?? -30;
   if (a.kind === 'spin') a.angle = 0;
-  if (a.kind === 'tiles') { a.live = !!def.startOn; a.flash = 0; a.applied = false; }
+  if (a.kind === 'tiles') {
+    a.live = !!def.startOn; a.flash = 0; a.applied = false;
+    // The tile the stage shipped with, so an "off" phase puts the pit back rather than leaving a hole.
+    a.base = new Map();
+    for (const [x, y] of def.cells) {
+      const row = level && level.tiles && level.tiles[y];
+      a.base.set(x + ',' + y, row ? (typeof row === 'string' ? row[x] : row[x]) : '.');
+    }
+  }
   if (a.kind === 'zone') a.rubbed = false;
   if (a.kind === 'dark') a.radius = def.radius ?? 4;
   if (a.kind === 'boss') {
@@ -271,6 +279,13 @@ function updateHand(state, dir, a) {
   a.angle = deg;
   const s = armSeg(a, pivot, len, deg);
   a.view = { kind: 'hand', phase: 'arm', seg: s, thick: 0.3 };
+  // A jammed arm stops dead, which is how a player crosses a swinging one.
+  if (a.jam && a.frozen <= 0) {
+    const box = { x0: Math.min(s.ax, s.bx) - 0.15, x1: Math.max(s.ax, s.bx) + 0.15, y0: Math.min(s.ay, s.by) - 0.15, y1: Math.max(s.ay, s.by) + 0.15 };
+    const q = inkContact(state, box);
+    if (q) { consumeInk(state, q.x, q.y); a.frozen = JAM_FREEZE; dir.events.push('jam'); }
+  }
+  if (a.frozen > 0) return;
   // A 0.3-thick arm kills what it sweeps through.
   const box = { x0: Math.min(s.ax, s.bx), x1: Math.max(s.ax, s.bx), y0: Math.min(s.ay, s.by), y1: Math.max(s.ay, s.by) };
   a.box = { x0: box.x0 - 0.15 + SHRINK, x1: box.x1 + 0.15 - SHRINK, y0: box.y0 - 0.15 + SHRINK, y1: box.y1 + 0.15 - SHRINK };
@@ -320,11 +335,10 @@ function updateTiles(state, dir, a) {
 // Adds or removes the actor's cells. A tile never appears inside a body: those cells stay blank for
 // this change and are joined on the next one.
 function setCells(state, a, live) {
-  const code = live ? (a.def.code || 'p') : '.';
   for (const [x, y] of a.def.cells) {
     if (y < 0 || y >= state.height || x < 0 || x >= state.width) continue;
     if (live && bodyAt(state, x, y)) continue;
-    state.grid[y][x] = code;
+    state.grid[y][x] = live ? (a.def.code || 'p') : (a.base && a.base.has(x + ',' + y) ? a.base.get(x + ',' + y) : '.');
   }
 }
 
@@ -393,6 +407,21 @@ function updateBoss(state, dir, a, dt) {
     return;
   }
   const phaseDef = a.hits === 0 ? d.phase1 : a.hits === 1 ? d.phase2 : d.phase3;
+  if (a.phaseEntered !== phaseDef) {
+    a.phaseEntered = phaseDef;
+    // "Phase 2 adds a belt", "phase 3 throws pins": the phase brings its own actors with it, once
+    // each — a boss that dazes and comes back must not stack a second belt on the first.
+    a.madePhases = a.madePhases || new Set();
+    const extraKey = a.hits + ':' + phaseDef.kind;
+    if (!a.madePhases.has(extraKey)) {
+      a.madePhases.add(extraKey);
+      for (const extra of phaseDef.plus || []) {
+        const made = makeActor(Object.assign({ kind: extra.kind }, extra), dir.level);
+        made.fromBoss = true;
+        dir.actors.push(made);
+      }
+    }
+  }
   const box = bossPhase(state, dir, a, phaseDef);
   if (!box) { a.box = null; return; }
   a.box = box;
@@ -448,14 +477,19 @@ function bossPhase(state, dir, a, p) {
     if (twin && twin.x != null) { a.twinX = twin.x; a.twinY = twin.y; }
     return boxes.length ? unionBox(boxes) : null;
   }
-  // A joined chop: warn over the nearer player, then come down on them.
+  // A joined chop: warn over the nearer player, then come down on them. A phase with `xs` throws at
+  // its own spots in turn instead ("drop at x 6, 12, 18 in turn").
   const every = p.every || 3, w = p.w ?? 2.4;
   const cycle = Math.floor(a.t / every);
   if (cycle !== a.cycle) {
     a.cycle = cycle;
-    const pp = state.players.pencil, ep = state.players.eraser;
-    const tx = (pp && !pp.dead && (!ep || ep.dead || Math.abs(pp.x - a.x) < Math.abs(ep.x - a.x))) ? pp.x : ep.x;
-    a.targetX = tx;
+    if (p.xs) {
+      a.targetX = p.xs[cycle % p.xs.length];
+    } else {
+      const pp = state.players.pencil, ep = state.players.eraser;
+      const tx = (pp && !pp.dead && (!ep || ep.dead || Math.abs(pp.x - a.x) < Math.abs(ep.x - a.x))) ? pp.x : ep.x;
+      a.targetX = tx;
+    }
   }
   const u = mod(a.t, every);
   if (u < WARN) {
@@ -497,6 +531,19 @@ function hitPlayers(state, dir, box, what) {
 
 // An eraser rub: wet actors within 1.5 die, glue patches within 1.5 come off, and a dazed boss's
 // rivet takes the hit.
+// A frozen `step` fly can be stood on (§7). Returns the surface y for a body at x, or null.
+export function standableUnder(state, x, feetY) {
+  const dir = state.dir;
+  if (!dir || !dir.actors.length) return null;
+  for (const a of dir.actors) {
+    if (!a.step || a.dead || a.frozen <= 0 || !a.box) continue;
+    if (x < a.box.x0 - 0.05 || x > a.box.x1 + 0.05) continue;
+    // Step up onto it from as much as a tile below, or land on it from above.
+    if (feetY >= a.box.y0 - 0.06 && feetY <= a.box.y0 + 1.05) return a.box.y0;
+  }
+  return null;
+}
+
 export function rubActors(state, point) {
   const dir = state.dir;
   if (!dir) return { killed: 0, hits: 0 };
@@ -538,7 +585,12 @@ export function applyZones(state, dt) {
       const p = state.players[key];
       if (!p || p.dead) continue;
       if (p.x < a.def.x0 || p.x > a.def.x1) continue;
-      if (kind === 'belt') { p.x += (a.def.v || 1) * dt; continue; }
+      if (kind === 'belt') {
+        // A belt carries, but never into a wall: a body pushed inside a solid could not walk out.
+        const nx = p.x + (a.def.v || 1) * dt;
+        if (!collidesBox(state, nx, p.y)) p.x = nx;
+        continue;
+      }
       if (!a.rubbed && dir.prev) {
         // Glue halves walk speed until the eraser rubs it off: keep half of the step just taken.
         const from = dir.prev[key];

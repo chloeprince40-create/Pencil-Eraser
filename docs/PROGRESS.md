@@ -192,3 +192,22 @@ first five stages, and the single physics-digest regeneration the spec permits.
 - **Open in §6:** the ink-bottle and crumb-jar dial art (needs a browser in the loop), the phone pads
   drawing actors and buzzing on a warning, camera wiring for the first 48-wide stage, and a decision on
   snapping hazards to the beat.
+
+## Milestone 5 — Reel II: The Pinboard Express (stages 6–10)
+
+- **`levels.js`** — `REEL_II`: 6 Notes Come Unstuck (FLIP), 7 Paper Plane Post (WIPE), 8 Pinboard
+  Express, 48 wide (WALK), 9 Yarn Swing (DROP), 10 Conductor Tack (IR). The old drafts of 6–10 are
+  deleted, so the 15-level list is now 1–10 from the reel tables and 11–15 still the Long Desk drafts
+  standing in for reel III.
+- **`director.js`** — `tiles` actors restore the base tile they covered; `hand` arms can be jammed
+  with ink; boss phases carry their own actors (`plus`, once each) and their own drop spots (`xs`);
+  `standableUnder()` makes a frozen `step` fly a surface; belts refuse to push a body into a wall.
+- **`actor-art.js`** — `art: 'yarn'` draws a wound ball at the tip of the arm.
+- **`game.js`** — a body that walks into a frozen step fly is lifted onto it.
+- **`tests/plans.mjs`** — hand-tuned plans for 6–10, all won: 12.4 / 20.8 / 25.7 / 11.3 / 23.5 s.
+  `tests/golden/physics-digest.json` regenerated for the five new stages.
+- Proof: `docs/milestone5/screens/stage6..10.png`; notes in `docs/milestone5/README.md`.
+- Tests: `npm test` 298 pass / 0 fail, `validate:levels` 15 levels 0 errors.
+- **Open:** the 48-wide board is still drawn fit-all (the §6.3 pan needs a full-stage bitmap), `ride`
+  is unused (stage 7 pins a plane instead of riding one), boss art is still shared, and reel III
+  (11–15, including §8.2 *The Clock Falls*) is next.

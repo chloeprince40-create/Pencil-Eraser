@@ -4,7 +4,7 @@
 
 import { kill, crushedInGate, movePlayer, handlePortals, handleSwitches, handleFallingPlatforms,
          tileSolidAt, computeSafeCells, eraseInkCircle, erasePaperTiles, distToStrokes } from './physics.js';
-import { createDirector, stepActors, applyZones, rubActors } from './director.js';
+import { createDirector, stepActors, applyZones, rubActors, standableUnder } from './director.js';
 
 export { distToStrokes, collidesBox, eraseInkCircle, erasePaperTiles } from './physics.js';
 
@@ -280,6 +280,15 @@ export function step(state, inputs, dt) {
     }
   }
   if (fell) { state.winTimer = 0; return state; }
+  // §7: a frozen `step` fly can be stood on, which is what "ride on it" means.
+  for (const key of ['pencil', 'eraser']) {
+    const p = state.players[key];
+    if (!p || p.dead) continue;
+    const surface = standableUnder(state, p.x, p.y);
+    if (surface != null && p.y >= surface - 0.06 && p.y <= surface + 1.05) {
+      if (p.y > surface || p.vy >= 0) { p.y = surface; p.vy = 0; p.onGround = true; }
+    }
+  }
   applyZones(state, dt);
   handlePortals(state);
   handleSwitches(state);

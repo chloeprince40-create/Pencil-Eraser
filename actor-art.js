@@ -209,9 +209,25 @@ function drawHand(c, a, ox, oy, t) {
   if (!s) return;
   line(c, { x: ox + s.ax * t, y: oy + s.ay * t }, { x: ox + s.bx * t, y: oy + s.by * t }, 0.3 * t, MIDNIGHT.cream);
   line(c, { x: ox + s.ax * t, y: oy + s.ay * t }, { x: ox + s.bx * t, y: oy + s.by * t }, 0.3 * t + OUTLINE, 'rgba(0,0,0,0)');
+  // "A yarn-ball wrecking ball": the tip is a wound ball of thread, not a bare hook.
+  const yarn = a.def && a.def.art === 'yarn';
+  const r = (yarn ? 0.46 : 0.22) * t;
   c.beginPath();
-  c.arc(ox + s.bx * t, oy + s.by * t, 0.22 * t, 0, Math.PI * 2);
+  c.arc(ox + s.bx * t, oy + s.by * t, r, 0, Math.PI * 2);
   c.fillStyle = MIDNIGHT.mustard; c.fill();
+  if (yarn) {
+    c.save();
+    c.clip();
+    c.strokeStyle = MIDNIGHT.ink; c.lineWidth = 0.05 * t; c.globalAlpha = 0.55;
+    for (let k = -2; k <= 2; k++) {
+      c.beginPath();
+      c.arc(ox + (s.bx + k * 0.16) * t, oy + (s.by + 0.5) * t, 0.9 * t, Math.PI * 1.15, Math.PI * 1.85);
+      c.stroke();
+    }
+    c.restore();
+  }
+  c.beginPath();
+  c.arc(ox + s.bx * t, oy + s.by * t, r, 0, Math.PI * 2);
   c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
 }
 

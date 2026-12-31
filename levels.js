@@ -92,103 +92,62 @@ const REEL_I = [
   }),
 ];
 
+
+// ---------------------------------------------------------------- Reel II: The Pinboard Express
+const REEL_II = [
+  // Stage 6 — sticky notes flutter down over the pit as a free but crumbling bridge; the giant Blot
+  // has already inked a door shut at 17, so Mo has to rub it out.
+  Object.assign(stage(6, 'Notes Come Unstuck', 24, [['S', 5, 3], ['G', 13, 9, 'p'], ['I', 17]], 10, 5), {
+    exit: 'FLIP',
+    actors: [{ kind: 'tiles', cells: [[5, 11], [6, 11], [7, 11]], code: 'f', on: 2, off: 5 }],
+  }),
+  // Stage 7 — paper planes fly the post room; jam one over the pit and ride it across.
+  Object.assign(stage(7, 'Paper Plane Post', 24, [['P', 6], ['S', 11, 4]], 12, 5), {
+    exit: 'WIPE',
+    actors: [{ kind: 'fly', from: [22, 10.5], to: [7, 10.5], speed: 4, every: 3.5, r: 0.4, jam: true, step: true, art: 'plane' }],
+  }),
+  // Stage 8 — the whole stage is a train roof, carried along by a belt, with tunnel signs flashing past.
+  Object.assign(stage(8, 'Pinboard Express', 48, [['S', 9, 2], ['P', 17], ['S', 25, 3], ['P', 35]], 14, 9, 180), {
+    exit: 'WALK',
+    actors: [
+      { kind: 'zone', x0: 1, x1: 46, zone: 'belt', v: -0.8 },
+      { kind: 'fly', from: [46, 10.4], to: [1, 10.4], speed: 7, every: 7, r: 0.35, jam: true, art: 'sign' },
+    ],
+  }),
+  // Stage 9 — two yarn balls swing over the pit; the first is the wrecking ball, the second keeps time.
+  Object.assign(stage(9, 'Yarn Swing', 24, [['S', 5, 3], ['P', 11], ['T', 16]], 11, 5), {
+    exit: 'DROP',
+    actors: [
+      { kind: 'hand', pivot: [6.5, 3], len: 7.5, min: -50, max: 50, period: 3, jam: true, art: 'yarn' },
+      { kind: 'hand', pivot: [14, 3], len: 7.5, min: -50, max: 50, period: 2.4, jam: true, art: 'yarn' },
+    ],
+  }),
+  // Stage 10 — the boss: a pushpin train driver. Whistle, then the train; a belt in phase 2; pins
+  // thrown at 6, 12 and 18 in turn in phase 3. The cap badge is the weak spot.
+  Object.assign(stage(10, 'Conductor Tack', 24, [], 14, 8, 150), {
+    exit: 'IR',
+    boss: 'Conductor Tack',
+    actors: [{
+      kind: 'boss', name: 'Conductor Tack', hits: 3, jam: true, wet: true,
+      phase1: { kind: 'fly', from: [22, 10.4], to: [1, 10.4], speed: 6, every: 5 },
+      phase2: {
+        kind: 'fly', from: [22, 10.4], to: [1, 10.4], speed: 6, every: 5,
+        plus: [{ kind: 'zone', x0: 1, x1: 22, zone: 'belt', v: -1.5 }],
+      },
+      phase3: { kind: 'drop', xs: [6, 12, 18], w: 0.8, every: 3 },
+      weak: { x: 12, y: 9.25 },
+    }],
+  }),
+];
+
 export const LEVELS = [
   ...REEL_I,
+  ...REEL_II,
   /* ---------------------------------------------------------------- Draft II: Marginalia */
-  // 6 Dried Ink — a pit for the pencil's bridge, a dried-ink wall only the eraser can peel
-  {
-    id: 6, name: 'Dried Ink', tag: 'Some marks only the eraser can lift.', par: 70, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#.......i......#',
-      '#.......i......#',
-      '#.......i......#',
-      '####^^##########',
-    ],
-    pencilStart: [1, 8], eraserStart: [2, 8],
-    pencilDoor: [14, 8], eraserDoor: [13, 8],
-    switches: [], ink: 5, dust: 5,
-  },
 
-  // 7 Two-Way Street — paper, pit, dried ink
-  {
-    id: 7, name: 'Two-Way Street', tag: 'Every favour runs both ways.', par: 90, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#...p......i...#',
-      '#...p......i...#',
-      '#...p......i...#',
-      '#######^^#######',
-    ],
-    pencilStart: [1, 8], eraserStart: [2, 8],
-    pencilDoor: [14, 8], eraserDoor: [13, 8],
-    switches: [], ink: 5, dust: 7,
-  },
 
-  // 8 Timed Turn — pits either side, paper in the middle, a timed clip between
-  {
-    id: 8, name: 'Timed Turn', tag: 'The clip will not wait.', par: 80, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#..............#',
-      '#......p.......#',
-      '#......p.......#',
-      '#......p.t.....#',
-      '####^^#####^^###',
-    ],
-    pencilStart: [2, 8], eraserStart: [1, 8],
-    pencilDoor: [14, 8], eraserDoor: [13, 8],
-    switches: [], ink: 6, dust: 5,
-  },
 
-  // 9 Spring Cleaning — pad launch onto the stamp block, pit bridged by the pencil, paper to peel
-  {
-    id: 9, name: 'Spring Cleaning', tag: 'Bounce, bridge, begin again.', par: 90, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#............#.#',
-      '#............#.#',
-      '#............#.#',
-      '#............#.#',
-      '#..p.........#.#',
-      '#..p.........#.#',
-      '#..p......#=.g.#',
-      '#####^^#b#######',
-    ],
-    pencilStart: [1, 8], eraserStart: [2, 8],
-    pencilDoor: [14, 8], eraserDoor: [12, 8],
-    switches: [{ id: 1, plate: [11, 7], owner: 'eraser', gates: [[13, 7]] }], ink: 6, dust: 5,
-  },
 
-  // 10 Hand Over Hand — the eraser holds the pad, the pencil walks into the clip to prop it open
-  {
-    id: 10, name: 'Hand Over Hand', tag: 'Hold the clip. Pass the weight.', par: 90, width: 16, height: 9,
-    tiles: [
-      '################',
-      '#........#.....#',
-      '#........#.....#',
-      '#........#.....#',
-      '#........#.....#',
-      '#..p.....#.....#',
-      '#..p.....#.....#',
-      '#..p.....g.....#',
-      '####=^^#########',
-    ],
-    pencilStart: [1, 8], eraserStart: [2, 8],
-    pencilDoor: [14, 8], eraserDoor: [13, 8],
-    switches: [{ id: 1, plate: [4, 8], owner: 'eraser', gates: [[9, 7]] }], ink: 6, dust: 5,
-  },
 
   /* --------------------------------------------------------------- Draft III: The Struck Page */
   // 11 Three Keys — paper, pit, pad and clip

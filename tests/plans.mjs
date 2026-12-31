@@ -41,6 +41,15 @@ const staple = (s) => s.dir.actors[0];
 const corridorClear = (s) => (staple(s).views || []).every((v) => v.phase === 'warn' || v.x > 23 || v.x < 15);
 const stapleFrozen = (s) => staple(s).frozen > 0;
 
+// Reel II helpers. The plane and the tunnel sign both read their own views, and the yarn balls
+// read their freeze: a jammed arm stops dead for three seconds, and re-inking it pins it again.
+const plane = (s) => s.dir.actors.find((a) => a.kind === 'fly');
+const armFrozen = (i) => (s) => s.dir.actors[i].frozen > 0;
+const sign = (s) => s.dir.actors.find((a) => a.kind === 'fly');
+// Start the last run only once a sign has just swept past the door, leaving a full 7 s to the next.
+const signPassed = (s) => (sign(s).views || []).some((v) => v.phase === 'charge' && v.x < 34 && v.x > 28);
+const boss = (s) => s.dir.actors[0];
+
 export const PLANS = {
   // Reel I, stages 1–5 (§8.1 / §8.2). Stages 3 and 5 add the co-op moves the stage text asks for:
   // an ink umbrella over the plate, and ink on the rivet then a rub.
@@ -84,11 +93,63 @@ export const PLANS = {
     { rubAt: (s) => ({ x: s.dir.actors[0].x, y: 9.3 }) },
     { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
   ],
-  6: [{goto:{p:2.6}},{stroke:[3.4,5.6]},{goto:{p:6.5,e:6.5}},{rubV:[8,6.9,4.6]},{goto:{p:14.4,e:13.4}}],
-  7: [{goto:{e:3.4}},{rubV:[4,6.9,3.6]},{goto:{p:6.0}},{stroke:[6.4,8.9]},{goto:{p:9.5,e:9.5}},{rubV:[11,6.9,4.6]},{goto:{p:14.4,e:13.4}}],
-  8: [{goto:{p:2.6}},{stroke:[3.4,5.6]},{goto:{p:5.5,e:5.5}},{rubV:[7,6.9,4.6]},{waitGate:1.4},{goto:{p:7.4,e:7.4}},{goto:{p:9.5,e:9.5}},{stroke:[10.4,12.9]},{goto:{p:14.4,e:13.4}}],
-  9: [{goto:{e:3.5}},{rubV:[3,6.9,3.6]},{goto:{p:4.4}},{stroke:[4.5,6.6]},{goto:{p:7.5,e:7.5}},{goto:{e:8.2}},{goto:{e:11.3}},{goto:{p:13.3}},{goto:{e:12.4}},{goto:{p:14.4}}],
-  10: [{goto:{e:2.6}},{rubV:[3,6.9,3.6]},{goto:{p:2.6}},{stroke:[4.4,6.6]},{goto:{e:4.2}},{goto:{p:9.3}},{goto:{e:10.3}},{goto:{p:14.4,e:13.4}}],
+  // Stage 6 is the §8.1 plan, unchanged: the sticky notes come down over the pit as their own bridge.
+  6: plan([['S', 5, 3], ['G', 13, 9, 'p'], ['I', 17]], 24),
+  // Stage 7: pin a plane over the pit (the jam eats the ink, so the walkway is clear again), bridge,
+  // then run the corridor while the pinned plane keeps the next one back.
+  7: [
+    { goto: { p: 4.6, e: 5.5 } }, { rubV: [6.5, 10.4, 8.6] },
+    { goto: { p: 10.2, e: 9.4 } },
+    { draw: [[10.6, 10.5], [13.0, 10.5]] },
+    { until: (s) => plane(s).frozen > 0, max: 6 },
+    { stroke: [10.4, 12.6] }, { stroke: [12.6, 14.9] },
+    { until: (s) => (plane(s).views || []).every((v) => v.phase === 'warn' || v.x > 19 || plane(s).frozen > 0), max: 6 },
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 8: the paper walls are the shield — signs stop at the first solid, so the roof is only
+  // dangerous once the far door is rubbed out. The last run waits for a sign to sweep past.
+  8: [
+    { goto: { p: 7.6, e: 6.6 } }, { stroke: [8.7, 9.4] }, { stroke: [9.4, 11.3] },
+    { goto: { p: 15.6, e: 15.0 } }, { rubV: [17.5, 10.4, 8.6] },
+    { goto: { p: 23.4, e: 22.6 } }, { stroke: [24.6, 26.9] }, { stroke: [26.9, 28.4] },
+    { goto: { p: 33.7, e: 33.3 } },
+    { until: signPassed, max: 9 },
+    { rubV: [35.5, 10.4, 8.6] },
+    { goto: { p: 45.4, e: 44.4 } }, { wait: 0.5 },
+  ],
+  // Stage 9: both yarn balls are pinned with ink drawn above the walking band, so nobody is swept
+  // while the pair cross. The second one is re-inked from inside the gate pocket.
+  9: [
+    { goto: { p: 3.0, e: 2.6 } },
+    { draw: [[4.4, 8.2], [4.4, 9.7]] },
+    { until: armFrozen(0), max: 6 },
+    { stroke: [4.8, 7.4] }, { stroke: [7.4, 8.4] },
+    { goto: { p: 10.3, e: 10.1 } },
+    { draw: [[12.0, 8.2], [12.0, 9.7]] },
+    { until: armFrozen(1), max: 6 },
+    { rubV: [11.4, 10.4, 8.6] },
+    { goto: { p: 15.2, e: 15.0 } },
+    { draw: [[12.0, 8.2], [12.0, 9.7]] },
+    { until: armFrozen(1), max: 5 },
+    { waitGate: 1.6 },
+    { goto: { p: 17.8, e: 17.4 } },
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 10, the boss (§9): whistle, train, belt, then pins at 6, 12 and 18. Ink the cap badge's
+  // lane, wait out the daze, rub the badge, three times.
+  10: [
+    { goto: { p: 2.6, e: 2.2 } },
+    { draw: [[2.9, 9.6], [4.7, 9.6]] },
+    { until: (s) => boss(s).dazed > 0, max: 14 },
+    { goto: { p: 3.2, e: 3.8 } }, { rubAt: (s) => ({ x: boss(s).x, y: 9.25 }) },
+    { draw: [[4.2, 9.6], [6.0, 9.6]] },
+    { until: (s) => boss(s).dazed > 0, max: 14 },
+    { goto: { p: 3.2, e: 3.8 } }, { rubAt: (s) => ({ x: boss(s).x, y: 9.25 }) },
+    { draw: [[4.2, 9.6], [6.0, 9.6]] },
+    { until: (s) => boss(s).dazed > 0, max: 14 },
+    { goto: { p: 3.2, e: 3.8 } }, { rubAt: (s) => ({ x: boss(s).x, y: 9.25 }) },
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
   11: [{goto:{e:3.5}},{rubV:[4,6.9,3.6]},{goto:{p:5.4}},{stroke:[5.5,7.6]},{goto:{e:8.4}},{goto:{p:14.4}},{goto:{e:1.4}}],
   12: [{goto:{e:2.4}},{rubV:[3,6.9,3.6]},{goto:{p:4.2}},{stroke:[4.4,6.6]},{goto:{p:7.5,e:7.5}},{rubV:[9,6.9,4.6]},{goto:{p:10.5}},{goto:{e:11.4}},{goto:{p:12.3}},{goto:{e:13.4}},{goto:{p:14.4}}],
   13: [{goto:{e:5.5}},{rubV:[7,10,4.0]},{goto:{p:6.3}},{stroke:[6.6,9.0]},{goto:{p:8.4}},{stroke:[8.8,11.2]},{goto:{p:11.4}},{goto:{e:11.4}},{goto:{e:12.4}},{goto:{p:15.4}},{goto:{e:15.4}},{goto:{p:21.4,e:20.4}}],

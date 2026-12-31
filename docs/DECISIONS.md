@@ -78,3 +78,20 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     and is tested that way; the TV keeps its existing follow until a stage is actually wider than 24
     columns, because there is nothing for the wide camera to do in reel I and a second camera in the
     live loop would be untested code on the critical path.
+24. **A belt carries, but never into a wall.** `applyZones` moves a body by `v × dt` with no
+    collision test, so a belt could push a body a half tile inside a solid — where every step toward
+    the open board still overlapped the solid, and the body was stuck for the rest of the stage. The
+    push is now refused when the destination collides. Found by the stage 10 boss, whose phase 2 belt
+    is the first belt that pushes toward a wall.
+25. **A boss phase brings its actors once.** `phase.plus` is keyed by hit count and phase kind, so the
+    belt appears when phase 2 starts and never again — a dazed-and-returning boss used to add a second
+    belt every time it came back, and two −1.5 belts beat a 3 tile/s walk.
+26. **Reel II's plans are shaped by what each stage gives you.** Stage 6 is still the §8.1 plan
+    because the falling notes *are* the bridge. Stage 7 pins a plane (the jam eats its own ink, so the
+    walkway clears), stage 8 uses the paper walls as a shield and waits for a sign to sweep past the
+    far door before rubbing it, stage 9 pins both yarn balls above the walking band and re-inks the
+    second one from inside the gate pocket, stage 10 runs the §9 loop. The patterns are documented in
+    `tests/plans.mjs` beside each plan.
+27. **The yarn ball is a ball.** The shared hand art ends in a small mustard hook, which on a stage
+    about a wrecking ball reads as a fishing line. `art: 'yarn'` now draws a wound ball of thread; the
+    rule is that an actor named as an object in the level data should look like that object.
