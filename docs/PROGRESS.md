@@ -82,3 +82,30 @@ Baseline: `8028bb5` (PR #25 merged into `main`).
 ## Blocked
 - Chapters III to VI: not started. The brief asks for quality over count, so each chapter needs design time, not just layout entry.
 - Real TV and real phone checks need a human with the hardware.
+
+## Milestone 1 — the rubber-hose cast and the clip sheet (Midnight Reel, 31 Dec 2026)
+
+- **`characters.js` rewritten to spec §3.** Every shape is a flat fill inside a 5-unit `#1B1410`
+  outline with one shadow shape on its right and one white highlight on its upper left. Noodle arms
+  and legs (quadratic, 8 units thick) end in white gloves (palm r 11, three fingers and a thumb, a
+  flared cuff with two stitch lines) and 30 × 17 bean shoes. Pie eyes are 14 × 21 with an 8 × 13
+  pupil and a 40° wedge; brows float 4 units clear; six mouths plus a small x for hurt.
+- Tilly: hex barrel 50 wide (−44 → −130), wood cone to −164, graphite tip to −172 with a floppy
+  cowlick, pink eraser shorts (−36 → −44), ferrule (−44 → −54). Face at −108.
+- Mo: 92-wide block (−20 → −112) with a chewed corner, sleeve overalls to −54 with straps, brass
+  buttons, a pocket and crumbs. Face at −82.
+- The boiling line is three fixed offsets swapped eight times a second off the game clock, frozen
+  under reduced motion. Still no `Math.random()`, no gradient and no `shadowBlur` in the cast.
+- **`animation-clips.js` rewritten to spec §4.** `createDrawingClip` holds hand-drawn poses at 12 a
+  second and compiles their numeric channels into held tracks; discrete channels (mouth, brow,
+  hands, crumbs, burst) ride on the drawing. The sheet is idle 8, walk 8, startWalk 2, stop 4,
+  turn 3, hop 11, draw 6, erase 6, empty 6, death 10, respawn 8, door 4, bothDoors 12, partner 4
+  and four 16-drawing gags, with `ROLE_CLIPS` saying which role owns what.
+- `animation-manager.js` now reads `STATE_CLIPS` and plays the matching clip for each state,
+  blending numeric channels and taking the held discrete ones. The two legacy clips are kept for
+  compatibility.
+- Proof: `node scripts/preview-clips.mjs` writes `docs/milestone1/clips-pencil.png`,
+  `clips-eraser.png` and `faces.png` — every clip, eight drawings each.
+- Tests: the §0.7 deletions are done (`tests/characters.test.mjs` no-outline test, the
+  "no boss monster" audit line), the pie-eye and paint tests now match the new cast, and the topper
+  ceiling moved from 1.35 to 1.45 tiles because Tilly's tip is at −172. `npm test` 263 pass / 0 fail.

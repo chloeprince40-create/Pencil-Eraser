@@ -218,6 +218,25 @@ export const WORLD_ART_DIRECTION = Object.freeze([
   Object.freeze({ id: 6, title: 'Under the Lamp', palette: ['#20243F', '#FFD98A', '#9C83C7'], keyProp: 'open pencil case', ambient: 'dust motes in a breathing lamp beam', light: 'single warm pool against deep indigo' }),
 ]);
 
+// The Midnight Reel (spec §2.1, §4). Ink and paint, and the drawing rate the clips are authored on.
+export const MIDNIGHT = Object.freeze({
+  ink: '#1B1410',
+  cream: '#F3E3BC',
+  tomato: '#C8432F',
+  mustard: '#E3A72F',
+  teal: '#2F7D72',
+  dustyBlue: '#4F6F96',
+  plum: '#5E3A63',
+  rose: '#E58C8A',
+  outline: Object.freeze({ character: 5, detail: 3, prop: 0.035 }),
+  glove: '#FFFFFF',
+  boot: '#7A4A2B',
+  brass: '#C9A227',
+});
+
+// Character drawings hold for 1/12 s; physics keeps running at 60 Hz (spec §4).
+export const CLIP_FPS = 12;
+
 export const REBOOT_MOTION = Object.freeze({
   idleBreathSeconds: 2.8,
   blinkSeconds: 0.13,

@@ -83,8 +83,9 @@ test("every body has every anchor, and its topper stays under 1.35 tiles", () =>
         assert.ok(anchors[name] && Number.isFinite(anchors[name].x) && Number.isFinite(anchors[name].y), `${role} ${model} ${name}`);
       }
       assert.ok(BODIES[role][model], `${role} ${model} has a body entry`);
-      // 18 local units is the tallest card topper above a crown; that must stay within 1.35 tiles.
-      assert.ok(anchors.crown.y - 18 >= -1.35 * CHAR_SCALE, `${role} ${model} topper fits`);
+      // 18 local units is the tallest topper above a crown. §3 puts Tilly's graphite tip at -172,
+      // so the ceiling is 1.45 tiles (203 units) rather than the old card build's 1.35.
+      assert.ok(anchors.crown.y - 18 >= -1.45 * CHAR_SCALE, `${role} ${model} topper fits`);
     }
   }
 });

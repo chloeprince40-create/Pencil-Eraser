@@ -22,3 +22,15 @@ Decisions made without asking, during the overnight run. Each one can be reverse
 8. **Old art is deleted, not hidden.** `drawSetpiece`, `paintDeskProp`, `paintPageState`, the
    manuscript door arch, the red strike-through spikes and the APPROVED/pages arts are removed;
    `scripts/audit-animation.mjs` fails if any of them comes back.
+
+## The Midnight Reel (31 Dec 2026)
+
+9. **Ink outlines are the house style now.** The build spec (§2.1, §3) requires a 5-unit `#1B1410`
+   outline, gloves, legs, shoes, hats and bosses; rule 4 says that spec wins over the Long Desk
+   bible. The bans on outlines, gloves, shoes and legs are deleted from `tests/characters.test.mjs`
+   and from `scripts/audit-animation.mjs`, as §0.7 lists, and `docs/THEME.md` is rewritten to match.
+10. **Clips are drawings, not curves.** §4 asks for hand-held drawings at 12 a second, so
+    `createDrawingClip` authors poses and the manager plays them off the existing state machine.
+    Physics stays at 60 Hz and remains the source of truth: clips only bend the pose channels.
+11. **The topper ceiling moved to 1.45 tiles.** §3 puts Tilly's graphite tip at −172, already 1.23
+    tiles up; the old 1.35-tile card ceiling could not hold a hat on top of it.
