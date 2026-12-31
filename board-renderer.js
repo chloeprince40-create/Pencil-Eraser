@@ -96,14 +96,45 @@ const SOLID_AT = (G, x, y) => {
 
 /* ---------------------------------------------------------------- surface */
 function paintSurface(c, W, H, region, printedGrid) {
-  c.fillStyle = region.surface;
+  // A layered cutting mat: broad felt face, pressed border and quiet registration marks.
+  c.fillStyle = shade(region.surface, -0.16);
   c.fillRect(0, 0, W, H);
+  const inset = Math.max(12, Math.min(W, H) * 0.035);
+  c.fillStyle = shade(region.surface, 0.08);
+  c.beginPath();
+  c.roundRect(inset, inset * 0.78, W - inset * 2, H - inset * 1.56, Math.max(18, inset * 0.55));
+  c.fill();
+  c.fillStyle = region.surface;
+  c.beginPath();
+  c.roundRect(inset + 5, inset * 0.78 + 5, W - inset * 2 - 10, H - inset * 1.56 - 10, Math.max(15, inset * 0.45));
+  c.fill();
+  // Subtle stitched edge and corner registration notches, like a real craft mat.
+  c.save();
+  c.globalAlpha = 0.2;
+  c.strokeStyle = shade(region.surface, -0.48);
+  c.lineWidth = 2;
+  c.setLineDash([5, 9]);
+  c.strokeRect(inset * 1.35, inset * 1.12, W - inset * 2.7, H - inset * 2.24);
+  c.setLineDash([]);
+  c.globalAlpha = 0.28;
+  c.fillStyle = shade(region.surface, -0.5);
+  for (const [x, y] of [[inset * 1.35, inset * 1.12], [W - inset * 1.35, inset * 1.12], [inset * 1.35, H - inset * 1.12], [W - inset * 1.35, H - inset * 1.12]]) {
+    c.beginPath(); c.arc(x, y, 4, 0, TAU); c.fill();
+  }
+  c.restore();
+  // A warm desk-lamp pool is deliberately broad and low contrast, built from flat translucent cards.
+  c.save();
+  c.globalAlpha = 0.055;
+  c.fillStyle = '#FFF1C8';
+  c.beginPath();
+  c.ellipse(W * 0.72, H * 0.12, W * 0.34, H * 0.2, -0.18, 0, TAU);
+  c.fill();
+  c.restore();
   if (printedGrid) {
-    // The printed grid is one of the three allowed lines, kept under 20% (spec §5.2).
     c.strokeStyle = 'rgba(255,255,255,.12)';
     c.lineWidth = 1;
-    for (let x = 0; x <= W; x += 24) { c.beginPath(); c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, H); c.stroke(); }
-    for (let y = 0; y <= H; y += 24) { c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(W, y + 0.5); c.stroke(); }
+    for (let x = inset; x <= W - inset; x += 24) { c.beginPath(); c.moveTo(x + 0.5, inset); c.lineTo(x + 0.5, H - inset); c.stroke(); }
+    for (let y = inset; y <= H - inset; y += 24) { c.beginPath(); c.moveTo(inset, y + 0.5); c.lineTo(W - inset, y + 0.5); c.stroke(); }
   }
 }
 
