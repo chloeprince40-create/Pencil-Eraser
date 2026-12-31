@@ -50,17 +50,20 @@ Decisions made without asking, during the overnight run. Each one can be reverse
 16. **The director owns its own clock.** Actor time advances by `dt` unless that actor is frozen;
     level time keeps running. Positions are a function of those two numbers alone, which is what
     makes a replay identical and the golden digest meaningful.
-17. **A frozen actor keeps its hit box.** §7 only says an actor freezes, so freezing does not make it
-    harmless; the tests put the umbrella at 9.6 so the mug stops clear of a body's head rather than
-    on it. (If a later stage needs a jammed thing to be safe to touch — stage 7's "ride on it" — that
-    will be a spec decision, not an assumption made here.)
+17. **A frozen actor is inert.** §7 says a jammed actor freezes, and stage 7 asks the player to jam a
+    paper plane over a pit and ride on it — a frozen fly therefore has to be a thing you can touch.
+    So freezing means stuck, not hovering blade: `drop`, `fly` and `boss` stop killing while frozen
+    and start again when they come free. This is what makes stage 4 winnable (ink the stapler's own
+    spawn point, and the staple waits there while the pair run for the doors) without changing a
+    single number the spec gives for the stage.
 18. **Boss phases read the phase table, not a boss-only script.** Phase 1 charges one sister for
     `speed × (every − warning)` tiles, phase 2 sends the twin from the opposite side two seconds
     behind, phase 3 chops at the nearer player. Jamming the body dazes it for 3 s, the rivet sits at
     y 9.25 on the pivot, and a rub within 1.5 of it takes a hit. Three hits unlock both doors.
-19. **A stage an actor makes impossible is recorded, not hidden.** `tests/plans.mjs` carries a
-    `BLOCKED` map with the reasoning, and `levels.test.mjs` asserts the stage stays unwinnable. That
-    keeps the suite green while leaving the blocker in plain sight for the spec's owner.
+19. **A stage an actor makes impossible is recorded, not hidden.** `tests/plans.mjs` keeps a
+    `BLOCKED` map for exactly that case, and `levels.test.mjs` would assert such a stage stays
+    unwinnable rather than silently skipping it. It is empty: with decision 17 in place every reel I
+    stage is winnable, stage 4 included.
 20. **Previews warm the actor clock; play does not.** `app.js` builds a preview director and runs it
     15 s forward behind a `ghost` flag so a still frame shows the sharpener on the board rather than
     every actor waiting at its mark. Live play never sets that flag.

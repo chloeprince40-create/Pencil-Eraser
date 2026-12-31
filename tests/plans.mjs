@@ -30,18 +30,16 @@ export function plan(beats, w) {
 }
 
 // rub targets stay at least 1.6 tiles from ink that has to survive (a rub erases a 1.5 radius).
-// A stage an actor makes impossible is named here rather than quietly dropped. `levels.test.mjs`
-// asserts these stages stay unwinnable and prints the reason, so the blocker stays visible.
-export const BLOCKED = {
-  4: 'Staple Storm: the staple flies at y 10.5 with r 0.25, so its hit box (10.3..10.7) sits inside '
-    + 'every standing body (10.16..10.95), and the engine has no jump, duck or climb (an ink ramp '
-    + 'cannot be walked up). The exit doors at x 20 and 21 are inside the lane, and staples cross '
-    + 'every 3 s at 5 tiles/s against a 3 tiles/s walk, so no dash from the last shielded pocket '
-    + '(x <= 15.2, behind the paper at 16) reaches a door: the next staple meets the runner at '
-    + 'x0 + 5.625 after 1.875 s, while the crossing needs 2.1 s plus the 0.2 s door hold. Ink cannot '
-    + 'fix it either: jamming ink must sit in the 10.3..10.7 band, which is inside the no-draw body '
-    + 'zone and is solid once drawn, so a jam cannot open a path.',
-};
+// Nothing is blocked any more: stage 4 is won by inking the stapler's own spawn point. A jammed
+// actor is stuck while frozen (§7), so a staple that flies into ink at x 22 waits there and the
+// corridor is clear for the dash to the doors.
+export const BLOCKED = {};
+
+// Stage 4 helpers: read the staple's own views so the plan can wait for a clear corridor, the way a
+// player watches the gunslinger's rhythm before running.
+const staple = (s) => s.dir.actors[0];
+const corridorClear = (s) => (staple(s).views || []).every((v) => v.phase === 'warn' || v.x > 23 || v.x < 15);
+const stapleFrozen = (s) => staple(s).frozen > 0;
 
 export const PLANS = {
   // Reel I, stages 1–5 (§8.1 / §8.2). Stages 3 and 5 add the co-op moves the stage text asks for:
@@ -58,7 +56,20 @@ export const PLANS = {
     { goto: { p: 19.0 } }, { stroke: [19.0, 19.6] },
     { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
   ],
-  4: plan([['P', 6], ['S', 10, 2], ['P', 16]], 24),
+  // Stage 4: erase the near paper door, bridge the pit, wait for the corridor to be clear, open the
+  // far door, ink the spawn point at 22, wait for a staple to stick there, then run for the doors.
+  4: [
+    { goto: { p: 4.6, e: 5.5 } }, { rubV: [6.5, 10.4, 8.6] },
+    { goto: { p: 9.4, e: 8.4 } }, { stroke: [9.5, 11.6] },
+    { goto: { p: 15.2, e: 15.5 } },
+    { until: corridorClear, max: 6 },
+    { rubV: [16.5, 10.4, 8.6] },
+    { goto: { p: 16.6 } },
+    { draw: [[21.8, 10.5], [22.0, 10.5]] },
+    { until: stapleFrozen, max: 4 },
+    { goto: { p: 21.2, e: 20.6 } },
+    { wait: 0.5 },
+  ],
   // The boss: ink the rivet line, wait for the daze, rub the wet rivet, three times (§9).
   5: [
     { goto: { p: 11.4, e: 12.4 } },

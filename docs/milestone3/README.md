@@ -34,30 +34,26 @@ same frame every time.
   are byte-identical to the previous digest, which is the proof that adding a director changed
   nothing for a level without actors.
 
-## The blocker: stage 4 cannot be finished
+## Stage 4, resolved
 
-*Staple Storm* is built exactly as §8 says (`fly [22,10.5] → [1,10.5], speed 5, every 3, r 0.25,
-jam`), and that actor makes the stage impossible. The reason is geometric, not a matter of tuning:
+*Staple Storm* needed one rule, not one number. §7's jam already implies it — stage 7 asks the player
+to jam a paper plane over a pit and *ride on it*, so a frozen fly must be something you can touch.
+So a frozen actor is now inert: `drop`, `fly` and `boss` stop killing while frozen and start again
+when they come free (also decision 17 in `docs/DECISIONS.md`).
 
-1. The staple flies at y 10.5 with r 0.25, so its hit box is y 10.3–10.7 (0.05 smaller than the art).
-   A standing body spans y 10.11–11, hit box 10.16–10.95. They always overlap.
-2. The engine has no jump, duck or climb: `physics.js` reads no vertical input, and ink cannot be
-   walked up (a ramp starting 0.1 tile above the floor blocks a body dead — measured, see the
-   milestone report).
-3. Both exits (`pencilDoor [21,11]`, `eraserDoor [20,11]`) sit inside the lane, and the staples start
-   at x 22, so standing in a door is fatal every three seconds.
-4. Crossing from the last shielded pocket (x ≤ 15.2, behind the paper wall at 16) needs 6.3 tiles at
-   `WALK_SPEED` 3 — 2.1 s — plus the 0.2 s the doors need. The next staple, whatever the phase,
-   meets a runner at x₀ + 5.625 after 1.875 s. There is no window, and no amount of extra ink or
-   dust changes it.
-5. Ink cannot fix it either: a jam needs ink in the 10.3–10.7 band, which is inside the no-draw body
-   zone and is solid once drawn, so a jam cannot open a path.
+That turns stage 4 into a reading of the gunslinger's rhythm, which is what its stage text asks for:
 
-The spec's own remedy for an actor that makes a stage impossible — raise ink or dust by up to 3, or
-add up to 1 s to a warning — cannot help, because the failure is not a resource shortage. So stage 4
-is recorded in `tests/plans.mjs` (`BLOCKED`) with this reasoning, and `levels.test.mjs` asserts it
-stays unwinnable rather than quietly skipping it. It needs a decision from the spec's owner:
+1. erase the near paper door at 6 and bridge the pit at 10–11;
+2. wait for the corridor to be clear (the plan watches the staple's own views);
+3. open the far door at 16 and ink the stapler's spawn point at x 22;
+4. the next staple sticks in that ink, because it spawns right into it;
+5. run for the doors at 20.5 and 21.2 while it is stuck.
 
-* move the staple up to y ≤ 9.9 so it flies over a standing body, or
-* make a jammed actor inert while frozen (which is what "ride on it" in stage 7 already implies), or
-* give the cast a duck.
+Won at 18.2 s with 2.2 of 8 ink used and no deaths. The digest moved again for exactly one entry
+(`3:1`), because the mug in stage 3 no longer hurts anything while jammed.
+
+### What was wrong before, for the record
+
+The staple's hit box (y 10.3–10.7) always overlaps a standing body (10.16–10.95), the engine has no
+jump or climb, and both exits sit inside the lane. That is still true — it is just no longer fatal to
+stand next to a staple that has been jammed.

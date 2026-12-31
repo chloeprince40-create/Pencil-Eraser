@@ -77,6 +77,22 @@ test('ink jams a drop for 3 s and uses up ink within 0.6, with no refund', () =>
   assert.equal(s.meters.pencil, inkBefore, 'no refund for ink an actor eats');
 });
 
+test('a frozen actor cannot hit anyone until it comes free', () => {
+  // §7: jamming means stuck. A stuck staple is what makes stage 4's dash to the doors possible.
+  const L = mk([{ kind: 'fly', from: [22, 10.5], to: [1, 10.5], speed: 5, every: 3, r: 0.25, jam: true }]);
+  const s = initState(L);
+  const a = s.dir.actors[0];
+  // Ink at the spawn point, where the pencil can reach it from the corridor.
+  s.inkStrokes.push(densifyPolyline([[21.8, 10.5], [22.0, 10.5]]));
+  for (let i = 0; i < 120; i++) step(s, {}, DT);
+  assert.ok(a.frozen > 0, 'the staple stuck in the ink');
+  assert.ok(a.views.some((v) => v.x > 21), 'it is stuck at the spawn point, not over the cast');
+  s.players.pencil.x = a.views[a.views.length - 1].x - 0.1;
+  s.players.eraser.x = s.players.pencil.x;
+  for (let i = 0; i < 30; i++) step(s, {}, DT);
+  assert.equal(s.dead, false, 'walking into a frozen staple is safe');
+});
+
 test('floor bridges never jam anything', () => {
   const L = mk([{ kind: 'drop', x: 12, w: 2, every: 5, jam: true }]);
   const s = initState(L);

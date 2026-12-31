@@ -185,6 +185,8 @@ function updateDrop(state, dir, a) {
   else { a.phase = 'idle'; a.box = null; a.view = { kind: 'drop', x, w, phase: 'idle', shadow: 0 }; return; }
   a.view = { kind: 'drop', x, w, phase: a.phase, shadow: 1, bottom };
   a.box = boxAround(x, bottom - 0.5, w / 2, 0.5);
+  // A frozen actor is stuck, not swinging: it cannot hit anything until it comes free (§7).
+  if (a.frozen > 0) return;
   // Ink jams the drop mid-fall, which is how Tilly's umbrella saves Mo.
   if (a.jam && a.frozen <= 0 && a.phase !== 'rise') {
     const q = inkContact(state, a.box);
@@ -235,7 +237,7 @@ function updateFly(state, dir, a) {
       if (q) { consumeInk(state, q.x, q.y); jammed = q; }
     }
     if (state.dead || state.won) break;
-    hitPlayers(state, dir, box, 'fly');
+    if (a.frozen <= 0) hitPlayers(state, dir, box, 'fly');
   }
   if (jammed) {
     a.frozen = a.step ? STEP_FREEZE : JAM_FREEZE;
@@ -405,7 +407,7 @@ function updateBoss(state, dir, a, dt) {
       return;
     }
   }
-  hitPlayers(state, dir, box, 'boss');
+  if (a.frozen <= 0) hitPlayers(state, dir, box, 'boss');
 }
 
 function bossPhase(state, dir, a, p) {

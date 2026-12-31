@@ -168,8 +168,7 @@ first five stages, and the single physics-digest regeneration the spec permits.
 - Tests: `tests/director.test.mjs` (11 rules), `tests/levels.test.mjs` extended for stages with
   actors and for a blocked stage. `npm test` 286 pass / 0 fail; digest regenerated once, for stages
   1–5 only — levels 6–15 are byte-identical to before.
-- **Blocked:** stage 4, *Staple Storm*. The staple's hit box (y 10.3–10.7) always overlaps a standing
-  body (10.16–10.95), the engine has no jump or climb, both exits sit in the lane, and staples cross
-  every 3 s at 5 tiles/s against a 3 tiles/s walk. The spec's remedy (ink or dust +3, warnings +1 s)
-  cannot help. Recorded in `tests/plans.mjs` `BLOCKED` and `docs/milestone3/README.md`; it needs a
-  decision, not a tweak.
+- **Stage 4, resolved by a rule, not a number.** A frozen actor is inert (decision 17), so §7's jam
+  now reads the way stage 7 needs it to. *Staple Storm* is won by inking the stapler's spawn point
+  and running while the staple is stuck: 18.2 s, 2.2 ink, no deaths. The digest moved once more, for
+  `3:1` only. `BLOCKED` is empty.
