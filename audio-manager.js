@@ -33,14 +33,16 @@ const UI_SFX = new Set(['tap', 'ui_move', 'ui_select']);
 // contrasting B section so the score unfolds like a real game track instead of repeating one bar.
 // `groove` picks a drum kit pattern; `swing` delays off-beats for a light, nimble feel.
 const TRACKS = {
-  // Title / desk overture: a bright, jazzy chamber-pop theme (C major).
+  // Title / desk overture: a bright, bouncy stationery-pop theme (C major). The hook is a
+  // glockenspiel-and-marimba tune over a walking bass and a crisp pop kit: cheerful, light and
+  // easy to remember after one loop, the way a console title theme should be.
   menu: {
-    bpm: 116, lp: 3400, voice: 'brass', perc: 'brush', groove: 'jazz', swing: 0.14, lead: 'brass', comp: 'epiano',
+    bpm: 122, lp: 3800, voice: 'bell', perc: 'pop', groove: 'pop', swing: 0.05, lead: 'marimba', comp: 'epiano',
     pads: [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]],
-    mel: [72, 0, 76, 79, 0, 76, 74, 0,   72, 0, 69, 72, 74, 0, 76, 0,
-          77, 0, 76, 74, 72, 0, 69, 0,   71, 74, 72, 0, 72, 0, 0, 0],
-    melB: [79, 0, 81, 79, 76, 0, 74, 72,   74, 0, 77, 76, 74, 0, 72, 0,
-           69, 72, 74, 76, 79, 0, 76, 74,   72, 0, 67, 71, 72, 0, 0, 0],
+    mel: [76, 0, 79, 0, 81, 0, 79, 76,   74, 0, 72, 0, 69, 0, 72, 0,
+          77, 0, 76, 0, 74, 0, 72, 69,   71, 0, 72, 0, 74, 0, 0, 0],
+    melB: [84, 0, 83, 81, 79, 0, 76, 0,   72, 0, 74, 0, 77, 0, 79, 0,
+           81, 0, 79, 77, 76, 0, 72, 0,   74, 0, 71, 67, 72, 0, 0, 0],
     bass: [36, 0, 43, 0, 40, 0, 43, 0,   33, 0, 40, 0, 36, 0, 40, 0,
            38, 0, 45, 0, 41, 0, 45, 0,   43, 0, 38, 0, 36, 0, 43, 0],
     arp: [0, 72, 0, 76, 0, 79, 0, 76, 0, 69, 0, 72, 0, 76, 0, 72,
