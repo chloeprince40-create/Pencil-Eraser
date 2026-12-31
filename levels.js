@@ -25,7 +25,7 @@ export const LEVELS = [
   /* -------------------------------------------------------------- Draft I: The First Pass */
   // 1 Shake Hands — paper column + staple pit
   {
-    id: 1, name: 'Shake Hands', par: 45, width: 16, height: 9,
+    id: 1, name: 'Shake Hands', tag: 'Two strangers, one margin.', par: 45, width: 16, height: 9,
     tiles: [
       '################',
       '#..............#',
@@ -44,7 +44,7 @@ export const LEVELS = [
 
   // 2 Call and Answer — paper, then the pencil holds the stamp pad for the eraser
   {
-    id: 2, name: 'Call and Answer', par: 60, width: 16, height: 9,
+    id: 2, name: 'Call and Answer', tag: 'One holds the page open.', par: 60, width: 16, height: 9,
     tiles: [
       '################',
       '#......#.......#',
@@ -63,7 +63,7 @@ export const LEVELS = [
 
   // 3 Stepping Stone — the pencil bridges the pit; the eraser holds the pad and peels the paper
   {
-    id: 3, name: 'Stepping Stone', par: 60, width: 16, height: 9,
+    id: 3, name: 'Stepping Stone', tag: 'Borrow a line, return the favour.', par: 60, width: 16, height: 9,
     tiles: [
       '################',
       '#..........#...#',
@@ -82,7 +82,7 @@ export const LEVELS = [
 
   // 4 Ramp Up — ink ramp onto a stamp block, the eraser holds the pad, the pencil props the clip
   {
-    id: 4, name: 'Ramp Up', par: 70, width: 16, height: 9,
+    id: 4, name: 'Ramp Up', tag: 'Draw the way up.', par: 70, width: 16, height: 9,
     tiles: [
       '################',
       '#...........#..#',
@@ -101,7 +101,7 @@ export const LEVELS = [
 
   // 5 Ink Loan — three pits, the eraser must rub the first bridges to pay for the last
   {
-    id: 5, name: 'Ink Loan', par: 80, width: 16, height: 9,
+    id: 5, name: 'Ink Loan', tag: 'Spend ink now, earn it back.', par: 80, width: 16, height: 9,
     tiles: [
       '################',
       '#..............#',
@@ -121,7 +121,7 @@ export const LEVELS = [
   /* ---------------------------------------------------------------- Draft II: Marginalia */
   // 6 Dried Ink — a pit for the pencil's bridge, a dried-ink wall only the eraser can peel
   {
-    id: 6, name: 'Dried Ink', par: 70, width: 16, height: 9,
+    id: 6, name: 'Dried Ink', tag: 'Some marks only the eraser can lift.', par: 70, width: 16, height: 9,
     tiles: [
       '################',
       '#..............#',
@@ -140,7 +140,7 @@ export const LEVELS = [
 
   // 7 Two-Way Street — paper, pit, dried ink
   {
-    id: 7, name: 'Two-Way Street', par: 90, width: 16, height: 9,
+    id: 7, name: 'Two-Way Street', tag: 'Every favour runs both ways.', par: 90, width: 16, height: 9,
     tiles: [
       '################',
       '#..............#',
@@ -159,7 +159,7 @@ export const LEVELS = [
 
   // 8 Timed Turn — pits either side, paper in the middle, a timed clip between
   {
-    id: 8, name: 'Timed Turn', par: 80, width: 16, height: 9,
+    id: 8, name: 'Timed Turn', tag: 'The page will not wait.', par: 80, width: 16, height: 9,
     tiles: [
       '################',
       '#..............#',
@@ -178,7 +178,7 @@ export const LEVELS = [
 
   // 9 Spring Cleaning — pad launch onto the stamp block, pit bridged by the pencil, paper to peel
   {
-    id: 9, name: 'Spring Cleaning', par: 90, width: 16, height: 9,
+    id: 9, name: 'Spring Cleaning', tag: 'Bounce, bridge, begin again.', par: 90, width: 16, height: 9,
     tiles: [
       '################',
       '#............#.#',
@@ -197,7 +197,7 @@ export const LEVELS = [
 
   // 10 Hand Over Hand — the eraser holds the pad, the pencil walks into the clip to prop it open
   {
-    id: 10, name: 'Hand Over Hand', par: 90, width: 16, height: 9,
+    id: 10, name: 'Hand Over Hand', tag: 'Hold the clip. Pass the weight.', par: 90, width: 16, height: 9,
     tiles: [
       '################',
       '#........#.....#',
@@ -217,7 +217,7 @@ export const LEVELS = [
   /* --------------------------------------------------------------- Draft III: The Struck Page */
   // 11 Three Keys — paper, pit, pad and clip
   {
-    id: 11, name: 'Three Keys', par: 90, width: 16, height: 9,
+    id: 11, name: 'Three Keys', tag: 'Three locks, two hands.', par: 90, width: 16, height: 9,
     tiles: [
       '################',
       '#.........#....#',
@@ -236,7 +236,7 @@ export const LEVELS = [
 
   // 12 The Last Erasure — paper, pit, dried ink, pad and a clip the pencil must prop
   {
-    id: 12, name: 'The Last Erasure', par: 110, width: 16, height: 9,
+    id: 12, name: 'The Last Erasure', tag: 'The final mark is a shared one.', par: 110, width: 16, height: 9,
     tiles: [
       '################',
       '#...........#..#',
@@ -251,6 +251,78 @@ export const LEVELS = [
     pencilStart: [1, 8], eraserStart: [2, 8],
     pencilDoor: [14, 8], eraserDoor: [13, 8],
     switches: [{ id: 1, plate: [11, 8], owner: 'eraser', gates: [[12, 7]] }], ink: 7, dust: 8,
+  },
+
+  // 13 The Clockmaker's Page — the chapter opens on a clock face. The paper wall is the hour
+  // hand, the gate is the escapement, and the pit is the swing of the pendulum.
+  {
+    id: 13, name: "The Clockmaker's Page", tag: 'When the clock falls, the page becomes its face.', par: 110, width: 24, height: 12,
+    setpiece: 'clock',
+    tiles: [
+      '########################',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#.....p................#',
+      '#.....p................#',
+      '#.....p................#',
+      '#.....p................#',
+      '#.....p................#',
+      '#.....p................#',
+      '#......p.......g.......#',
+      '#######^^^##=###########',
+    ],
+    pencilStart: [1, 11], eraserStart: [2, 11],
+    pencilDoor: [21, 11], eraserDoor: [20, 11],
+    switches: [{ id: 1, plate: [12, 11], owner: 'eraser', gates: [[15, 10]] }], ink: 6, dust: 7,
+  },
+
+  // 14 A Fold in Time — the page is folded down the middle. The only way through the fold is the
+  // portal, and the escapement gate still needs two pairs of hands.
+  {
+    id: 14, name: 'A Fold in Time', tag: 'A letter folds; the page opens somewhere else.', par: 100, width: 26, height: 12,
+    setpiece: 'fold',
+    tiles: [
+      '##########################',
+      '#.....p.......#..........#',
+      '#.....p.......#..........#',
+      '#.....p.......#..........#',
+      '#.....p.......#..........#',
+      '#.....p.......#..........#',
+      '#.....p.......#..........#',
+      '#.....p.......#..........#',
+      '#.....p.......#..........#',
+      '#.....p.......#..........#',
+      '#.....p.....n.#...m..g...#',
+      '########^^^########=######',
+    ],
+    pencilStart: [1, 11], eraserStart: [2, 11],
+    pencilDoor: [24, 11], eraserDoor: [23, 11],
+    switches: [{ id: 1, plate: [19, 11], owner: 'eraser', gates: [[21, 10]] }], ink: 6, dust: 7,
+  },
+
+  // 15 The Cuckoo's Hour — the clock strikes and a small bird escapes its house. The hour is short:
+  // the timed clip at the door only opens twice a minute.
+  {
+    id: 15, name: "The Cuckoo's Hour", tag: 'The house opens on the hour. Be inside when it does.', par: 120, width: 22, height: 12,
+    setpiece: 'cuckoo',
+    tiles: [
+      '######################',
+      '#....................#',
+      '#....................#',
+      '#....p...............#',
+      '#....p...............#',
+      '#....p...............#',
+      '#....p...............#',
+      '#....p...............#',
+      '#....p...............#',
+      '#....p...............#',
+      '#....p.......g...t...#',
+      '#######^^^#=##########',
+    ],
+    pencilStart: [1, 11], eraserStart: [2, 11],
+    pencilDoor: [20, 11], eraserDoor: [19, 11],
+    switches: [{ id: 1, plate: [11, 11], owner: 'eraser', gates: [[13, 10]] }], ink: 6, dust: 7,
   },
 ];
 

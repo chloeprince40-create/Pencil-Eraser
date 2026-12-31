@@ -3,8 +3,8 @@
 export const WORLDS = [
   { id: 1, name: 'The First Pass', chapter: 'I', first: 1, last: 5, status: 'available', boss: null },
   { id: 2, name: 'Marginalia', chapter: 'II', first: 6, last: 10, status: 'available', boss: null },
-  // Levels 11 and 12 are built; the rest of the Struck Page is still being written.
-  { id: 3, name: 'The Struck Page', chapter: 'III', first: 11, last: 15, status: 'planned', boss: null },
+  // Levels 11, 12 and 13 are built; the rest of the Struck Page is still being written.
+  { id: 3, name: 'The Struck Page', chapter: 'III', first: 11, last: 15, status: 'available', boss: null },
   { id: 4, name: 'The Red Pen', chapter: 'IV', first: 16, last: 20, status: 'planned', boss: null },
   { id: 5, name: 'Rewrite', chapter: 'V', first: 21, last: 25, status: 'planned', boss: null },
   { id: 6, name: 'Final Proof', chapter: 'VI', first: 26, last: 30, status: 'planned', boss: 30 },

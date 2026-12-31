@@ -36,7 +36,7 @@ CLOUDFLARE_API_TOKEN=<your token> CLOUDFLARE_ACCOUNT_ID=<your account id> npx wr
 - `app.js` – the whole client: TV view, phone pads, level select, win screen, sound, translations
 - `game.js` – the level state and turn loop: start, step, win and death, stars
 - `physics.js` – collision, walking, ink, portals, switches, falling tiles (no dependency on `game.js`)
-- `levels.js` – the level layouts. 12 are built (chapters I and II); the target is 30 in six chapters of five, with level 30 as the final puzzle. Chapters III–VI are planned in `worlds.js` (see `docs/PROGRESS.md`).
+- `levels.js` – the level layouts. 15 are built (chapters I to III); the target is 30 in six chapters of five, with level 30 as the final puzzle. Chapters IV–VI are planned in `worlds.js` (see `docs/PROGRESS.md`).
 - `level-validator.js` – checks level data: tile codes, sizes, starts, doors, switches, portals
 - `worlds.js` – the six worlds and which level IDs belong to each
 - `save-manager.js` – progress by level ID (`pe_save_v2`), with migration from the v1 keys

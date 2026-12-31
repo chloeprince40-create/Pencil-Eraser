@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-30 (overnight run, branch `arena/3b7e219f-pencil-eraser`).
+Last updated: 2026-12-31 (overnight presentation and chapter III pass).
 Baseline: `8028bb5` (PR #25 merged into `main`).
 
 ## Verified on this branch
@@ -17,6 +17,10 @@ Baseline: `8028bb5` (PR #25 merged into `main`).
 - Death spin-out and pop-up on a real death: code merged, not confirmed in a browser.
 
 ## Done in this run
+- Title screen rebuilt as a full-stage cast page; HUD hidden on menus.
+- Live wet ink on the TV while the phone finger moves; long strokes thinned before sending.
+- New original title theme and three set-piece levels (13 clock, 14 fold, 15 cuckoo). Chapter III is now available (15 levels built).
+- Level cards carry a short story line; phone join screen branded.
 - README level count corrected (12 built, 30 planned).
 - Added this file, `docs/DECISIONS.md` and `MORNING_REPORT.md`.
 
