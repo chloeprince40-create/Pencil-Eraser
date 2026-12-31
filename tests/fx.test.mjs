@@ -32,3 +32,14 @@ test("a single oversized burst is clamped", () => {
   assert.ok(c.world <= c.maxWorld && c.screen <= c.maxScreen);
   FX.reset();
 });
+
+
+test("reboot material profiles give graphite, rubber, wood and paper distinct physical signatures", async () => {
+  const { MATERIALS } = await import("../fx.js");
+  assert.equal(MATERIALS.graphiteStroke.shape, "grain");
+  assert.equal(MATERIALS.rubberCrumb.shape, "crumb");
+  assert.equal(MATERIALS.woodShaving.shape, "shaving");
+  assert.equal(MATERIALS.paperFibre.shape, "fibre");
+  assert.notEqual(MATERIALS.graphiteStroke.drag, MATERIALS.rubberCrumb.drag);
+  assert.notEqual(MATERIALS.woodShaving.life, MATERIALS.paperFibre.life);
+});

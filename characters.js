@@ -924,6 +924,70 @@ function paintEraserBody(c, model, look, half, detail, rubs) {
   return { sleeveTop, top, bottom };
 }
 
+/* ------------------------------------------------------------------ material signatures */
+// Small authored details that make the protagonists read as lacquered wood and soft rubber.
+// They are deliberately geometric and deterministic so they remain crisp at phone scale.
+function pencilMaterialDetails(c, half, detail, time, reduce) {
+  if (detail < 2) return;
+  c.save();
+  // A narrow lacquer catchlight follows the barrel rather than painting a generic gradient.
+  c.globalAlpha = 0.34;
+  c.fillStyle = '#FFF4C7';
+  c.beginPath();
+  c.moveTo(-half * 0.56, -119);
+  c.lineTo(-half * 0.34, -122);
+  c.lineTo(-half * 0.34, -31);
+  c.lineTo(-half * 0.56, -28);
+  c.closePath();
+  c.fill();
+  // Two quiet wood-grain cuts on the exposed sharpened section.
+  c.globalAlpha = 0.42;
+  c.strokeStyle = '#A96F45';
+  c.lineWidth = 1.8;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(-half * 0.22, -131);
+  c.quadraticCurveTo(-half * 0.12, -143, -half * 0.2, -153);
+  c.moveTo(half * 0.12, -132);
+  c.quadraticCurveTo(half * 0.2, -141, half * 0.14, -149);
+  c.stroke();
+  // The graphite point gives a tiny authored twitch while drawing.
+  if (!reduce && time) {
+    c.globalAlpha = 0.22;
+    c.fillStyle = '#24283D';
+    c.beginPath();
+    c.ellipse(0, -160, 2.2, 4.2, Math.sin(time * 7) * 0.08, 0, TAU);
+    c.fill();
+  }
+  c.restore();
+}
+
+function rubberMaterialDetails(c, half, detail, rubs) {
+  if (detail < 2) return;
+  c.save();
+  // Soft bevel highlight: a short inset shape, not a hard outline.
+  c.globalAlpha = 0.28;
+  c.fillStyle = '#FFF0F1';
+  c.beginPath();
+  c.roundRect(-half * 0.72, -112, half * 0.48, 7, 3.5);
+  c.fill();
+  // Worn corner and tiny compression crease appear only on the high-detail pass.
+  if (detail >= 3) {
+    c.globalAlpha = 0.22 + Math.min(0.18, (rubs || 0) * 0.01);
+    c.fillStyle = '#A94766';
+    c.beginPath();
+    c.ellipse(half * 0.72, -101, 5.2, 2.4, -0.5, 0, TAU);
+    c.fill();
+    c.strokeStyle = '#C85D7B';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(-half * 0.7, -18);
+    c.quadraticCurveTo(0, -14, half * 0.7, -18);
+    c.stroke();
+  }
+  c.restore();
+}
+
 /* ------------------------------------------------------------------ Tilly */
 function drawTilly(c, look, a, opts) {
   const model = bodyKey('pencil', look);
@@ -966,6 +1030,7 @@ function drawTilly(c, look, a, opts) {
 
   paintPencilBarrel(c, model, col, half, detail);
   paintPencilTip(c, model, col, half, detail);
+  pencilMaterialDetails(c, half, detail, time, reduce);
 
   // Sticker and topper sit on their authored anchors, before the face.
   sticker(c, look.sticker, 0, body.decal, detail, col.edge);
@@ -1025,6 +1090,7 @@ function drawMo(c, look, a, opts) {
   arm(c, -half, ARM_Y.eraser, -1, rubber.lo, rubber.edge, a.armSwing || 0, walk + Math.PI, 0.08 + cheer * 0.55, tool * 0.4, detail);
   feet(c, 22, 0, 8.5, rubber.lo, rubber.edge, stepPhase, walk, detail);
   paintEraserBody(c, model, look, half, detail, opts.rubs);
+  rubberMaterialDetails(c, half, detail, opts.rubs);
 
   sticker(c, look.sticker, 0, body.decal, detail, rubber.edge);
   topper(c, 'eraser', look.topper, 0, body.crown, detail);

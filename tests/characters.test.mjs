@@ -96,3 +96,11 @@ test("faces use solid graphite eyes with one white dot, and no heavy lids", () =
   assert.ok(graphite > 5, "graphite eyes and mouth are drawn");
   assert.ok(pink > 5, "pink eraser rubber is drawn");
 });
+
+
+test("the reboot character renderer includes material signatures for lacquered wood and worn rubber", () => {
+  assert.match(SRC, /function pencilMaterialDetails/);
+  assert.match(SRC, /function rubberMaterialDetails/);
+  assert.match(SRC, /pencilMaterialDetails\(c, half, detail, time, reduce\)/);
+  assert.match(SRC, /rubberMaterialDetails\(c, half, detail, opts\.rubs\)/);
+});
