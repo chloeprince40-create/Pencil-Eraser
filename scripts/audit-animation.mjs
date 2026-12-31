@@ -35,10 +35,15 @@ export function runAudit() {
   // §95 — caps and pooling.
   add('particle caps', /MAX_WORLD\s*=\s*360/.test(fx) && /MAX_SCREEN\s*=\s*160/.test(fx) && /capArray/.test(fx), 'MAX_WORLD 360 / MAX_SCREEN 160');
 
-  // §16 — no costume junk on the cast.
+  // §5/§6 — cut card only, and the parts sit on authored anchors.
   add('no animal ears', !/earsPath|inner ear|innerEar/.test(chars), 'ears and their fill are removed');
-  add('no hat on the head', !/drawHat|hatShape|penCap|capOnHead/.test(chars) && /ferrule/i.test(chars), 'cap colours are the ferrule metal, not headgear');
+  add('toppers are anchored card parts', /function topper\(/.test(chars) && /crown:/.test(chars)
+    && USER_LAYERS.pencil.includes('topper') && USER_LAYERS.eraser.includes('topper'), 'a topper is drawn on the body crown anchor');
   add('no animal nose or tail', !/animalNose|snout|\btail\(/.test(chars), 'the face is a face');
+  add('faces, toppers and stickers are real slots', ['face', 'topper', 'sticker'].every((l) => USER_LAYERS.pencil.includes(l) && USER_LAYERS.eraser.includes(l))
+    && /faceExtras\(/.test(chars) && /function sticker\(/.test(chars), 'USER_LAYERS carries the new layers');
+  add('every body changes silhouette', Object.keys(MODELS.pencil).every((m) => new RegExp('\\b' + m + ': \\{').test(chars))
+    && Object.keys(MODELS.eraser).every((m) => new RegExp('\\b' + m + ': \\{').test(chars)), 'each body has its own entry');
 
   // §17/§18 — the roster is models, and each model is complete.
   const pencilModels = Object.keys(MODELS.pencil);
@@ -47,16 +52,13 @@ export function runAudit() {
   add('six eraser models', eraserModels.length === 6, eraserModels.join(', '));
   add('every model is labelled', pencilModels.every((m) => MODEL_LABELS.pencil[m]) && eraserModels.every((m) => MODEL_LABELS.eraser[m]), 'MODEL_LABELS covers the roster');
   {
-    const fxKeys = [...chars.matchAll(/^    ([A-Za-z]+): \{/gm)].map((m) => m[1]);
-    const known = new Set(pencilModels.concat(eraserModels));
-    const stray = fxKeys.filter((k) => !known.has(k));
-    const stamped = pencilModels.filter((m) => new RegExp(`\\b${m}\\s*:`).test(chars));
-    const stampedE = eraserModels.filter((m) => new RegExp(`\\b${m}\\s*:`).test(chars));
-    add('every model has its own fx', stray.length === 0 && stamped.length >= 6 && stampedE.length >= 5,
-      `${stamped.length}/8 pencils and ${stampedE.length}/6 erasers carry model-specific detail; ${stray.length} unknown keys`);
+    const stamped = pencilModels.filter((m) => new RegExp('\\b' + m + '\\s*:').test(chars));
+    const stampedE = eraserModels.filter((m) => new RegExp('\\b' + m + '\\s*:').test(chars));
+    add('every body is drawn', stamped.length === 8 && stampedE.length === 6,
+      `${stamped.length}/8 pencils and ${stampedE.length}/6 erasers have their own body entry`);
   }
-  add('the player picks a model only', USER_LAYERS.pencil.length === 1 && USER_LAYERS.pencil[0] === 'model'
-    && USER_LAYERS.eraser.length === 1 && USER_LAYERS.eraser[0] === 'model', 'USER_LAYERS = { model }');
+  add('the player picks a body and anchored parts', USER_LAYERS.pencil.slice(0, 5).join(',') === 'model,finish,face,topper,sticker'
+    && USER_LAYERS.eraser.slice(0, 5).join(',') === 'model,sleeve,face,topper,sticker', 'USER_LAYERS = body, colour, face, topper, sticker');
 
   // §71/§72 — one fact, announced once, heard by everyone.
   const emitted = ALL_EVENTS.filter((name) => new RegExp(`announce\\(EV\\.${name}`).test(app));
@@ -75,16 +77,18 @@ export function runAudit() {
   add('priority table exists', /PRIORITY/.test(anim) && /DEATH/.test(anim), 'states are ranked (§73)');
   add('states blend', /blend/i.test(anim), 'poses cross-fade (§74)');
 
-  // §24–§26 — the transitions are drawn, not cut.
-  add('level start cinematic', /drawIntroSequence/.test(app) && /introT/.test(anim), 'the page is ruled in');
-  add('page turn transition', /drawPageTurn/.test(app) && /pageTurn/.test(anim), 'a curled sheet, not a cut');
-  add('level end stamp', /drawWinStamp/.test(app) && /APPROVED/.test(app), 'APPROVED lands on the page');
-  add('chapter intro scenes', /drawChapterIntro/.test(app), 'each chapter gets its own marks');
+  // §10.2 — the transitions are card moves, not page curls or stamps.
+  add('a sheet folds between levels', /drawSheetFold/.test(app) && /pageTurn/.test(anim), 'a flat sheet, not a curled page');
+  add('chapter banner unrolls', /drawChapterBanner/.test(app) && /chapterIntro/.test(anim), 'a paper banner, not a full-screen page');
+  add('the clear is stamped by Dot', /drawDot\(/.test(app) && /id="clearDot"/.test(app), 'Dot stamps the stars');
+  add('the ending is the pencil case', /drawPencilCase/.test(app), 'the open case under the lamp');
 
-  // §86–§88 — the ending.
-  add('the last page collapses', /drawPageCollapse/.test(app), 'strips of paper fall (§86)');
-  add('no boss monster', !/\bboss\b|\bmonster\b/i.test(read('game.js')), 'the manuscript is the antagonist');
-  add('the cover reads PENCIL & ERASER', /coverTitle[^\n]*PENCIL/.test(app), 'closing cover (§88)');
+  // §5.3 — the deleted look stays deleted.
+  add('the old art is gone', !/drawScreenGrade|drawWinStamp|drawPageCollapse|drawPageTurn|drawChapterIntro|drawRoomDoodles|Courier Prime|Limelight|Josefin Sans|APPROVED/.test(app)
+    && !/inkPen|paperArm|wireLeg/.test(chars), 'no marquee type, outline, stamp or vignette');
+  add('no boss monster', !/\bboss\b|\bmonster\b/i.test(read('game.js')), 'the desk is the obstacle');
+  const html = read('index.html');
+  add('the game is called Pencil & Eraser', /<title>Pencil &amp; Eraser<\/title>/.test(html) && /Pencil<\/span>.*Eraser<\/span>/.test(app), 'one name everywhere');
 
   // §94 — stale input.
   add('input is cleared on state changes', /function clearInputs/.test(app) && (app.match(/clearInputs\(/g) || []).length >= 6, 'level start, death, respawn, pause, resume, disconnect, reconnect');

@@ -202,8 +202,8 @@ six anchors `face`, `crown`, `decal`, `armL`, `armR`, `feet`.
 
 ### Bodies
 
-IDs never change, so old saves and tests stay valid. Each body changes silhouette in Phase 3;
-Phase 1 draws Classic and Block in full.
+IDs never change, so old saves and tests stay valid. All fourteen bodies draw with their own
+silhouette; `tests/looks.test.mjs` renders every body with every face, topper and sticker.
 
 | Pencil ID | Label | Silhouette | Default colour |
 |-----------|-------|------------|----------------|
@@ -363,13 +363,27 @@ ambient props or falling chips; folds and pans become 120 ms fades.
 7. A chosen look matches on TV, phone, HUD and end screens.
 8. `npm test` passes and the physics digest is unchanged.
 
-## 9. Phase 1 status
+## 9. Status
 
-Phase 1 builds the foundation: `theme.js` and `styles.css` tokens and fonts; the shared
-`board-renderer.js` extracted with no visual change; Tilly and Mo (Classic and Block) in
-`characters.js` with anchors and both preview scripts; and this document. Restyling the in-game
-tiles, doors, regions and screens is Phase 2. The preview scripts are:
+Phase 1 and the Phase 2 restyle are both in the tree:
 
-- `node scripts/preview-characters.mjs [out.png]` — the character sheet (expressions, solid black
-  silhouettes, 64 px and 32 px sizes, motion, portraits).
+- `theme.js` and `styles.css` carry the Long Desk tokens and the two typefaces.
+- `characters.js` draws Tilly, Mo, Sharp and Dot as flat cut card with authored anchors; all
+  fourteen bodies, five faces, nine toppers and six stickers render.
+- `protocol.js` and `unlocks.js` own the five look slots and the star gates, with absent layers
+  defaulting for old saves.
+- `board-renderer.js` draws the surface, far props, play sheet, corrugated card walls, pink-dotted
+  paper, fixed ink and the ruler shelf, for the TV, the phone pad and the level thumbnails.
+- `app.js` draws the objects as card (stamp pads with emblems, safety scissors, binder clips,
+  rubber bands, zip-pouch doors, chalk-ring portals), the five screens, the customiser and the
+  clear/cover cinematics.
+- `docs/phase1/` holds the approval sheet: lookbook, expressions, silhouettes, a static mock and
+  two live board renders.
+
+Preview scripts:
+
+- `node scripts/preview-lookbook.mjs [out.png]` — every body, colour, face, topper and sticker
+  with its star price.
+- `node scripts/preview-characters.mjs [out.png]` — expressions, silhouettes, sizes, motion.
 - `node scripts/preview-mock.mjs [out.png] [levelId]` — one static level mock in the new style.
+- `node scripts/preview-board.mjs [levelId] [out.png] [frames]` — the live board, no browser.

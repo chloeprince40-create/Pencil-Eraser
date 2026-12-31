@@ -10,6 +10,8 @@ export function installDom(opts = {}) {
     mode: opts.mode === 'phone' ? 'phone' : 'tv',
     width: opts.width || (opts.mode === 'phone' ? 390 : 1280),
     height: opts.height || (opts.mode === 'phone' ? 844 : 720),
+    // An optional extra query string, so a script can open the client with ?solo=1&level=13.
+    query: typeof opts.query === 'string' ? opts.query : '',
   };
   const ctxFor = (cv) => cv.getContext('2d');
 
@@ -84,7 +86,7 @@ export function installDom(opts = {}) {
 
   const win = {
     innerWidth: cfg.width, innerHeight: cfg.height, devicePixelRatio: 1,
-    location: { protocol: 'http:', host: 'localhost:8787', href: 'http://localhost:8787/', search: '?mode=' + cfg.mode, pathname: '/' },
+    location: { protocol: 'http:', host: 'localhost:8787', href: 'http://localhost:8787/', search: '?mode=' + cfg.mode + (cfg.query ? '&' + cfg.query : ''), pathname: '/' },
     document,
     navigator: { userAgent: 'node', vibrate: () => {}, maxTouchPoints: 0, clipboard: { writeText: async () => {} } },
     localStorage: store(), sessionStorage: store(),
