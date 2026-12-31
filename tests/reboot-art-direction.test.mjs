@@ -47,6 +47,7 @@ test('clip player advances deterministically and stops at a non-looping clip end
   player.update(0.1);
   player.update(0.1);
   player.update(0.1);
+  player.update(0.1);
   assert.equal(player.playing, false);
   assert.equal(player.finished, true);
   assert.equal(player.time, TILLY_JUMP_CLIP.duration);
