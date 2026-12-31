@@ -72,6 +72,15 @@ test("every model preset draws, and drawPortrait fits the canvas", () => {
   }
 });
 
+test("every face extra draws, including glasses", async () => {
+  const { faceExtras } = await import("../character-wardrobe.js");
+  const cv = createCanvas(120, 120);
+  const c = cv.getContext("2d");
+  for (const face of ["dot", "freckles", "glasses", "sleepy", "gap"]) {
+    assert.doesNotThrow(() => faceExtras(c, { x: 60, y: 50 }, face, 3), `face ${face}`);
+  }
+});
+
 test("faces are flat ink oval eyes with a catchlight, and the gloves are traced cream mittens", () => {
   const cv = createCanvas(240, 260);
   const c = cv.getContext("2d");
