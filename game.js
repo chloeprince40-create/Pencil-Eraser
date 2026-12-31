@@ -187,6 +187,8 @@ export function initState(level) {
     rubHeld: false, rubAnchorX: null, rubAnchorY: null, rubPointCount: 0, dustEmptyNotified: false,
     inkStrokes,
     dir: createDirector(level),
+    // §5: the stage's lost frame — one glowing film cell, past the last door. Touching it keeps it.
+    frame: level.frame ? { x: level.frame[0], y: level.frame[1], found: false } : null,
     time: 0, won: false, winTimer: 0, dead: false, deathTimer: 0, paused: false, prevPause: false,
     standingOnF: new Set(), events: [],
   };
@@ -223,6 +225,25 @@ function fellTooFar(state, key) {
   const floorLine = state.height;
   // Allow standing on the door row: only reset when the player falls more than 0.5 below the door.
   return p.y > floorLine || (p.y - doorY) > 0.5;
+}
+
+// §5: a lost frame is picked up by either player walking over it. It is 0.6 of a tile across and sits
+// at floor level, so a body passing within half a tile takes it. It is a keepsake, not a gate: the
+// stage still ends at the doors, so going back for it costs time and nothing else.
+export function collectFrame(state) {
+  const f = state.frame;
+  if (!f || f.found) return false;
+  for (const key of ['pencil', 'eraser']) {
+    const p = state.players[key];
+    if (!p || p.dead) continue;
+    if (Math.abs(p.x - f.x) <= 0.5 && Math.abs(p.y - f.y) <= 1.2) {
+      f.found = true;
+      // No simulation event: a pickup changes nothing physical, and the digest stays about physics.
+      // The screen sees it on state.frame and announces it there.
+      return true;
+    }
+  }
+  return false;
 }
 
 export function step(state, inputs, dt) {
@@ -308,6 +329,7 @@ export function step(state, inputs, dt) {
   handlePortals(state);
   handleSwitches(state);
   handleFallingPlatforms(state, dt);
+  collectFrame(state);
   const locked = !!(state.dir && state.dir.doorsLocked);
   const pencilIn = !locked && inDoor(state, state.players.pencil, state.level.pencilDoor);
   const eraserIn = !locked && inDoor(state, state.players.eraser, state.level.eraserDoor);

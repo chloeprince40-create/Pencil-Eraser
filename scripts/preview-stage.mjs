@@ -13,7 +13,7 @@ import { initState } from '../game.js';
 import { boardFit } from '../decor.js';
 import { drawBoard, chapterOf } from '../board-renderer.js';
 import { chapterLook } from '../worlds.js';
-import { drawActors, drawInkwells, drawActorDarkness } from '../actor-art.js';
+import { drawActors, drawInkwells, drawActorDarkness, drawLostFrame } from '../actor-art.js';
 import { stepActors, createDirector } from '../director.js';
 import { MIDNIGHT } from '../theme.js';
 import { drawClockShowpiece } from '../showpiece.js';
@@ -51,6 +51,8 @@ if (L.showpiece === 'clock') {
 }
 drawBoard(ctx, L, s, chapterLook(chapterOf(L.id)), 'full', { ox, oy, t, W, H });
 drawInkwells(ctx, s, ox, oy, t);
+// §5: the stage's lost frame, in its corner past the doors.
+drawLostFrame(ctx, s, ox, oy, t, 0);
 drawActors(ctx, s, ox, oy, t, { now: 0, reduceMotion: true });
 drawActorDarkness(ctx, s, ox, oy, t, L.width, L.height);
 

@@ -264,10 +264,14 @@ function sticker(c, id, x, y, detail, tint) {
   c.restore();
 }
 
-function topper(c, role, id, x, y, detail) {
+function topper(c, role, id, x, y, detail, time = 0) {
   if (!id || id === 'none' || detail < 2) return;
   c.save();
   c.translate(x, y + 4);
+  // §5's hats are worn, not balanced: they sit a little lower and a little larger than the card
+  // toppers that were designed to perch on the very tip.
+  const worn = id === 'bowler' || id === 'aviator' || id === 'chef' || id === 'pirate' || id === 'crown';
+  if (worn) { c.translate(0, 4); c.scale(1.12, 1.12); }
   const flat = (pts, colour) => fillPts(c, pts, colour);
   const under = (pts, colour) => {
     c.save();
@@ -340,6 +344,75 @@ function topper(c, role, id, x, y, detail) {
     // A leaf-shaped page tab tucked behind the crown.
     under([[2, 8], [13, -2], [15, -13], [7, -10], [2, 8]], '#267345');
     flat([[2, 8], [13, -2], [15, -13], [7, -10], [2, 8]], '#3C9A5F');
+  } else if (id === 'bowler') {
+    // §5: a bowler — a dome, a wide brim, and a quiet band.
+    under([[-21, 3], [21, 3], [18, 8], [-18, 8]], '#2A2430');
+    flat([[-21, 3], [21, 3], [18, 8], [-18, 8]], '#4A4356');
+    under([[-13, 4], [-12, -12], [0, -17], [12, -12], [13, 4]], '#3B3543');
+    flat([[-13, 4], [-12, -12], [0, -17], [12, -12], [13, 4]], '#575060');
+    facet(c, (q) => q.rect(-13, -1, 26, 4.5), '#221C26');
+    highlight(c, -7, -10, 5, 7, 0.35);
+  } else if (id === 'aviator') {
+    // A leather cap with goggles and a scarf that flaps with the frame clock.
+    under([[-13, 2], [-12, -10], [0, -15], [12, -10], [13, 2]], '#5B3B26');
+    flat([[-13, 2], [-12, -10], [0, -15], [12, -10], [13, 2]], '#7A5134');
+    c.fillStyle = '#2F5BEA';
+    c.beginPath(); c.arc(-7, -2, 5, 0, TAU); c.fill();
+    c.beginPath(); c.arc(6, -2, 5, 0, TAU); c.fill();
+    c.fillStyle = '#BFD4FF';
+    c.beginPath(); c.arc(-7, -2, 2.6, 0, TAU); c.fill();
+    c.beginPath(); c.arc(6, -2, 2.6, 0, TAU); c.fill();
+    const flap = Math.sin(time * 6) * 3;   // the scarf flaps on its own clock
+    if (detail >= 2) {
+      // The scarf trails behind the crown, in three folded lengths.
+      c.fillStyle = '#E9B84A';
+      for (let i = 0; i < 3; i++) {
+        c.beginPath();
+        c.moveTo(-12 + i * 1.5, 2 + i * 2);
+        c.quadraticCurveTo(-22 - i * 5 + flap, 1 + i * 3, -30 - i * 4, 6 + i * 4);
+        c.quadraticCurveTo(-22 - i * 5, 6 + i * 4, -12 + i * 1.5, 6 + i * 2);
+        c.closePath();
+        c.fill();
+      }
+    }
+  } else if (id === 'chef') {
+    // A toque: one tall crown of cloth over a band, drawn as a single silhouette so it reads at
+    // gameplay size instead of three loose bubbles.
+    c.fillStyle = '#FBF8F1';
+    c.strokeStyle = '#2A2430';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(-13, 3);
+    c.quadraticCurveTo(-20, -6, -14, -14);
+    c.quadraticCurveTo(-10, -24, 0, -23);
+    c.quadraticCurveTo(10, -24, 14, -14);
+    c.quadraticCurveTo(20, -6, 13, 3);
+    c.closePath();
+    c.fill(); c.stroke();
+    c.fillStyle = '#E7E2D6';
+    c.fillRect(-14, 0, 28, 5);
+    c.strokeStyle = '#2A2430'; c.lineWidth = 2;
+    c.strokeRect(-14, 0, 28, 5);
+  } else if (id === 'pirate') {
+    // A tricorn with a skull tick and a feather.
+    under([[-17, 4], [-6, -12], [6, -12], [17, 4], [0, 0]], '#1F2430');
+    flat([[-17, 4], [-6, -12], [6, -12], [17, 4], [0, 0]], '#2C3446');
+    c.fillStyle = '#F7F4EC';
+    c.beginPath(); c.arc(0, -4.5, 3.2, 0, TAU); c.fill();
+    c.fillStyle = '#2C3446';
+    c.beginPath(); c.arc(-1.1, -5.2, 0.9, 0, TAU); c.fill();
+    c.beginPath(); c.arc(1.1, -5.2, 0.9, 0, TAU); c.fill();
+    c.fillStyle = '#C8453E';
+    c.beginPath();
+    c.moveTo(12, -6); c.quadraticCurveTo(20, -12, 18, -20); c.quadraticCurveTo(13, -12, 9, -7);
+    c.closePath(); c.fill();
+  } else if (id === 'crown') {
+    // A gold crown: five points, a jewelled band.
+    under([[-14, 3], [-11, -9], [-6, -3], [0, -13], [6, -3], [11, -9], [14, 3]], '#B4862A');
+    flat([[-14, 3], [-11, -9], [-6, -3], [0, -13], [6, -3], [11, -9], [14, 3]], '#E9B84A');
+    c.fillStyle = '#C8453E';
+    for (const dx of [-8, 0, 8]) { c.beginPath(); c.arc(dx, 0, 2.4, 0, TAU); c.fill(); }
+    highlight(c, -8, -6, 4, 5, 0.55);
   }
   c.restore();
 }
@@ -387,8 +460,20 @@ const GLOVE_SHAPES = {
   thumb: [{ a: -0.1, l: 6, w: 6.2 }, { a: 0.4, l: 6, w: 6 }, { a: 1.35, l: 21, w: 7 }],
 };
 
+// §5 glove styles. Same hand underneath, so every pose still reads; only the material changes.
+export const GLOVE_STYLES = Object.freeze({
+  white: Object.freeze({ fill: GLOVE, cuff: null, knit: false }),
+  mitten: Object.freeze({ fill: '#E3C7AE', cuff: '#B6543F', knit: true }),
+  boxing: Object.freeze({ fill: '#C8453E', cuff: '#8E2B26', knit: false }),
+  magician: Object.freeze({ fill: '#F7F3E9', cuff: '#221C18', knit: false }),
+  gold: Object.freeze({ fill: '#E9B84A', cuff: '#B4862A', knit: false }),
+});
+
 // Palm r = 11, three fingers and a thumb, a flared cuff with two stitch lines (spec §3).
-function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88) {
+function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88, style = 'white') {
+  if (style === 'boxing') { boxingGlove(c, x, y, angle, scale, detail); return; }
+  if (style === 'mitten') { mittenGlove(c, x, y, angle, scale, detail); return; }
+  const st = GLOVE_STYLES[style] || GLOVE_STYLES.white;
   const fingers = GLOVE_SHAPES[shape] || GLOVE_SHAPES.open;
   c.save();
   c.translate(x, y);
@@ -416,8 +501,12 @@ function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88) {
   c.strokeStyle = INK;
   c.lineJoin = 'round';
   c.stroke();
-  c.fillStyle = GLOVE;
+  c.fillStyle = st.fill;
   c.fill();
+  if (st.cuff) {
+    // A cuff in a second colour: the magician's black band, the golden glove's brass ring.
+    facet(c, (q) => q.roundRect(-10.5, 12, 21, 8, 3.4), st.cuff);
+  }
   if (detail >= 3) {
     detailLine(c, (q) => {
       q.moveTo(-6, 12.5);
@@ -425,12 +514,88 @@ function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88) {
       q.moveTo(-5, 16.5);
       q.lineTo(5, 16.5);
     }, 2.4, INK, 0.55);
+    if (style === 'gold') highlight(c, -7, 3, 5, 4, 0.6);
+    if (style === 'magician') facet(c, (q) => q.arc(3.5, 2, 1.5, 0, TAU), '#E9B84A');
   }
   c.restore();
 }
 
+// A wool mitten: one fat pocket, a thumb, and three knitted ribs on the cuff.
+function mittenGlove(c, x, y, angle, scale, detail) {
+  const st = GLOVE_STYLES.mitten;
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(scale, scale);
+  inked(c, (q) => {
+    q.moveTo(-9, 6);
+    q.quadraticCurveTo(-13, -8, -6, -14);
+    q.quadraticCurveTo(0, -18, 7, -13);
+    q.quadraticCurveTo(13, -8, 11, 2);
+    q.quadraticCurveTo(10, 9, 2, 10);
+    q.quadraticCurveTo(-6, 10, -9, 6);
+    q.closePath();
+  }, st.fill);
+  // The thumb, tucked to the side of the pocket.
+  inked(c, (q) => {
+    q.moveTo(-8, 1);
+    q.quadraticCurveTo(-15, -1, -15, -6);
+    q.quadraticCurveTo(-13, -9, -8, -6);
+    q.closePath();
+  }, st.fill);
+  facet(c, (q) => q.roundRect(-10, 7, 21, 9, 4), st.cuff);
+  if (detail >= 2) {
+    detailLine(c, (q) => {
+      for (const dx of [-6, 0, 6]) { q.moveTo(dx, 8.5); q.lineTo(dx, 14.5); }
+    }, 2, INK, 0.5);
+  }
+  c.restore();
+}
+
+// A boxing glove: one padded fist, a cuff and laces. It hides the fingers, as a real one would.
+function boxingGlove(c, x, y, angle, scale, detail) {
+  const st = GLOVE_STYLES.boxing;
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(scale * 1.05, scale * 1.05);
+  inked(c, (q) => {
+    q.moveTo(-11, 8);
+    q.quadraticCurveTo(-15, -6, -7, -15);
+    q.quadraticCurveTo(2, -21, 10, -13);
+    q.quadraticCurveTo(15, -6, 12, 3);
+    q.quadraticCurveTo(9, 10, -1, 10);
+    q.quadraticCurveTo(-8, 10, -11, 8);
+    q.closePath();
+  }, st.fill);
+  // The thumb pad sits across the front.
+  inked(c, (q) => {
+    q.moveTo(4, -4);
+    q.quadraticCurveTo(14, -2, 13, 5);
+    q.quadraticCurveTo(10, 8, 4, 6);
+    q.closePath();
+  }, st.fill);
+  facet(c, (q) => q.roundRect(-11, 7, 23, 8, 3.6), st.cuff);
+  if (detail >= 2) {
+    detailLine(c, (q) => {
+      q.moveTo(-4, 2); q.lineTo(3, -3);
+      q.moveTo(-2, 5); q.lineTo(5, 0);
+    }, 2.2, '#FFF9EE', 0.85);
+    highlight(c, -6, -9, 6, 4, 0.4);
+  }
+  c.restore();
+}
+
+// §5 shoe styles. `classic` is the bean boot the game has always drawn; the other four keep the same
+// footprint so a walk cycle can swap them without the legs moving.
+export const SHOE_STYLES = Object.freeze(['classic', 'sneakers', 'galoshes', 'skates', 'clown']);
+
 // Bean shoe: 30 wide of ink and leather, sitting on a 4-unit sole. Toe points `dir`.
-function shoe(c, x, y, dir, colour = BOOT, detail = 3) {
+function shoe(c, x, y, dir, colour = BOOT, detail = 3, style = 'classic', time = 0) {
+  if (style === 'sneakers') { sneaker(c, x, y, dir, detail); return; }
+  if (style === 'galoshes') { galosh(c, x, y, dir, detail); return; }
+  if (style === 'skates') { skate(c, x, y, dir, detail, time); return; }
+  if (style === 'clown') { clownShoe(c, x, y, dir, detail); return; }
   c.save();
   c.translate(x, y);
   c.scale(dir < 0 ? -1 : 1, 1);
@@ -457,6 +622,108 @@ function shoe(c, x, y, dir, colour = BOOT, detail = 3) {
   c.restore();
 }
 
+// Canvas plimsolls: a low cut, a toe cap and two laces.
+function sneaker(c, x, y, dir, detail) {
+  c.save();
+  c.translate(x, y);
+  c.scale(dir < 0 ? -1 : 1, 1);
+  inked(c, (q) => {
+    q.moveTo(-12, -8);
+    q.quadraticCurveTo(-14, -2, -4, -1.5);
+    q.lineTo(12, -1.5);
+    q.quadraticCurveTo(18, -3, 17, -7);
+    q.quadraticCurveTo(15, -11, 5, -11);
+    q.lineTo(-5, -11);
+    q.quadraticCurveTo(-11, -11, -12, -8);
+    q.closePath();
+  }, '#F2EFE6');
+  facet(c, (q) => q.roundRect(-13, -4, 32, 4, 2), '#CFC7B6');
+  if (detail >= 2) {
+    facet(c, (q) => q.ellipse(11, -5, 6, 3, -0.12, 0, TAU), '#D8D2C4');   // toe cap
+    detailLine(c, (q) => {
+      q.moveTo(-3, -9); q.lineTo(6, -5);
+      q.moveTo(-1, -8); q.lineTo(7, -4);
+    }, 2.2, INK, 0.7);
+  }
+  c.restore();
+}
+
+// A rubber boot: tall shaft, a rolled rim and a buckle.
+function galosh(c, x, y, dir, detail) {
+  c.save();
+  c.translate(x, y);
+  c.scale(dir < 0 ? -1 : 1, 1);
+  inked(c, (q) => {
+    q.moveTo(-11, -22);
+    q.lineTo(-11, -2);
+    q.lineTo(12, -2);
+    q.quadraticCurveTo(18, -3, 17, -8);
+    q.quadraticCurveTo(15, -13, 6, -13);
+    q.lineTo(2, -22);
+    q.closePath();
+  }, '#3E7A5E');
+  facet(c, (q) => q.roundRect(-13, -4.5, 32, 4.5, 2.2), '#2B3A33');
+  if (detail >= 2) {
+    facet(c, (q) => q.roundRect(-12.5, -25, 13, 5, 2.4), '#2F5E48');   // the rim
+    facet(c, (q) => q.roundRect(-10, -20, 4, 3.4, 1.2), '#E9B84A');    // buckle
+    highlight(c, -8, -20, 5, 12, 0.3);
+  }
+  c.restore();
+}
+
+// Roller skates: the boot, a chassis, and four wheels that turn while the character walks.
+function skate(c, x, y, dir, detail, time) {
+  c.save();
+  c.translate(x, y);
+  c.scale(dir < 0 ? -1 : 1, 1);
+  inked(c, (q) => {
+    q.moveTo(-11, -18);
+    q.lineTo(-11, -6);
+    q.lineTo(11, -6);
+    q.quadraticCurveTo(17, -7, 16, -12);
+    q.quadraticCurveTo(14, -16, 5, -16);
+    q.lineTo(1, -18);
+    q.closePath();
+  }, '#F6EFE2');
+  if (detail >= 2) {
+    detailLine(c, (q) => { q.moveTo(-8, -13); q.lineTo(4, -13); }, 2.2, INK, 0.6);
+  }
+  facet(c, (q) => q.roundRect(-13, -6, 30, 4, 1.6), '#BFC9D6');        // chassis
+  const spin = time * 9;
+  for (const wheel of [[-8, -1], [7, -1]]) {
+    facet(c, (q) => q.arc(wheel[0], wheel[1], 4, 0, TAU), '#F18CA5');
+    c.save();
+    c.translate(wheel[0], wheel[1]);
+    c.rotate(spin);
+    detailLine(c, (q) => { q.moveTo(-2.6, 0); q.lineTo(2.6, 0); q.moveTo(0, -2.6); q.lineTo(0, 2.6); }, 1.6, INK, 0.8);
+    c.restore();
+  }
+  c.restore();
+}
+
+// A clown shoe: long, floppy, curling at the toe, with a pompom on the end.
+function clownShoe(c, x, y, dir, detail) {
+  c.save();
+  c.translate(x, y);
+  c.scale(dir < 0 ? -1 : 1, 1);
+  inked(c, (q) => {
+    q.moveTo(-11, -9);
+    q.quadraticCurveTo(-13, -1, -3, 0);
+    q.lineTo(18, 0);
+    q.quadraticCurveTo(27, -1, 26, -8);
+    q.quadraticCurveTo(25, -13, 16, -11);
+    q.quadraticCurveTo(6, -16, -4, -16);
+    q.quadraticCurveTo(-11, -16, -11, -9);
+    q.closePath();
+  }, '#C8453E');
+  facet(c, (q) => q.roundRect(-12, -3, 40, 3.4, 1.6), '#7E2A26');
+  if (detail >= 2) {
+    facet(c, (q) => q.arc(26.5, -9, 4.2, 0, TAU), '#E9B84A');   // pompom
+    detailLine(c, (q) => { q.moveTo(-2, -8); q.lineTo(12, -6); }, 2, '#FFF9EE', 0.7);
+  }
+  c.restore();
+}
+
 /* ------------------------------------------------------------------ pie eyes, brows, mouths */
 // Pie eye: 14 wide by 21 tall white, an 8×13 pupil, and a 40° wedge cut out of the pupil's top left.
 function eye(c, x, y, lookX, lookY, mode, detail, side) {
@@ -476,6 +743,11 @@ function eye(c, x, y, lookX, lookY, mode, detail, side) {
     return;
   }
   const tall = detail >= 2 ? 1 : 0.8;
+  if (mode === 'star') {
+    inked(c, (q) => q.ellipse(x, y, 7, 10.5 * tall, 0, 0, TAU), PAPER, DETAIL_W);
+    starPupil(c, x + clamp(lookX, -1, 1) * 1.6, y + clamp(lookY, -1, 1) * 2.4, 5.2);
+    return;
+  }
   inked(c, (q) => q.ellipse(x, y, 7, 10.5 * tall, 0, 0, TAU), PAPER, DETAIL_W);
   const px = x + clamp(lookX, -1, 1) * 2.4;
   const py = y + clamp(lookY, -1, 1) * 3.4;
@@ -490,6 +762,86 @@ function eye(c, x, y, lookX, lookY, mode, detail, side) {
   }
   // A fingertip of white in the wedge keeps the eye alive at gameplay detail.
   facet(c, (q) => q.arc(px + side * 1.6, py - 2.2, 1.3, 0, TAU), PAPER);
+}
+
+// A star-struck pupil: the same white eye, with a five-point star where the pupil would be.
+function starPupil(c, x, y, r) {
+  const path = (q) => {
+    q.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rad = i % 2 ? r * 0.44 : r;
+      const px = x + Math.cos(a) * rad;
+      const py = y + Math.sin(a) * rad;
+      if (i === 0) q.moveTo(px, py); else q.lineTo(px, py);
+    }
+    q.closePath();
+  };
+  // A gold star with an ink edge: it has to read as a pupil, so it keeps the eye's own contrast.
+  path(c);
+  c.fillStyle = '#E9B84A';
+  c.strokeStyle = INK;
+  c.lineWidth = 1.8;
+  c.fill();
+  c.stroke();
+}
+
+// Shades: one dark bar with two lenses, put on over the eyes. The brows stay on top of it.
+function shades(c, gap, y, lookX, lookY, detail) {
+  const w = gap + 15;
+  c.save();
+  inked(c, (q) => {
+    q.moveTo(-w, y - 8);
+    q.lineTo(w, y - 8);
+    q.quadraticCurveTo(w + 3, y - 6, w, y + 2);
+    q.quadraticCurveTo(w - 4, y + 9, gap - 2, y + 8);
+    q.quadraticCurveTo(0, y + 6, -gap + 2, y + 8);
+    q.quadraticCurveTo(-w + 4, y + 9, -w, y + 2);
+    q.quadraticCurveTo(-w - 3, y - 6, -w, y - 8);
+    q.closePath();
+  }, '#221C26');
+  if (detail >= 2) {
+    c.save();
+    c.globalAlpha *= 0.5;
+    facet(c, (q) => q.ellipse(-gap - 2, y - 2, 5, 3.4, -0.3, 0, TAU), '#7FC8E8');
+    facet(c, (q) => q.ellipse(gap + 2, y - 2, 5, 3.4, -0.3, 0, TAU), '#7FC8E8');
+    c.restore();
+    // A shine line that follows where they are looking.
+    detailLine(c, (q) => {
+      q.moveTo(-gap - 6 + lookX * 2, y - 4);
+      q.lineTo(-gap + 1 + lookX * 2, y - 4);
+      q.moveTo(gap - 6 + lookX * 2, y - 4);
+      q.lineTo(gap + 1 + lookX * 2, y - 4);
+    }, 2, '#FFFFFF', 0.75);
+  }
+  c.restore();
+}
+
+// A monocle: a brass ring round the right eye and a chain to the cheek.
+function monocle(c, gap, y, detail) {
+  c.save();
+  // An ink ring with a brass inner ring, so it survives the outline colour around the face.
+  c.strokeStyle = INK;
+  c.lineWidth = 5;
+  c.beginPath();
+  c.arc(gap, y, 13.5, 0, TAU);
+  c.stroke();
+  c.strokeStyle = '#E9B84A';
+  c.lineWidth = 2.4;
+  c.beginPath();
+  c.arc(gap, y, 13.5, 0, TAU);
+  c.stroke();
+  // The chain: a dotted arc down to the cheek.
+  c.strokeStyle = '#C9A24A';
+  c.lineWidth = 1.6;
+  c.setLineDash && c.setLineDash([2.2, 2.6]);
+  c.beginPath();
+  c.moveTo(gap + 12, y + 6);
+  c.quadraticCurveTo(gap + 18, y + 16, gap + 9, y + 21);
+  c.stroke();
+  c.setLineDash && c.setLineDash([]);
+  if (detail >= 2) facet(c, (q) => q.arc(gap + 6, y - 6, 2, 0, TAU), '#FFF9EE');
+  c.restore();
 }
 
 const BROW_ANGLE = { flat: 0, up: -0.16, down: 0.22, worried: -0.3, angry: 0.4 };
@@ -606,8 +958,16 @@ function face(c, kind, p, look, detail) {
   const lookX = clamp(num(p.lookX, 0), -1, 1);
   const lookY = clamp(num(p.lookY, 0), -1, 1);
   const mode = p.blink ? 'closed' : (p.eyes || 'dot');
-  for (const side of [-1, 1]) {
-    eye(c, side * gap, y, lookX * side, lookY, mode, detail, side);
+  // §5 eyes: pie is the face the game has always drawn. The other three are put on over it, so a
+  // blink still reads and a hurt 'x' still wins.
+  const style = (look && look.eyes) || 'pie';
+  if (style === 'shades') {
+    shades(c, gap, y, lookX, lookY, detail);
+  } else {
+    for (const side of [-1, 1]) {
+      eye(c, side * gap, y, lookX * side, lookY, mode === 'closed' ? mode : (style === 'starstruck' ? 'star' : mode), detail, side);
+    }
+    if (style === 'monocle') monocle(c, gap, y, detail);
   }
   brow(c, -gap, y - 20, p.brow || 'flat', -1, detail);
   brow(c, gap, y - 20, p.brow || 'flat', 1, detail);
@@ -626,6 +986,8 @@ function face(c, kind, p, look, detail) {
 // Tilly: hex barrel, wood cone, graphite tip with a cowlick, ferrule, pink eraser shorts.
 function drawTilly(c, look, body, p, detail, time, opts) {
   const finish = PENCIL_FINISH[(look && look.finish) || 'honey'] || PENCIL_FINISH.honey;
+  const gloves = (look && look.gloves) || 'white';
+  const shoes = (look && look.shoes) || 'classic';
   const half = body.half;
   const top = body.top;
   const wood = body.wood;
@@ -638,9 +1000,9 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   const feetPose = footPoints(p, foot, 16);
 
   // Back arm, then legs, then the body: the spec's draw order.
-  armTo(c, 'pencil', hands.left, -1, body, detail);
-  legTo(c, hip, PENCIL_BOTTOM, feetPose.left, -1, detail);
-  legTo(c, hip, PENCIL_BOTTOM, feetPose.right, 1, detail);
+  armTo(c, 'pencil', hands.left, -1, body, detail, gloves);
+  legTo(c, hip, PENCIL_BOTTOM, feetPose.left, -1, detail, shoes, time);
+  legTo(c, hip, PENCIL_BOTTOM, feetPose.right, 1, detail, shoes, time);
 
   const barrel = (q) => {
     q.moveTo(-half, FERRULE_TOP);
@@ -747,11 +1109,13 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   }
 
   // The front arm comes last so the glove always reads against the body.
-  armTo(c, 'pencil', hands.right, 1, body, detail);
+  armTo(c, 'pencil', hands.right, 1, body, detail, gloves);
 }
 
 // Mo: a worn block eraser in sleeve overalls, with a chewed corner and crumbs in the pocket.
 function drawMo(c, look, body, p, detail, time, opts) {
+  const gloves = (look && look.gloves) || 'white';
+  const shoes = (look && look.shoes) || 'classic';
   const sleeve = ERASER_SLEEVE[(look && look.sleeve) || 'pearl'] || ERASER_SLEEVE.pearl;
   const half = body.half;
   const top = body.crown;
@@ -763,9 +1127,9 @@ function drawMo(c, look, body, p, detail, time, opts) {
   const hands = handPoints('eraser', p, lean, detail);
   const feetPose = footPoints(p, foot, 14);
 
-  armTo(c, 'eraser', hands.left, -1, body, detail);
-  legTo(c, hip, body.bottom, feetPose.left, -1, detail);
-  legTo(c, hip, body.bottom, feetPose.right, 1, detail);
+  armTo(c, 'eraser', hands.left, -1, body, detail, gloves);
+  legTo(c, hip, body.bottom, feetPose.left, -1, detail, shoes, time);
+  legTo(c, hip, body.bottom, feetPose.right, 1, detail, shoes, time);
 
   // The block: 92 wide of rubber, top corners rounded, the right one chewed.
   const slab = (q) => {
@@ -847,7 +1211,7 @@ function drawMo(c, look, body, p, detail, time, opts) {
     accessories(c, 'eraser', look, body, detail, time);
   }
 
-  armTo(c, 'eraser', hands.right, 1, body, detail);
+  armTo(c, 'eraser', hands.right, 1, body, detail, gloves);
 }
 
 /* ------------------------------------------------------------------ limbs, hands, feet */
@@ -899,13 +1263,13 @@ function footPoints(p, footX, stride) {
   };
 }
 
-function legTo(c, hipX, hipY, foot, side, detail) {
+function legTo(c, hipX, hipY, foot, side, detail, style = 'classic', time = 0) {
   const bend = foot.y < -1 ? -12 * side : -3 * side;
   noodle(c, side * hipX, hipY, foot.x, foot.y - 13, bend, LIMB, 8);
-  shoe(c, foot.x, foot.y, side, BOOT, detail);
+  shoe(c, foot.x, foot.y, side, BOOT, detail, style, time);
 }
 
-function armTo(c, kind, hand, side, body, detail) {
+function armTo(c, kind, hand, side, body, detail, style = 'white') {
   const shoulder = shoulderOf(kind, body);
   const sx = side * shoulder.x;
   const sy = shoulder.y;
@@ -915,14 +1279,14 @@ function armTo(c, kind, hand, side, body, detail) {
   const bend = side * clamp(18 - len * 0.08, 4, 20);
   noodle(c, sx, sy, hand.x, hand.y, bend, LIMB, 8);
   const angle = Math.atan2(dx, -dy) * 0.6;
-  glove(c, hand.x, hand.y, angle, hand.shape, detail, kind === 'eraser' ? 0.8 : 0.88);
+  glove(c, hand.x, hand.y, angle, hand.shape, detail, kind === 'eraser' ? 0.8 : 0.88, style);
 }
 
 /* ------------------------------------------------------------------ accessories (unchanged IDs) */
 function accessories(c, kind, look, body, detail, time) {
   if (!look) return;
   if (look.decal && look.decal !== 'none') sticker(c, look.decal, 0, body.decal, detail, null);
-  if (look.topper && look.topper !== 'none') topper(c, kind, look.topper, 0, body.crown, detail);
+  if (look.topper && look.topper !== 'none') topper(c, kind, look.topper, 0, body.crown, detail, time);
 }
 
 /* ------------------------------------------------------------------ material signatures */
@@ -1012,6 +1376,192 @@ function detailFor(c, kind) {
   return px >= 64 ? 3 : px >= 32 ? 2 : 1;
 }
 
+/* ------------------------------------------------------------------ §5: trail, ghost and dance */
+// The trail sits behind the character, in its own local space, so it leaves with it and never needs
+// state: every puff's age is a function of the clock and its index.
+export const TRAIL_STYLES = Object.freeze(['dust', 'notes', 'stars', 'planes', 'filmstrip']);
+
+export function drawTrail(c, kind, look, time = 0, opts = {}) {
+  const style = (look && look.trail) || 'dust';
+  if (style === 'dust' && opts.quiet) return;     // dust is the free default: keep it out of stills
+  const detail = opts.detail || 2;
+  const puffs = 4;
+  for (let i = 0; i < puffs; i++) {
+    const age = ((time * 1.5 + i * 0.24) % 1);
+    const x = -20 - i * 12 - age * 8;
+    const y = -9 - (i % 2) * 7 - Math.sin(age * Math.PI) * 5;
+    const size = 3.2 * (1 - age * 0.55);
+    const alpha = (1 - age) * (style === 'dust' ? 0.28 : 0.7);
+    c.save();
+    c.globalAlpha *= alpha;
+    if (style === 'notes') {
+      noteGlyph(c, x, y, size * 1.6);
+    } else if (style === 'stars') {
+      starGlyph(c, x, y, size * 1.7);
+    } else if (style === 'planes') {
+      // A paper plane: two folded triangles.
+      c.fillStyle = '#F2EFE6';
+      c.strokeStyle = INK; c.lineWidth = Math.max(1.2, size * 0.35);
+      c.beginPath();
+      c.moveTo(x - size * 2, y + size);
+      c.lineTo(x + size * 2.4, y - size * 0.4);
+      c.lineTo(x + size * 0.2, y + size * 0.5);
+      c.closePath();
+      c.fill(); c.stroke();
+      c.beginPath();
+      c.moveTo(x + size * 2.4, y - size * 0.4);
+      c.lineTo(x + size * 0.2, y + size * 0.5);
+      c.lineTo(x + size * 0.6, y + size * 1.8);
+      c.closePath();
+      c.fillStyle = '#D8D2C4';
+      c.fill();
+    } else if (style === 'filmstrip') {
+      c.fillStyle = '#2C3446';
+      c.strokeStyle = '#E9B84A'; c.lineWidth = Math.max(1, size * 0.25);
+      c.beginPath();
+      c.roundRect(x - size * 2.2, y - size * 1.4, size * 4.4, size * 2.8, 1.6);
+      c.fill(); c.stroke();
+      c.fillStyle = 'rgba(246,235,210,.85)';
+      for (let k = 0; k < 3; k++) c.fillRect(x - size * 1.7 + k * size * 1.3, y - size * 0.9, size * 0.5, size * 0.5);
+    } else {
+      facet(c, (q) => q.arc(x, y, size, 0, TAU), '#E7D6B4');
+    }
+    c.restore();
+  }
+}
+
+function noteGlyph(c, x, y, r) {
+  c.fillStyle = INK;
+  c.beginPath(); c.ellipse(x, y + r * 0.6, r * 0.7, r * 0.52, -0.4, 0, TAU); c.fill();
+  c.strokeStyle = INK; c.lineWidth = Math.max(1.2, r * 0.34);
+  c.beginPath(); c.moveTo(x + r * 0.6, y + r * 0.5); c.lineTo(x + r * 0.6, y - r * 1.2); c.stroke();
+  c.beginPath(); c.moveTo(x + r * 0.6, y - r * 1.2); c.quadraticCurveTo(x + r * 1.5, y - r, x + r * 1.4, y + r * 0.2); c.stroke();
+}
+
+function starGlyph(c, x, y, r) {
+  c.fillStyle = '#E9B84A';
+  c.strokeStyle = INK; c.lineWidth = Math.max(1, r * 0.22);
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rad = i % 2 ? r * 0.45 : r;
+    const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
+    if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+  }
+  c.closePath(); c.fill(); c.stroke();
+}
+
+// The ghost that floats up on a death, with whatever §5 says it rides: a halo, a boat, a balloon or
+// a very small Blot. `t` is seconds since the death, so the phone and the TV share one call.
+export function drawGhostSprite(c, kind, look, t = 0, opts = {}) {
+  const style = (look && look.ghost) || 'angel';
+  const rise = Math.min(1, Math.max(0, t / 0.5));
+  const sway = Math.sin(t * 6) * 3;
+  c.save();
+  c.translate(0, -rise * 46);
+  c.globalAlpha *= 0.85;
+  if (style === 'angel') {
+    c.save();
+    c.globalAlpha *= 0.9;
+    for (const side of [-1, 1]) {
+      c.fillStyle = '#F7F4EC';
+      c.strokeStyle = INK; c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(side * 8, -60);
+      c.quadraticCurveTo(side * 34, -84 + sway, side * 24, -46);
+      c.quadraticCurveTo(side * 18, -54, side * 8, -60);
+      c.closePath(); c.fill(); c.stroke();
+    }
+    c.strokeStyle = '#E9B84A'; c.lineWidth = 3.4;
+    c.beginPath(); c.arc(0, -104, 9, 0, TAU); c.stroke();
+    c.restore();
+  } else if (style === 'boat') {
+    // A paper boat under the ghost, riding the air.
+    c.save();
+    c.translate(0, 2 + Math.sin(t * 4) * 3);
+    c.fillStyle = '#F7F4EC'; c.strokeStyle = INK; c.lineWidth = 2.4;
+    c.beginPath(); c.moveTo(-22, 0); c.lineTo(22, 0); c.lineTo(13, 12); c.lineTo(-13, 12); c.closePath();
+    c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(0, -20); c.lineTo(15, -2); c.lineTo(-7, -2); c.closePath(); c.fill(); c.stroke();
+    c.restore();
+  } else if (style === 'balloon') {
+    c.save();
+    c.strokeStyle = INK; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(0, -96); c.quadraticCurveTo(6, -86, 0, -76); c.stroke();
+    c.fillStyle = '#F18CA5'; c.strokeStyle = INK; c.lineWidth = 2.4;
+    c.beginPath(); c.ellipse(0, -110, 13, 16, 0, 0, TAU); c.fill(); c.stroke();
+    c.restore();
+  } else if (style === 'blot') {
+    // A pocket-sized Blot, inked and pleased with itself.
+    c.save();
+    c.translate(0, 4 + Math.sin(t * 5) * 2);
+    c.fillStyle = '#1B1410';
+    c.beginPath();
+    c.ellipse(0, 0, 22, 14, 0, 0, TAU);
+    c.ellipse(-14, -8, 9, 8, 0, 0, TAU);
+    c.ellipse(12, -10, 10, 8, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = '#FFFFFF';
+    for (const dx of [-7, 6]) { c.beginPath(); c.arc(dx, -4, 2.6, 0, TAU); c.fill(); }
+    c.restore();
+  }
+  drawCharacter(c, kind, look, { expression: 'happy', ghost: 0.7, armLift: 0.5, mouth: 'smile' }, {
+    ...opts, time: t,
+  });
+  c.restore();
+}
+
+// §5 dance: five celebrations, each a pose you can hold for as long as you like. `t` is seconds, and
+// every clip loops in its own time, so a still frame is always a real pose.
+export const DANCE_STYLES = Object.freeze(['highfive', 'tap', 'conga', 'hattoss', 'bow']);
+
+export function dancePose(style, t = 0) {
+  const beat = Math.sin(t * 7);
+  switch (style) {
+    case 'tap': {
+      const phase = t * 9;
+      return {
+        expression: 'cheer', mouth: 'grin', lean: Math.sin(phase * 0.5) * 0.1,
+        footL: Math.max(0, Math.sin(phase)) * 6, footR: Math.max(0, Math.sin(phase + Math.PI)) * 6,
+        armLift: 0.3 + 0.1 * beat, bodyY: -Math.abs(Math.sin(phase)) * 3, stepPhase: phase, walk: 0.2,
+      };
+    }
+    case 'conga': {
+      const phase = t * 5;
+      return {
+        expression: 'cheer', mouth: 'smile', lean: Math.sin(phase) * 0.16,
+        handRx: 30 + Math.sin(phase) * 8, handRy: -40 + Math.cos(phase) * 6,
+        handLx: -26, handLy: -8, bodyY: -Math.abs(Math.sin(phase * 2)) * 4,
+        footL: Math.max(0, Math.sin(phase * 2)) * 5, footR: Math.max(0, -Math.sin(phase * 2)) * 5,
+      };
+    }
+    case 'hattoss': {
+      const phase = (t * 1.4) % 1;
+      const up = phase < 0.45 ? phase / 0.45 : Math.max(0, 1 - (phase - 0.45) / 0.55);
+      return {
+        expression: 'cheer', mouth: 'o', armLift: 0.35 + up * 0.65, bodyY: -up * 8,
+        lean: -up * 0.08, handRx: 26 + up * 6, handRy: -46 - up * 26,
+      };
+    }
+    case 'bow': {
+      const phase = (t * 0.8) % 1;
+      const dip = phase < 0.5 ? phase / 0.5 : Math.max(0, 1 - (phase - 0.5) / 0.5);
+      return {
+        expression: 'happy', mouth: 'smile', lean: dip * 0.5 * 60, bodyY: dip * 6,
+        handLx: -20, handLy: 10 - dip * 6, handRx: 20, handRy: 10 - dip * 6,
+      };
+    }
+    default:
+      // The high five: both hands up on the beat, a hop underneath.
+      return {
+        expression: 'cheer', mouth: 'grin', armLift: 0.55 + Math.max(0, beat) * 0.45,
+        bodyY: -Math.max(0, beat) * 9, lean: -Math.max(0, beat) * 0.06,
+        handLx: -24 - Math.max(0, beat) * 6, handLy: -42 - Math.max(0, beat) * 14,
+        handRx: 24 + Math.max(0, beat) * 6, handRy: -42 - Math.max(0, beat) * 14,
+      };
+  }
+}
+
 export function drawCharacter(c, kind, look, a = {}, opts = {}) {
   const body = bodyOf(kind, look);
   const detail = opts.detail || detailFor(c, kind);
@@ -1025,6 +1575,8 @@ export function drawCharacter(c, kind, look, a = {}, opts = {}) {
   c.globalAlpha = 0.18;
   facet(c, (q) => q.ellipse(0, 0, body.half * 1.1 + 8, 5.5, 0, 0, TAU), INK);
   c.restore();
+
+  if (opts.trail) drawTrail(c, kind, look, time, opts);
 
   const boil = reduce ? BOIL[0] : BOIL[Math.floor(time * 8) % BOIL.length];
   c.translate(boil[0], boil[1]);

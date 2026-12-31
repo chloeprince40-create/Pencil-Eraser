@@ -43,6 +43,9 @@ export function stage(id, name, w, beats, ink, dust, par = 90) {
   }
   return {
     id, name, tag: '', par, width: w, height: 12,
+    // §5: one lost frame per stage — a glowing film cell 0.6 of a tile across, in the corner past the
+    // last door, so a pair has to walk past its exit to pick it up before the frame ends.
+    frame: [w - 1.5, 10.5],
     tiles: g.map((r) => r.join('')),
     pencilStart: [1, 11], eraserStart: [2, 11], pencilDoor: [w - 3, 11], eraserDoor: [w - 4, 11],
     switches, ink, dust,

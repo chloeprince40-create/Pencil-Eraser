@@ -162,3 +162,23 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     proved and digested), so they are stage 30. The blank frame, the drawn door, the iris and the two
     words are *presentation* — they belong with the flow milestone, and separating them keeps the
     physics digest honest about what is simulated.
+45. **The ending is a timeline, not a cutscene.** `endingAt(t)` is pure, so the eight ending tests
+    assert the beat order, the clamping and the last frame without a canvas, and the painter reads the
+    same function. A cutscene that can only be watched is a cutscene nobody can prove.
+46. **The last beat of the film is not a results panel.** The finale holds its card for all 11.2 s of
+    the ending and then says *Beginning*, because the picture ends on the rewrite, not on a score.
+47. **A part is priced in exactly one purse, and the price lives by the part.** Stars still buy the
+    bodies and colours; lost frames buy the accessories. Priced per *layer* would have made the whole
+    topper slot a frame slot and broken the paper boat a saved look already wears — so `priceOf(role,
+    layer, value)` answers per part, and the old star-only helpers keep working for old call sites.
+48. **The lost frame is in the corner past the last door, and it costs a walk back.** Past the doors
+    means nothing on the way to the exit collects it for free; a detour means one player crosses its
+    own exit while the other stays short of its door, because only *both* doors win. The placement is
+    computed by `stage()` (`width - 1.5`, floor level) rather than hand-picked, so all thirty stages
+    share one rule the validator can check.
+49. **A pickup does not belong in the physics digest.** Collecting touches `state.frame.found` and
+    pushes no simulation event, so the committed 90 digests are byte-identical after this milestone —
+    which is the cleanest possible proof that §5 changed no physics.
+50. **A locked part is a silhouette, not a greyed-out stranger.** Filling the drawing flat through
+    `source-in` shows the shape a player is saving for, which is the only thing a locked card can
+    usefully promise.

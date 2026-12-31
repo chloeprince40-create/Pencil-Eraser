@@ -8,6 +8,7 @@
 import { MIDNIGHT } from './theme.js';
 
 const INK = MIDNIGHT.ink;
+const TAU = Math.PI * 2;
 const OUTLINE = 3;
 
 function line(c, a, b, width, colour) {
@@ -733,4 +734,41 @@ export function drawInkwells(c, V, ox, oy, t) {
       c.restore();
     }
   }
+}
+
+// §5: the lost frame on the stage — a glowing 0.6-tile film cell standing on the floor, bobbing a
+// little and throwing a warm ring of light, so it is findable without a marker pointing at it.
+export function drawLostFrame(ctx, V, ox, oy, t, now) {
+  const f = V && V.frame;
+  if (!f || f.found) return;
+  const bob = Math.sin(now / 420) * 0.06;
+  const x = ox + f.x * t;
+  const y = oy + (f.y + bob) * t;
+  const w = t * 0.34, h = t * 0.42;
+  ctx.save();
+  // The light it throws on the paper.
+  const glow = ctx.createRadialGradient ? ctx.createRadialGradient(x, y, 0, x, y, t * 0.9) : null;
+  if (glow) {
+    glow.addColorStop(0, 'rgba(233,184,74,.4)');
+    glow.addColorStop(1, 'rgba(233,184,74,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(x, y, t * 0.9, 0, TAU); ctx.fill();
+  }
+  // The cell: a dark film frame with two sprocket holes and a warm window.
+  ctx.translate(x, y);
+  ctx.rotate(Math.sin(now / 900) * 0.08);
+  ctx.fillStyle = '#2C3446';
+  ctx.strokeStyle = '#E9B84A';
+  ctx.lineWidth = Math.max(1.2, t * 0.03);
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, t * 0.04); else ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(246,235,210,.9)';
+  for (const dy of [-h * 0.34, h * 0.22]) {
+    ctx.fillRect(-w * 0.36, dy, w * 0.16, h * 0.12);
+    ctx.fillRect(w * 0.2, dy, w * 0.16, h * 0.12);
+  }
+  ctx.fillStyle = 'rgba(233,184,74,.75)';
+  ctx.fillRect(-w * 0.12, -h * 0.42, w * 0.24, h * 0.84);
+  ctx.restore();
 }

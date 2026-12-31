@@ -76,21 +76,48 @@ const PHONE_TYPES = new Set(["input", "draw", "rub", "select", "retry", "next", 
 // Customisation layers (spec §7.2). A look is a body plus four attachments, each fixed to an
 // authored anchor point in characters.js. The options are Long Desk stationery only: no human
 // accessories, no chewed or broken parts.
+// §5's slots. Both leads wear the same accessories, so they are listed once and spread into each
+// role: gloves, shoes, eyes, trail, ghost and dance. The hat options join the existing `topper` list
+// rather than replacing it, so a saved paper boat keeps working.
+const HATS = Object.freeze(["bowler", "aviator", "chef", "pirate", "crown"]);
+const SHARED_SLOTS = Object.freeze({
+  gloves: Object.freeze(["white", "mitten", "boxing", "magician", "gold"]),
+  shoes: Object.freeze(["classic", "sneakers", "galoshes", "skates", "clown"]),
+  eyes: Object.freeze(["pie", "starstruck", "monocle", "shades"]),
+  trail: Object.freeze(["dust", "notes", "stars", "planes", "filmstrip"]),
+  ghost: Object.freeze(["angel", "boat", "balloon", "blot"]),
+  dance: Object.freeze(["highfive", "tap", "conga", "hattoss", "bow"]),
+});
+
 export const LOOK_PARTS = Object.freeze({
+  // Layer order is the phone's tab order: body first (the choice that matters most), then colour,
+  // face, eyes, gloves, shoes, hat, sticker, and the three things that only show in motion.
   pencil: Object.freeze({
     model: Object.freeze(["hb", "mech", "carpenter", "colour", "charcoal", "redEditor", "artist", "gold"]),
     finish: Object.freeze(["honey", "vermilion", "pine", "midnight", "ebony", "cedar", "cobalt", "burgundy"]),
     face: Object.freeze(["dot", "freckles", "glasses", "sleepy", "gap"]),
-    topper: Object.freeze(["none", "boat", "tipcap", "bow", "crest"]),
+    eyes: SHARED_SLOTS.eyes,
+    gloves: SHARED_SLOTS.gloves,
+    shoes: SHARED_SLOTS.shoes,
+    topper: Object.freeze(["none", "boat", "tipcap", "bow", "crest", ...HATS]),
     sticker: Object.freeze(["none", "star", "leaf", "comet", "cloud", "fish"]),
     ink: Object.freeze(["graphite", "blue", "red", "green", "violet", "sepia"]),
+    trail: SHARED_SLOTS.trail,
+    ghost: SHARED_SLOTS.ghost,
+    dance: SHARED_SLOTS.dance,
   }),
   eraser: Object.freeze({
     model: Object.freeze(["school", "vinyl", "kneaded", "charcoal", "chalk", "ink"]),
     sleeve: Object.freeze(["pearl", "vinyl", "monolith", "sage", "cream", "charcoal", "kraft"]),
     face: Object.freeze(["dot", "freckles", "glasses", "sleepy", "gap"]),
-    topper: Object.freeze(["none", "boat", "thimble", "button", "tab"]),
+    eyes: SHARED_SLOTS.eyes,
+    gloves: SHARED_SLOTS.gloves,
+    shoes: SHARED_SLOTS.shoes,
+    topper: Object.freeze(["none", "boat", "thimble", "button", "tab", ...HATS]),
     sticker: Object.freeze(["none", "star", "leaf", "comet", "cloud", "fish"]),
+    trail: SHARED_SLOTS.trail,
+    ghost: SHARED_SLOTS.ghost,
+    dance: SHARED_SLOTS.dance,
   }),
 });
 
@@ -144,12 +171,16 @@ export function modelPreset(role, model) {
   return preset ? { ...preset } : null;
 }
 
+// Old saved looks have none of §5's slots: cleanLook fills each one with the first option, which is
+// the free one, so an old save wears exactly what it wore before.
 export const DEFAULT_LOOK = Object.freeze({
   pencil: Object.freeze({
-    model: "hb", finish: "honey", face: "dot", topper: "none", sticker: "none", ink: "graphite",
+    model: "hb", finish: "honey", face: "dot", eyes: "pie", gloves: "white", shoes: "classic",
+    topper: "none", sticker: "none", ink: "graphite", trail: "dust", ghost: "angel", dance: "highfive",
   }),
   eraser: Object.freeze({
-    model: "school", sleeve: "pearl", face: "dot", topper: "none", sticker: "none",
+    model: "school", sleeve: "pearl", face: "dot", eyes: "pie", gloves: "white", shoes: "classic",
+    topper: "none", sticker: "none", trail: "dust", ghost: "angel", dance: "highfive",
   }),
 });
 // True when `value` is an option of the role's layer.

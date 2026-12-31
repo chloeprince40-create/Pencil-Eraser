@@ -128,6 +128,8 @@ export function runLevel(level, plan, opts = {}) {
     p: [pen.x.toFixed(2), pen.y.toFixed(2)], e: [era.x.toFixed(2), era.y.toFixed(2)],
     ink: +s.meters.pencil.toFixed(2), inkUsed: +(s.meters.pencilMax - s.meters.pencil).toFixed(2),
     dust: +s.meters.eraser.toFixed(2),
+    // §5: whether the run picked up the stage's lost frame.
+    frame: !!(s.frame && s.frame.found),
   };
 }
 

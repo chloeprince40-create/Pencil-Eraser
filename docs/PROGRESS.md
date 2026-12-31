@@ -285,3 +285,28 @@ first five stages, and the single physics-digest regeneration the spec permits.
 - **Next:** the ending itself (blank frame, drawn door, iris, "The End" → "Beginning") and the build
   order's last milestone (customization and lost frames). Open: the 48-wide camera is still fit-all
   (stages 8, 14, 19, 28, 29), the ruler-mark zoom on 19, and `ride` is unused.
+
+## Milestone 10 — Everything You Wear, and Everything You Find
+
+- **`ending.js`** (new) — the §8 ending as a seven-beat pure timeline (blank, door, rub, walk, iris,
+  THE END, Beginning) plus the painter; the finale waits for it and the card says *Beginning*.
+- **`protocol.js` / `unlocks.js`** — seven §5 slots on both leads (gloves, shoes, five hats joined to
+  the topper list, eyes, trail, ghost, dance), priced in **lost frames** beside the star-priced old
+  slots: `priceOf`, `currencyOf`, `FRAME_PRICES`, `FRAME_STEPS`, two-purse `isUnlocked`/`unlockedParts`.
+- **`characters.js`** — glove and shoe styles, five hats, four eye styles, `drawTrail`,
+  `drawGhostSprite`, `dancePose`; the death ghost and the walking trail are drawn in the stage.
+- **`levels.js` / `save-manager.js` / `game.js`** — one lost frame per stage in the corner past the
+  last door, `collectFrame`, `recordFrame`/`hasFrame`/`framesFound`, shown on the clear screen.
+- **`app.js` / `index.html` / `styles.css`** — eleven customiser tabs, silhouette cards, the tap-hop,
+  Surprise me, the purse line, the spinning stage, the frame line on the clear screen.
+- **`tests/ending.test.mjs`** (8) and **`tests/customise.test.mjs`** (14): the beat order, the prices
+  against §5's table, the old-save migration, every part drawing on every body, and — through the
+  real physics — that no winning run grabs a frame while 27 detours do.
+- Proof: `docs/milestone10/screens/` (five ending frames, both slot sheets, the pair in the full
+  wardrobe, stage 1's lost frame); notes in `docs/milestone10/README.md`.
+- Tests: `npm test` 410 pass / 0 fail; `validate:levels` 30 levels, 0 errors, 0 warnings;
+  `check-hud` PASS; `audit-animation` 33/33; digest **unchanged at 90** — no physics change.
+- **Open:** the 48-wide camera is still fit-all (8, 14, 19, 28, 29), the ruler-mark zoom on 19, `ride`
+  unused, the three frame detours the harness cannot time (13, 15, 27), and eleven customiser tabs are
+  a long scroll on a small phone.
+
