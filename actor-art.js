@@ -92,6 +92,16 @@ function drawDrop(c, a, ox, oy, t, reduceMotion) {
   if (v.phase === 'idle') return;
   const bottom = v.bottom * t + oy;
   const h = 1.0 * t;
+  if (a.def && a.def.art === 'blade') {
+    // A T-square coming down edge first: a long steel rule with a crossbar on top.
+    c.save();
+    c.translate(cx, bottom - h / 2);
+    roundRect(c, -halfW * 0.9, -h * 0.5, halfW * 1.8, h * 0.92, 0.06 * t, MIDNIGHT.dustyBlue, INK, OUTLINE);
+    roundRect(c, -halfW * 1.5, -h * 0.58, halfW * 3, h * 0.16, 0.05 * t, MIDNIGHT.dustyBlue, INK, OUTLINE);
+    line(c, -halfW * 0.9, h * 0.34, halfW * 0.9, h * 0.34, Math.max(1, 0.05 * t), INK);
+    c.restore();
+    return;
+  }
   if (a.def && a.def.art === 'sandbag') {
     // A stitched sandbag: a fat sack with a tie at the top and a slack seam.
     c.save();
@@ -150,6 +160,17 @@ function drawFly(c, a, ox, oy, t) {
     }
     const cx = ox + v.x * t, cy = oy + v.y * t;
     const r = (v.r || 0.25) * t;
+    if (a.def && a.def.art === 'pencil') {
+      // A loose pencil, rolling along its own length: hex body, a point and an eraser end.
+      c.save();
+      c.translate(cx, cy);
+      roundRect(c, -r * 2.2, -r * 0.5, r * 4.4, r, r * 0.2, MIDNIGHT.mustard, INK, OUTLINE);
+      c.beginPath(); c.moveTo(-r * 2.2, -r * 0.5); c.lineTo(-r * 3.0, 0); c.lineTo(-r * 2.2, r * 0.5); c.closePath();
+      c.fillStyle = MIDNIGHT.cream; c.fill(); c.strokeStyle = INK; c.stroke();
+      roundRect(c, r * 2.0, -r * 0.5, r * 0.6, r, r * 0.18, MIDNIGHT.rose, INK, OUTLINE);
+      c.restore();
+      continue;
+    }
     if (a.def && a.def.art === 'bird') {
       // A wooden cuckoo on a spring, beak first, with its little tail trailing.
       c.save();
@@ -218,10 +239,49 @@ function drawClockBoss(c, a, ox, oy, t, now) {
   }
 }
 
+// The Compass King (§9): a brass drawing compass that grew a crown and learned to walk. His legs are
+// the compass's own two points, and the crown screw at his belly is the weak spot.
+function drawCompassBoss(c, a, ox, oy, t, now) {
+  const v = a.view || {};
+  const x = v.x ?? a.x ?? 12;
+  const cx = ox + x * t;
+  const tone = a.hits >= 2 ? MIDNIGHT.tomato : a.hits === 1 ? MIDNIGHT.plum : MIDNIGHT.brass;
+  // Legs first, so the case sits over their hinge.
+  for (const sg of v.segs || []) {
+    const ax = ox + sg.ax * t, ay = oy + sg.ay * t, bx = ox + sg.bx * t, by = oy + sg.by * t;
+    line(c, { x: ax, y: ay }, { x: bx, y: by }, 0.22 * t, MIDNIGHT.ink);
+    c.beginPath(); c.arc(bx, by, 0.26 * t, 0, Math.PI * 2);
+    c.fillStyle = MIDNIGHT.dustyBlue; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  }
+  // The case.
+  const top = oy + 5.2 * t, bottom = oy + 11 * t;
+  roundRect(c, cx - 1.45 * t, top, 2.9 * t, bottom - top, 0.5 * t, tone, INK, OUTLINE);
+  // Its dial.
+  const fy = top + 1.5 * t, fr = 0.9 * t;
+  c.beginPath(); c.arc(cx, fy, fr, 0, Math.PI * 2);
+  c.fillStyle = MIDNIGHT.cream; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  const ang = v.segs && v.segs[0] ? Math.atan2(v.segs[0].bx - v.segs[0].ax, v.segs[0].ay - v.segs[0].by) : 0;
+  line(c, { x: cx, y: fy }, { x: cx + Math.sin(ang) * fr * 0.7, y: fy + Math.cos(ang) * fr * 0.7 }, 0.1 * t, MIDNIGHT.tomato);
+  line(c, { x: cx, y: fy }, { x: cx - Math.sin(ang) * fr * 0.7, y: fy - Math.cos(ang) * fr * 0.7 }, 0.1 * t, MIDNIGHT.ink);
+  // The crown screw: the weak spot, and it shines when he is dazed.
+  const sy = oy + 9.25 * t;
+  c.beginPath(); c.arc(cx, sy, 0.42 * t, 0, Math.PI * 2);
+  c.fillStyle = a.dazed > 0 ? MIDNIGHT.mustard : MIDNIGHT.cream; c.fill();
+  c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  line(c, { x: cx - 0.28 * t, y: sy }, { x: cx + 0.28 * t, y: sy + 0.1 * t }, 0.07 * t, INK);
+  if (a.dazed > 0) {
+    for (const side of [-1, 1]) {
+      line(c, { x: cx + side * 0.5 * t - 0.12 * t, y: fy - 0.12 * t }, { x: cx + side * 0.5 * t + 0.12 * t, y: fy + 0.12 * t }, 0.05 * t, INK);
+      line(c, { x: cx + side * 0.5 * t + 0.12 * t, y: fy - 0.12 * t }, { x: cx + side * 0.5 * t - 0.12 * t, y: fy + 0.12 * t }, 0.05 * t, INK);
+    }
+  }
+}
+
 function drawBoss(c, a, ox, oy, t, now) {
   const v = a.view;
   if (!v) return;
   if (a.def && a.def.art === 'clock') return drawClockBoss(c, a, ox, oy, t, now);
+  if (a.def && a.def.art === 'compass') return drawCompassBoss(c, a, ox, oy, t, now);
   const drawScissors = (x, y, tilt, colour) => {
     const cx = ox + x * t, cy = oy + y * t;
     c.save();
@@ -310,6 +370,17 @@ function drawHand(c, a, ox, oy, t) {
 function drawSpin(c, a, ox, oy, t) {
   const s = a.view && a.view.seg;
   if (!s) return;
+  if (a.def && a.def.art === 'needle') {
+    // Stage 17's compass needle: a brass pivot, a red north end and a white south end.
+    const ax = ox + s.ax * t, ay = oy + s.ay * t, bx = ox + s.bx * t, by = oy + s.by * t;
+    line(c, { x: ax, y: ay }, { x: bx, y: by }, 0.26 * t, MIDNIGHT.cream);
+    line(c, { x: (ax + bx) / 2, y: (ay + by) / 2 }, { x: bx, y: by }, 0.26 * t, MIDNIGHT.tomato);
+    c.beginPath(); c.arc(bx, by, 0.2 * t, 0, Math.PI * 2);
+    c.fillStyle = MIDNIGHT.tomato; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+    c.beginPath(); c.arc(ax, ay, 0.3 * t, 0, Math.PI * 2);
+    c.fillStyle = MIDNIGHT.brass; c.fill(); c.stroke();
+    return;
+  }
   line(c, { x: ox + s.ax * t, y: oy + s.ay * t }, { x: ox + s.bx * t, y: oy + s.by * t }, 0.3 * t, INK);
   c.beginPath();
   c.arc(ox + s.bx * t, oy + s.by * t, 0.18 * t, 0, Math.PI * 2);
@@ -347,6 +418,37 @@ function drawTiles(c, V, a, ox, oy, t) {
     roundRect(c, ox + x * t + 0.06 * t, oy + y * t + 0.06 * t, 0.88 * t, 0.88 * t, 0.14 * t, MIDNIGHT.mustard, INK, 2);
     c.restore();
   }
+}
+
+// The Blot's hand (§8 reel IV): a huge inky glove leaning in over the wall it just drew.
+function drawBlot(c, a, ox, oy, t, now) {
+  const v = a.view;
+  if (!v) return;
+  const x = ox + (v.x + 0.5) * t, y = oy + v.y * t;
+  c.save();
+  if (v.phase === 'rubbed') c.globalAlpha = 0.25;
+  else if (v.phase === 'waiting') c.globalAlpha = 0.45;
+  // The palm, coming down out of the dark above the wall.
+  c.beginPath();
+  c.moveTo(x - 1.6 * t, y - 3.4 * t);
+  c.lineTo(x + 1.4 * t, y - 3.4 * t);
+  c.lineTo(x + 0.9 * t, y - 0.2 * t);
+  c.quadraticCurveTo(x, y + 0.5 * t, x - 0.9 * t, y - 0.2 * t);
+  c.closePath();
+  c.fillStyle = MIDNIGHT.plum; c.fill();
+  c.strokeStyle = MIDNIGHT.cream; c.lineWidth = Math.max(2, 0.06 * t); c.stroke();
+  // Four fingers over the top of the wall.
+  for (let i = 0; i < 4; i++) {
+    const fx = x - 1.05 * t + i * 0.62 * t;
+    roundRect(c, fx, y - 1.35 * t, 0.34 * t, 1.3 * t, 0.16 * t, MIDNIGHT.plum, MIDNIGHT.cream, 2);
+  }
+  // A drip, when it has just drawn something.
+  if (v.phase === 'drawn') {
+    const d = 0.4 + 0.2 * Math.sin((now || 0) / 400);
+    c.beginPath(); c.ellipse(x + 0.55 * t, y + 0.6 * t + d * t * 0.4, 0.09 * t, 0.16 * t, 0, 0, Math.PI * 2);
+    c.fillStyle = MIDNIGHT.plum; c.fill();
+  }
+  c.restore();
 }
 
 // A stage marked `dark` only shows a circle around each character, plus all ink (§7).
@@ -391,6 +493,7 @@ export function drawActors(c, V, ox, oy, t, opts = {}) {
       case 'drop': drawDrop(c, a, ox, oy, t, reduceMotion); break;
       case 'fly': drawFly(c, a, ox, oy, t); break;
       case 'boss': drawBoss(c, a, ox, oy, t, now); break;
+      case 'blot': drawBlot(c, a, ox, oy, t, now); break;
       case 'hand': drawHand(c, a, ox, oy, t); break;
       case 'spin': drawSpin(c, a, ox, oy, t); break;
       case 'zone': drawZone(c, a, ox, oy, t); break;

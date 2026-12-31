@@ -111,6 +111,16 @@ export function createDirector(level) {
   };
 }
 
+// The cells a stage shipped with, so a wall that goes away can put them back rather than leave a hole.
+function captureCells(level, cells) {
+  const base = new Map();
+  for (const [x, y] of cells || []) {
+    const row = level && level.tiles && level.tiles[y];
+    base.set(x + ',' + y, row ? row[x] : '.');
+  }
+  return base;
+}
+
 function makeActor(def, level) {
   const a = {
     def, kind: def.kind, t: 0, frozen: 0, phase: 'idle', box: null, dead: false,
@@ -123,13 +133,9 @@ function makeActor(def, level) {
   if (a.kind === 'spin') a.angle = 0;
   if (a.kind === 'tiles') {
     a.live = !!def.startOn; a.flash = 0; a.applied = false;
-    // The tile the stage shipped with, so an "off" phase puts the pit back rather than leaving a hole.
-    a.base = new Map();
-    for (const [x, y] of def.cells) {
-      const row = level && level.tiles && level.tiles[y];
-      a.base.set(x + ',' + y, row ? (typeof row === 'string' ? row[x] : row[x]) : '.');
-    }
+    a.base = captureCells(level, def.cells);
   }
+  if (a.kind === 'blot') { a.drawn = false; a.spent = false; a.erased = 0; a.base = captureCells(level, def.cells); }
   if (a.kind === 'zone') a.rubbed = false;
   if (a.kind === 'dark') a.radius = def.radius ?? 4;
   if (a.kind === 'boss') {
@@ -176,6 +182,7 @@ function updateActor(state, dir, a, dt) {
     case 'hand': return updateHand(state, dir, a);
     case 'spin': return updateSpin(state, dir, a);
     case 'tiles': return updateTiles(state, dir, a);
+    case 'blot': return updateBlot(state, dir, a);
     case 'chase': return updateChase(state, dir, a);
     case 'zone': return updateZone(state, dir, a);
     case 'dark': return updateDark(state, dir, a);
@@ -350,7 +357,7 @@ function updateTiles(state, dir, a) {
   a.flash = until > 0 && until <= WARN ? 1 - until / WARN : 0;
   if (live !== a.live || !a.applied) {
     a.applied = true;
-    setCells(state, a, live);
+    setCells(state, a.def.cells, a.def.code, a.base, live);
     a.live = live;
   }
   a.view = { kind: 'tiles', phase: live ? 'on' : 'off', cells: d.cells, flash: a.flash };
@@ -358,11 +365,11 @@ function updateTiles(state, dir, a) {
 
 // Adds or removes the actor's cells. A tile never appears inside a body: those cells stay blank for
 // this change and are joined on the next one.
-function setCells(state, a, live) {
-  for (const [x, y] of a.def.cells) {
+function setCells(state, cells, code, base, live) {
+  for (const [x, y] of cells) {
     if (y < 0 || y >= state.height || x < 0 || x >= state.width) continue;
     if (live && bodyAt(state, x, y)) continue;
-    state.grid[y][x] = live ? (a.def.code || 'p') : (a.base && a.base.has(x + ',' + y) ? a.base.get(x + ',' + y) : '.');
+    state.grid[y][x] = live ? (code || 'p') : (base && base.has(x + ',' + y) ? base.get(x + ',' + y) : '.');
   }
 }
 
@@ -373,6 +380,26 @@ function bodyAt(state, x, y) {
     if (x + 1 > p.x - BODY_HALF && x < p.x + BODY_HALF && y + 1 > p.y - BODY_TOP && y < p.y) return true;
   }
   return false;
+}
+
+// ---------------------------------------------------------------- blot
+//
+// §8 reel IV: the Blot leans in and draws new walls. A wall appears the moment the Pencil crosses
+// its `afterX`, and only a rub from the Eraser takes it away again — which is the stage's whole idea:
+// the pencil's own progress is what arms the villain.
+function updateBlot(state, dir, a) {
+  const d = a.def;
+  if (a.spent) { a.view = { kind: 'blot', phase: 'rubbed', cells: d.cells, x: d.cells[0][0] }; return; }
+  if (!a.drawn) {
+    const p = state.players.pencil;
+    if (d.afterX != null && p && !p.dead && p.x >= d.afterX) {
+      a.drawn = true;
+      setCells(state, d.cells, d.code || 'i', a.base, true);
+      dir.events.push('draw');
+    }
+  }
+  a.erased = Math.max(0, a.erased - 0.02);
+  a.view = { kind: 'blot', phase: a.drawn ? 'drawn' : 'waiting', cells: d.cells, x: d.cells[0][0], y: d.cells[0][1], lean: a.lean || 0 };
 }
 
 // ---------------------------------------------------------------- chase
@@ -417,6 +444,16 @@ function updateBoss(state, dir, a, dt) {
   const d = a.def;
   const total = d.hits || 3;
   if (a.hits >= total) {
+    // The circles he drew come down with him: a wall that outlives its boss could seal the exit.
+    if (!a.ringCleared) {
+      a.ringCleared = true;
+      for (const ph of [d.phase1, d.phase2, d.phase3]) {
+        if (!ph || !ph.rings) continue;
+        if (!a.ringBase) a.ringBase = captureCells(dir.level, ph.rings.cells);
+        setCells(state, ph.rings.cells, 'i', a.ringBase, false);
+        a.ringLive = false;
+      }
+    }
     a.dead = true; dir.doorsLocked = false; a.box = null;
     a.view = { kind: 'boss', phase: 'falls', x: a.x, y: a.y, hits: a.hits, total };
     return;
@@ -539,6 +576,51 @@ function bossPhase(state, dir, a, p, dt) {
     if (twin && twin.x != null) { a.twinX = twin.x; a.twinY = twin.y; }
     return boxes.length ? unionBox(boxes) : null;
   }
+  if (p.kind === 'legs') {
+    // §9 The Compass King: he stands on his compass legs and stamps them round. One leg in phase 1,
+    // two turning opposite ways in phase 3; ink anywhere on a leg jams the whole compass.
+    const pivot = [a.x, p.pivotY ?? 2];
+    const legs = p.legs || [{ len: 6.5, degPerSec: 40, dir: 1 }];
+    const segs = legs.map((l, i) => armSeg(a, pivot, l.len ?? 6.5,
+      (l.start ?? i * 180) + a.t * (l.degPerSec ?? 40) * (l.dir ?? 1)));
+    a.view = { kind: 'boss', phase: 'legs', x: a.x, y: FLOOR, hits: a.hits, segs, art: a.def.art || 'compass', pivot };
+    const armBox = unionBox(segs.map((sg) => ({
+      x0: Math.min(sg.ax, sg.bx) - 0.15, x1: Math.max(sg.ax, sg.bx) + 0.15,
+      y0: Math.min(sg.ay, sg.by) - 0.15, y1: Math.max(sg.ay, sg.by) + 0.15,
+    })));
+    // Circles he draws become ink walls for six seconds at a time.
+    if (p.rings && p.rings.cells) {
+      const every = p.rings.every ?? 12, liveFor = p.rings.live ?? 6;
+      const live = mod(a.t, every) < liveFor;
+      if (a.ringLive !== live) {
+        if (!a.ringBase) a.ringBase = captureCells(dir.level, p.rings.cells);
+        a.ringLive = live;
+        setCells(state, p.rings.cells, 'i', a.ringBase, live);
+        dir.events.push(live ? 'draw' : 'rub');
+      }
+      a.view.rings = { cells: p.rings.cells, live: !!a.ringLive, p: mod(a.t, every) / every };
+    }
+    if (a.jam && a.frozen <= 0) {
+      const q = inkContact(state, armBox);
+      if (q) {
+        consumeInk(state, q.x, q.y);
+        a.frozen = JAM_FREEZE; a.dazed = JAM_FREEZE;
+        dir.events.push('jam');
+        return null;
+      }
+    }
+    if (a.frozen > 0) return null;
+    for (const key of ['pencil', 'eraser']) {
+      const pl = state.players[key];
+      if (!pl || pl.dead) continue;
+      for (const sg of segs) {
+        if (segDist(pl.x, pl.y - BODY_TOP / 2, sg.ax, sg.ay, sg.bx, sg.by) < 0.15 + BODY_HALF - SHRINK) {
+          kill(state); dir.events.push('hit'); return null;
+        }
+      }
+    }
+    return boxAround(a.x, FLOOR - 1, 1.2, 1);
+  }
   // A joined chop: warn over the nearer player, then come down on them. A phase with `xs` throws at
   // its own spots in turn instead ("drop at x 6, 12, 18 in turn").
   const every = p.every || 3, w = p.w ?? 2.4;
@@ -611,6 +693,19 @@ export function rubActors(state, point) {
   if (!dir) return { killed: 0, hits: 0 };
   let killed = 0, hits = 0;
   for (const a of dir.actors) {
+    if (a.kind === 'blot') {
+      if (!a.drawn || a.spent) continue;
+      for (const [x, y] of a.def.cells) {
+        if (Math.hypot(point.x - (x + 0.5), point.y - (y + 0.5)) <= WET_REACH) {
+          a.drawn = false; a.spent = true; a.erased = 1;
+          setCells(state, a.def.cells, a.def.code || 'i', a.base, false);
+          dir.events.push('rub');
+          hits++;
+          break;
+        }
+      }
+      continue;
+    }
     if (a.kind === 'zone') {
       if (!a.rubbed && nearRect(point, a.def.x0, a.def.x1, FLOOR) ) a.rubbed = true;
       continue;

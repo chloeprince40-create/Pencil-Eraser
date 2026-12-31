@@ -198,10 +198,70 @@ const REEL_III = [
   }),
 ];
 
+const REEL_IV = [
+  // Stage 16 — the Blot leans in and draws walls the moment the Pencil gets past them: the walls at
+  // 9 and 14 only exist because the pencil advanced, and only a rub takes them away. (Both walls sit
+  // on the solid half of the stage on purpose: a rub 1.5 tiles from a bridge would take the bridge
+  // with it, and an ink bridge that erases itself is not a puzzle, it is a bug.)
+  Object.assign(stage(16, 'The Blot Draws Back', 24, [['I', 6], ['I', 12], ['S', 16, 3]], 10, 8), {
+    exit: 'FLIP',
+    actors: [
+      { kind: 'blot', afterX: 7.5, cells: [[9, 8], [9, 9], [9, 10]], art: 'blot' },
+      { kind: 'blot', afterX: 12.5, cells: [[14, 8], [14, 9], [14, 10]], art: 'blot' },
+    ],
+  }),
+  // Stage 17 — a compass needle turns over the pit at 30°/s: jam it, stand on it, or bridge the pit.
+  Object.assign(stage(17, 'Compass Carousel', 24, [['P', 4], ['S', 8, 4], ['G', 18, 14, 'p']], 12, 5), {
+    exit: 'WIPE',
+    actors: [{ kind: 'spin', pivot: [10, 11], len: 2.2, degPerSec: 30, jam: true, step: true, art: 'needle' }],
+  }),
+  // Stage 18 — three T-square blades chopping in musical order: 5, 10.5, 15 on a three-second beat,
+  // each a second further round the bar.
+  Object.assign(stage(18, 'T-Square Chop', 24, [['P', 8], ['S', 12, 2], ['T', 17]], 9, 5), {
+    exit: 'SPLAT',
+    actors: [
+      { kind: 'drop', x: 5, w: 0.8, every: 3, offset: 0, jam: true, art: 'blade' },
+      { kind: 'drop', x: 10.5, w: 0.8, every: 3, offset: 1, jam: true, art: 'blade' },
+      { kind: 'drop', x: 15, w: 0.8, every: 3, offset: 2, jam: true, art: 'blade' },
+    ],
+  }),
+  // Stage 19 — measure twice: glue at 18..21 and 42..44, and a rolling pencil that only runs from
+  // 46 to 27, so the far half of the 48 is the quiet half.
+  Object.assign(stage(19, 'Measure Twice', 48, [['S', 7, 4], ['I', 16], ['S', 23, 4], ['G', 34, 30, 'e'], ['S', 38, 3]], 20, 6), {
+    exit: 'DROP',
+    actors: [
+      { kind: 'zone', x0: 18, x1: 21, zoneKind: 'glue' },
+      { kind: 'zone', x0: 42, x1: 44, zoneKind: 'glue' },
+      { kind: 'fly', from: [46, 10.6], to: [27, 10.6], speed: 3, every: 5, jam: true, step: true, r: 0.35, art: 'pencil' },
+    ],
+  }),
+  // Stage 20 — The Compass King (§9): one leg spinning at 40°/s, then circles that harden into ink
+  // for six seconds at a time, then both legs turning against each other. The crown screw is the
+  // weak spot.
+  Object.assign(stage(20, 'The Compass King', 24, [], 14, 8, 150), {
+    exit: 'IR',
+    boss: 'The Compass King',
+    actors: [{
+      kind: 'boss', name: 'The Compass King', hits: 3, jam: true, wet: true, art: 'compass',
+      phase1: { kind: 'legs', x: 12, pivotY: 6, legs: [{ len: 5, degPerSec: 40, dir: 1 }] },
+      phase2: {
+        kind: 'legs', x: 12, pivotY: 6, legs: [{ len: 5, degPerSec: 40, dir: 1 }],
+        rings: { cells: [[15, 8], [15, 9], [15, 10]], live: 6, every: 12 },
+      },
+      phase3: {
+        kind: 'legs', x: 12, pivotY: 6,
+        legs: [{ len: 5, degPerSec: 40, dir: 1 }, { len: 5, degPerSec: 40, dir: -1, start: 180 }],
+      },
+      weak: { x: 12, y: 9.25 },
+    }],
+  }),
+];
+
 export const LEVELS = [
   ...REEL_I,
   ...REEL_II,
   ...REEL_III,
+  ...REEL_IV,
   /* ---------------------------------------------------------------- Draft II: Marginalia */
 
 

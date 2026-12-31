@@ -231,3 +231,20 @@ first five stages, and the single physics-digest regeneration the spec permits.
 - **Open:** the HUD clock falls from above the board rather than off the dashboard widget itself, the
   48-wide pan is still unwired (stages 8 and 14), boss art covers Old Tock only, and reel IV (16–20)
   is next.
+
+## Milestone 7 — Reel IV: Blueprint Blues (stages 16–20)
+
+- **`levels.js`** — `REEL_IV`: 16 The Blot Draws Back (FLIP), 17 Compass Carousel (WIPE), 18 T-Square
+  Chop (SPLAT), 19 Measure Twice, 48 wide (DROP), 20 The Compass King (§9, IR).
+- **`director.js`** — the `blot` actor (walls drawn when the *pencil* crosses them, permanent once
+  rubbed), the `legs` boss phase (arms turning round the boss's own pivot, optional six-second rings
+  that clear when he dies), and one shared `setCells`/`captureCells` path for tiles, blots and rings.
+- **`actor-art.js`** — the Blot's hand, the Compass King's case and dial, the T-square blade, the
+  compass needle, the rolling pencil.
+- **`tests/reel-iv.test.mjs`** — eleven mechanism tests, including proof that no reel-IV stage can be
+  won by the eraser alone.
+- Plans 16–20 all win: 10.8 / 13.9 / 14.9 / 32.1 / 14.8 s. Digest regenerated (60).
+- Proof: `docs/milestone7/screens/`; notes and deviations in `docs/milestone7/README.md`.
+- Tests: `npm test` 332 pass / 0 fail; `validate:levels` 20 levels, 0 errors.
+- **Open:** the ruler-mark camera zoom (19) is not wired and the 48-wide camera is still fit-all
+  (stages 8, 14, 19); background scenery (gears, spotlights) is still flat art; reel V (21–25) is next.

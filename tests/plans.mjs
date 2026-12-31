@@ -64,6 +64,17 @@ const tockLoop = [
   { goto: { e: 12.6 } },
 ];
 
+// Reel IV helpers. The Blot's walls appear when the Pencil gets past them, the T-square blades fall
+// on a three-second bar, and the Compass King's legs sweep a circle: the plan inks what the stage
+// swings into and rubs what it leaves behind.
+const bladeJammed = (i) => (s) => s.dir.actors[i].frozen > 0.4;
+const compassLoop = [
+  { draw: [[11.4, 9.5], [12.6, 9.5]] },
+  { until: (s) => boss(s).dazed > 0, max: 10 },
+  { goto: { e: 10.3 } }, { rubAt: () => ({ x: 12, y: 9.25 }) },
+  { goto: { e: 8.8 } },
+];
+
 export const PLANS = {
   // Reel I, stages 1–5 (§8.1 / §8.2). Stages 3 and 5 add the co-op moves the stage text asks for:
   // an ink umbrella over the plate, and ink on the rivet then a rub.
@@ -202,6 +213,53 @@ export const PLANS = {
   15: [
     { goto: { p: 12.2, e: 12.6 } },
     ...tockLoop, ...tockLoop, ...tockLoop,
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 16: each of the Blot's walls only exists because the Pencil advanced past it, and each one
+  // comes down with a rub from the Eraser — the pencil walks into its own trap twice.
+  16: [
+    { goto: { p: 3.4, e: 4.4 } }, { rubV: [6.5, 10.4, 8.6] },
+    { goto: { p: 7.4, e: 5.6 } },
+    { goto: { p: 8.4 } },
+    { goto: { e: 8.0 } }, { rubV: [9.5, 10.4, 8.2] },
+    { goto: { p: 10.8, e: 11.2 } }, { rubV: [12.5, 10.4, 8.6] },
+    { goto: { p: 12.9 } },
+    { goto: { e: 12.4 } }, { rubV: [14.5, 10.4, 8.2] },
+    { goto: { p: 15.4, e: 14.6 } },
+    { stroke: [16.0, 17.9] }, { goto: { p: 17.6 } }, { stroke: [17.9, 19.4] },
+    { goto: { p: 20.0, e: 19.8 } },
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 17: the needle turns over the pit and the pair bridge it anyway — the needle is the
+  // tempting answer, the bridge is the safe one.
+  17: plan([['P', 4], ['S', 8, 4], ['G', 18, 14, 'p']], 24),
+  // Stage 18: a dab of ink in each blade's column. The blade falls into it, jams for three seconds
+  // and hangs there, which is what buys the run underneath.
+  18: [
+    { goto: { p: 3.6, e: 4.4 } },
+    { draw: [[4.85, 9.4], [5.15, 9.4]] },
+    { until: bladeJammed(0), max: 5 },
+    { goto: { p: 6.4, e: 6.2 } },
+    { rubV: [8.5, 10.4, 8.6] },
+    { draw: [[10.35, 9.4], [10.65, 9.4]] },
+    { until: bladeJammed(1), max: 5 },
+    { goto: { p: 11.5, e: 11.3 } },
+    { stroke: [11.6, 13.9] }, { goto: { p: 13.7 } }, { stroke: [13.6, 14.4] },
+    { goto: { p: 14.3, e: 14.1 } },
+    { draw: [[14.85, 9.4], [15.15, 9.4]] },
+    { until: bladeJammed(2), max: 5 },
+    { goto: { p: 16.4, e: 16.2 } },
+    { waitGate: 1.6 }, { goto: { p: 19.4, e: 19.2 } },
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 19 is the §8.1 plan: the glue halves the walk, so the pair simply walk twice as long.
+  19: plan([['S', 7, 4], ['I', 16], ['S', 23, 4], ['G', 34, 30, 'e'], ['S', 38, 3]], 48),
+  // Stage 20, The Compass King (§9): stay out of the body, ink the circle the leg turns through, and
+  // rub the crown screw while he is dazed. The legs never reach the doors, so the fight is fought
+  // from the left and won from the left.
+  20: [
+    { goto: { p: 9.2, e: 8.8 } },
+    ...compassLoop, ...compassLoop, ...compassLoop,
     { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
   ],
 };

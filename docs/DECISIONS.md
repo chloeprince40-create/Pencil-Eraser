@@ -112,3 +112,21 @@ Decisions made without asking, during the overnight run. Each one can be reverse
 32. **A plan may aim at the state.** `drawAt(state)` joins `rubAt(state)` in the harness: Old Tock
     walks left in its last phase, so a plan that inks a fixed tile would pin nothing. The step is
     still a plan — it draws ink from the pencil, which the pencil-alone test still removes.
+33. **The villain draws through the grid, not through a new physics.** The Blot owns cells exactly
+    the way the tiles do (`captureCells` + `setCells`), so a wall he draws is an ordinary `i` tile:
+    collision, the eraser's own dab and the renderer all already understand it. What is new is only
+    *when* it appears (the pencil's x) and that a rub marks the actor spent — a wall that could
+    redraw would make the eraser's answer temporary, and a temporary answer is not an answer.
+34. **A boss phase may be a set of legs.** §9's Compass King is described by what he stands on and
+    what it sweeps, so `legs` takes a list of arms with their own lengths, speeds and directions. The
+    phase also owns his circles: cells that harden for six seconds out of twelve. The one thing the
+    phase does not own is the wall outliving him — the boss clears its rings on death, because a
+    six-second wall frozen at its worst moment would seal the exit of a won stage.
+35. **Deviating from the table is allowed when the table contradicts the stage.** §8 puts the Blot's
+    second wall at x 20, which is the Eraser's door; and both walls have to stand on solid ground,
+    because a rub erases ink within 1.5 tiles and would take an ink bridge with it. The stage text is
+    the rule; the table's coordinates are an approximation of it.
+36. **The reach of an answer is measured before it is drawn.** Stage 18's answer is a dab of ink in
+    each blade's column rather than a roof over the walkway: the same idea as the mug's umbrella, at
+    a fifth of the ink, because `MAX_STROKE_INK` makes roofs expensive and `JAM_FREEZE` makes a dab
+    as good as a wall. A plan is a proof of what a careful player can afford.
