@@ -510,3 +510,120 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 .ctrlBtn.on,.ctrlBtn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(32,39,62,.22)}
 @media(max-width:900px){#tvTop{gap:6px;padding-left:10px;padding-right:10px}.hudTag{height:46px;padding:0 10px}.meter{width:70px}.hudPct{font-size:15px;min-width:42px}}
 @media(max-width:420px){.joinPanel{padding:18px 16px}.joinBrand{font-size:34px}.ctrlBtn{min-height:84px}}
+
+
+/* ---------- Long Desk: mobile join lobby art direction ---------- */
+/* The join screen is a little stage set, not a floating login dialog. */
+#phone{
+  background-color:#285E53;
+  background-image:
+    radial-gradient(ellipse at 50% 34%,rgba(255,230,174,.22) 0%,rgba(255,230,174,.08) 24%,transparent 53%),
+    radial-gradient(ellipse at 50% 100%,rgba(12,40,34,.34),transparent 58%),
+    repeating-linear-gradient(7deg,rgba(255,255,255,.018) 0 1px,transparent 1px 9px),
+    linear-gradient(135deg,#286D5E 0%,#347F6D 48%,#20594E 100%);
+}
+#phone::before{
+  content:"";position:absolute;z-index:0;pointer-events:none;left:-18vw;right:-18vw;top:17%;height:44%;
+  opacity:.22;transform:rotate(-7deg);
+  background:
+    linear-gradient(90deg,transparent 0 8%,rgba(255,231,184,.3) 8.2% 8.35%,transparent 8.5% 91%,rgba(255,231,184,.24) 91.2% 91.35%,transparent 91.5%),
+    repeating-linear-gradient(0deg,transparent 0 42px,rgba(255,235,195,.22) 43px 44px);
+  mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);
+}
+#phone::after{
+  content:"";position:absolute;z-index:0;pointer-events:none;left:50%;top:12%;width:min(90vw,560px);height:min(90vw,560px);
+  transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,221,157,.12),rgba(255,221,157,.035) 48%,transparent 70%);
+}
+#phoneTop,#phoneStatus,.phoneMain,#controller,#phoneBottom,.moreSheet{position:relative;z-index:1}
+.phoneStatus{
+  flex:none;padding:9px 16px;background:rgba(22,52,45,.32);
+  color:#FFF8E9;font-size:13px;letter-spacing:.045em;text-shadow:0 1px 2px rgba(0,0,0,.2);
+}
+.phoneMain{padding:clamp(14px,4vw,28px);justify-content:center;overflow-y:auto}
+.joinPanel{
+  position:relative;isolation:isolate;overflow:visible;
+  width:min(560px,100%);max-width:560px;min-height:min(610px,calc(100dvh - 170px));
+  margin:auto;padding:clamp(24px,5vw,38px) clamp(20px,5.5vw,42px) clamp(22px,4vw,32px);
+  gap:clamp(9px,1.8vh,16px);
+  border-radius:28px 28px 22px 22px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.95),transparent 55%),
+    repeating-linear-gradient(0deg,rgba(57,63,76,.014) 0 1px,transparent 1px 5px),
+    #FFFDF6;
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 7px 0 rgba(26,42,37,.22),0 22px 54px rgba(9,30,25,.3);
+}
+.joinPanel::before{
+  content:"";position:absolute;z-index:2;top:-11px;left:50%;width:92px;height:24px;
+  transform:translateX(-50%) rotate(-2deg);border-radius:3px;
+  background:linear-gradient(180deg,rgba(255,232,174,.92),rgba(232,201,133,.78));
+  box-shadow:0 2px 4px rgba(40,40,30,.1);
+}
+.joinPanel::after{
+  content:"";position:absolute;right:0;bottom:0;width:38px;height:38px;pointer-events:none;
+  background:linear-gradient(135deg,transparent 49%,#E8E1D2 50%,#F7F1E5 72%);
+  border-radius:0 0 20px 0;
+}
+.joinBrand{font-size:clamp(38px,8vw,54px);line-height:1;letter-spacing:-.055em}
+.joinBrand::after{
+  content:"THE LONG DESK";display:block;margin-top:9px;
+  font-family:var(--font);font-size:11px;font-weight:800;letter-spacing:.24em;color:#8A806E;
+}
+.joinTag{font-size:15px;color:#777568;margin-top:-3px}
+.joinCast{
+  position:relative;gap:clamp(8px,3vw,24px);align-items:flex-end;
+  width:100%;min-height:clamp(190px,29vh,260px);padding:10px 12px 0;margin:0;
+  border-radius:18px 18px 12px 12px;
+  background:
+    radial-gradient(ellipse at 50% 92%,rgba(99,74,40,.12),transparent 66%),
+    linear-gradient(180deg,#F3EEDC 0%,#FBF8EE 72%,#E9E0C9 100%);
+  box-shadow:inset 0 -3px 0 rgba(107,83,48,.09),inset 0 1px 0 #fff;
+}
+.joinCast::after{
+  content:"";position:absolute;left:10%;right:10%;bottom:8px;height:5px;border-radius:50%;
+  background:rgba(75,61,43,.12);filter:blur(5px);
+}
+.phoneCv{
+  position:relative;z-index:1;flex:0 1 190px;width:clamp(138px,39vw,190px);
+  height:auto;aspect-ratio:9/13;max-height:clamp(190px,29vh,260px);
+  filter:drop-shadow(0 8px 5px rgba(57,49,35,.14));
+}
+.joinTitle{
+  align-self:flex-start;margin:3px 0 -4px 2px;
+  font-family:var(--display);font-size:15px;font-weight:800;letter-spacing:.025em;color:#716D62;
+}
+.codeInput{
+  height:clamp(62px,8vh,76px);flex:none;font-size:clamp(34px,8vw,44px);
+  letter-spacing:.34em;background:#E9EDF5;color:#27324C;border:2px solid #D8DFEB;
+  box-shadow:inset 0 3px 7px rgba(38,48,74,.1),0 3px 0 #C9D0DC;
+}
+.codeInput:focus{outline:3px solid #2F5BEA;outline-offset:3px}
+.joinPanel .btn{
+  min-height:clamp(58px,7.5vh,68px);font-size:22px;border-radius:15px;
+  box-shadow:0 5px 0 #1F3FB0,0 8px 16px rgba(31,63,176,.16);
+}
+.joinPanel .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #1F3FB0}
+.joinError{min-height:18px;font-size:14px}
+@media(max-width:480px){
+  .phoneMain{padding:14px 16px}
+  .joinPanel{min-height:min(590px,calc(100dvh - 155px));padding:25px 18px 20px;gap:10px}
+  .joinCast{min-height:clamp(185px,27vh,225px)}
+  .phoneCv{width:clamp(132px,39vw,165px);max-height:clamp(185px,27vh,225px)}
+  .joinBrand{font-size:clamp(36px,9vw,43px)}
+}
+@media(max-height:700px){
+  .joinPanel{min-height:0;padding-top:22px;padding-bottom:18px;gap:8px}
+  .joinCast{min-height:clamp(145px,24vh,190px)}
+  .phoneCv{max-height:clamp(145px,24vh,190px)}
+  .joinPanel .btn{min-height:54px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .phoneMain{padding:8px 16px}
+  .joinPanel{min-height:0;max-width:560px;padding:12px 22px;gap:6px}
+  .joinCast{min-height:110px}
+  .phoneCv{width:110px;max-height:110px}
+  .joinBrand{font-size:30px}
+  .joinTag{font-size:12px}
+  .joinBrand::after{margin-top:4px;font-size:9px}
+}
