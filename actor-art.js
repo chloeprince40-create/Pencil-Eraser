@@ -46,6 +46,26 @@ function warnMark(c, x, y, w, h, t, colour = MIDNIGHT.tomato) {
 
 function drawChase(c, a, ox, oy, t) {
   const x = ox + a.x * t;
+  if (a.def && a.def.art === 'inkwave') {
+    // §8 reel VI: a wall of ink with the Blot surfing its crest.
+    const top = oy + 1.6 * t, h = 9.4 * t;
+    c.beginPath();
+    c.moveTo(x - 3.0 * t, oy + 11 * t);
+    c.quadraticCurveTo(x - 2.2 * t, oy + 3.0 * t, x - 0.2 * t, oy + 2.2 * t);
+    c.quadraticCurveTo(x + 1.2 * t, oy + 3.2 * t, x, oy + 11 * t);
+    c.closePath();
+    c.fillStyle = 'rgba(27, 20, 16, 0.92)'; c.fill();
+    c.strokeStyle = MIDNIGHT.cream; c.lineWidth = Math.max(2, 0.06 * t); c.stroke();
+    // Two eyes and a grin on the crest.
+    for (const dx of [-0.55, 0.15]) {
+      c.beginPath(); c.arc(x - 0.9 * t + dx * t, top + 0.4 * t, 0.16 * t, 0, Math.PI * 2);
+      c.fillStyle = MIDNIGHT.cream; c.fill();
+    }
+    c.beginPath();
+    c.arc(x - 0.9 * t, top + 0.85 * t, 0.4 * t, 0.2, Math.PI - 0.2);
+    c.strokeStyle = MIDNIGHT.cream; c.lineWidth = Math.max(2, 0.05 * t); c.stroke();
+    return;
+  }
   if (a.def && a.def.art === 'tape') {
     // A roll of sticky tape rolling up behind you, with its tongue stuck to the floor.
     const top = oy + 3.4 * t, rr = 3.1 * t;
@@ -194,6 +214,21 @@ function drawFly(c, a, ox, oy, t) {
     }
     const cx = ox + v.x * t, cy = oy + v.y * t;
     const r = (v.r || 0.25) * t;
+    if (a.def && a.def.art === 'droplet') {
+      // A drop of the Blot: a teardrop with a wet highlight.
+      c.save();
+      c.translate(cx, cy);
+      c.beginPath();
+      c.moveTo(0, -r * 1.5);
+      c.quadraticCurveTo(r * 1.2, r * 0.2, 0, r * 1.1);
+      c.quadraticCurveTo(-r * 1.2, r * 0.2, 0, -r * 1.5);
+      c.fillStyle = MIDNIGHT.ink; c.fill();
+      c.strokeStyle = MIDNIGHT.cream; c.lineWidth = Math.max(1.5, r * 0.18); c.stroke();
+      c.beginPath(); c.arc(-r * 0.3, r * 0.1, r * 0.2, 0, Math.PI * 2);
+      c.fillStyle = MIDNIGHT.cream; c.fill();
+      c.restore();
+      continue;
+    }
     if (a.def && a.def.art === 'marble') {
       // A glass marble: a bright ball with a highlight and a twist of colour inside.
       c.save();
@@ -385,9 +420,47 @@ function drawBandBoss(c, a, ox, oy, t, now) {
   }
 }
 
+// The Blot (§8 reel VI): a heap of ink with two eyes, a grin, and a wet shine where the eraser got him.
+function drawBlotBoss(c, a, ox, oy, t, now) {
+  const v = a.view || {};
+  const x = v.x ?? a.x ?? 12;
+  const cx = ox + x * t;
+  const fy = oy + 11 * t;
+  const wob = Math.sin((now || 0) / 260) * 0.12 * t;
+  c.beginPath();
+  c.moveTo(cx - 2.2 * t, fy);
+  c.quadraticCurveTo(cx - 2.5 * t + wob, fy - 3.4 * t, cx - 0.6 * t, fy - 4.2 * t);
+  c.quadraticCurveTo(cx + 1.4 * t, fy - 4.6 * t - wob, cx + 1.8 * t, fy - 2.4 * t);
+  c.quadraticCurveTo(cx + 2.3 * t, fy - 0.6 * t, cx + 1.9 * t, fy);
+  c.closePath();
+  c.fillStyle = MIDNIGHT.ink; c.fill();
+  c.strokeStyle = MIDNIGHT.cream; c.lineWidth = Math.max(2, 0.06 * t); c.stroke();
+  // Eyes: crossed when he is pinned, and a grin either way.
+  const ex = cx - 0.2 * t, ey = fy - 3.2 * t;
+  for (const side of [-1, 1]) {
+    c.beginPath(); c.arc(ex + side * 0.52 * t, ey, 0.28 * t, 0, Math.PI * 2);
+    c.fillStyle = MIDNIGHT.cream; c.fill();
+    if (a.dazed > 0) {
+      line(c, { x: ex + side * 0.52 * t - 0.14 * t, y: ey - 0.14 * t }, { x: ex + side * 0.52 * t + 0.14 * t, y: ey + 0.14 * t }, 0.05 * t, MIDNIGHT.ink);
+      line(c, { x: ex + side * 0.52 * t + 0.14 * t, y: ey - 0.14 * t }, { x: ex + side * 0.52 * t - 0.14 * t, y: ey + 0.14 * t }, 0.05 * t, MIDNIGHT.ink);
+    } else {
+      c.beginPath(); c.arc(ex + side * 0.52 * t + 0.06 * t, ey + 0.02 * t, 0.11 * t, 0, Math.PI * 2);
+      c.fillStyle = MIDNIGHT.ink; c.fill();
+    }
+  }
+  c.beginPath(); c.arc(ex, fy - 2.35 * t, 0.5 * t, 0.25, Math.PI - 0.25);
+  c.strokeStyle = MIDNIGHT.cream; c.lineWidth = Math.max(2, 0.07 * t); c.stroke();
+  // The wet shine is the weak spot.
+  const wy = oy + 9.25 * t;
+  c.beginPath(); c.arc(cx + 0.5 * t, wy, 0.34 * t, 0, Math.PI * 2);
+  c.fillStyle = a.dazed > 0 ? MIDNIGHT.mustard : 'rgba(243, 227, 188, 0.5)';
+  c.fill(); c.strokeStyle = MIDNIGHT.cream; c.lineWidth = 2; c.stroke();
+}
+
 function drawBoss(c, a, ox, oy, t, now) {
   const v = a.view;
   if (!v) return;
+  if (a.def && a.def.art === 'blot') return drawBlotBoss(c, a, ox, oy, t, now);
   if (a.def && a.def.art === 'band') return drawBandBoss(c, a, ox, oy, t, now);
   if (a.def && a.def.art === 'clock') return drawClockBoss(c, a, ox, oy, t, now);
   if (a.def && a.def.art === 'compass') return drawCompassBoss(c, a, ox, oy, t, now);
@@ -513,6 +586,21 @@ function drawZone(c, a, ox, oy, t) {
     c.fillStyle = MIDNIGHT.mustard;
     c.fillRect(x0, y, x1 - x0, 0.5 * t);
     c.globalAlpha = 1;
+  }
+  if (a.def && a.def.art === 'strip') {
+    // The cutting room floor: a film strip with sprocket holes running backwards.
+    const drift = (((a.t * (v.v || -0.6)) % 1) + 1) % 1;
+    c.globalAlpha = 0.75;
+    c.fillStyle = MIDNIGHT.ink;
+    c.fillRect(x0, y, x1 - x0, 0.5 * t);
+    c.globalAlpha = 1;
+    c.fillStyle = MIDNIGHT.cream;
+    for (let hx = x0 + drift * t * 2; hx < x1; hx += 2 * t) {
+      c.fillRect(hx, y + 0.08 * t, 0.22 * t, 0.14 * t);
+      c.fillRect(hx, y + 0.3 * t, 0.22 * t, 0.14 * t);
+    }
+    c.restore();
+    return;
   }
   if (v.zone !== 'glue') {
     const drift = ((a.t * (v.v || 1)) % 1 + 1) % 1;

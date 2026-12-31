@@ -92,6 +92,14 @@ const snapLoop = [
   { goto: { e: 9.6 } },
 ];
 
+// Reel VI helpers. The finale's phases all turn on the same spot, so one loop fights all three.
+const blotLoop = [
+  { draw: [[12, 9.2], [12, 10.5]] },
+  { until: (s) => boss(s).dazed > 0, max: 12 },
+  { goto: { e: 10.6 } }, { rubAt: (s) => ({ x: boss(s).x, y: 9.25 }) },
+  { goto: { e: 9.6 } },
+];
+
 export const PLANS = {
   // Reel I, stages 1–5 (§8.1 / §8.2). Stages 3 and 5 add the co-op moves the stage text asks for:
   // an ink umbrella over the plate, and ink on the rivet then a rub.
@@ -319,9 +327,36 @@ export const PLANS = {
   24: plan([['P', 6], ['G', 13, 10, 'e'], ['S', 16, 3]], 24),
   // Stage 25, The Snapback Big Band (§9): a dab that crosses both the drum's line and the notes' lane,
   // stand off the beat, and rub the knot while he is dazed.
+  // Stage 25, The Snapback Big Band (§9): a dab that crosses both the drum's line and the notes' lane,
+  // stand off the beat, and rub the knot while he is dazed.
   25: [
     { goto: { p: 10.0, e: 9.6 } },
     ...snapLoop, ...snapLoop, ...snapLoop,
+    { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
+  ],
+  // Stage 26: the lights are out, so the way through is the way the Pencil already inked. A dab in
+  // front of the doors stops the Blot's own drops where nothing else is lit.
+  26: [
+    { goto: { p: 3.4, e: 4.4 } },
+    { draw: [[18.9, 10.4], [19.6, 10.4]] },
+    ...plan([['S', 5, 3], ['P', 12], ['S', 16, 2]], 24),
+  ],
+  // Stage 27: the reel runs backwards. A line of ink in the staples' own lane stops the clip where the
+  // paper wall used to stop it in stage 4.
+  27: [
+    { goto: { e: 2.2 } },
+    { draw: [[3.6, 10.4], [5.8, 10.4]] },
+    ...plan([['S', 8, 3], ['P', 15]], 24),
+  ],
+  // Stage 28 is the §8.1 plan across the 48: the flood is slow enough to stay ahead of.
+  28: plan([['P', 7], ['S', 13, 3], ['I', 22], ['S', 28, 3], ['P', 37]], 48),
+  // Stage 29 is the §8.1 plan too: the strip carries the pair backwards, so every step takes longer.
+  29: plan([['S', 6, 3], ['P', 13], ['G', 21, 17, 'p'], ['T', 28], ['I', 33], ['S', 37, 4]], 48),
+  // Stage 30, the finale (§9): all three phases turn on the same spot, so one dab and one rub, three
+  // times. The doors are the last thing and the flood never reaches them.
+  30: [
+    { goto: { p: 10.0, e: 9.6 } },
+    ...blotLoop, ...blotLoop, ...blotLoop,
     { goto: { p: 21.5, e: 20.5 } }, { wait: 0.5 },
   ],
 };

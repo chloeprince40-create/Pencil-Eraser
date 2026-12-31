@@ -267,3 +267,21 @@ first five stages, and the single physics-digest regeneration the spec permits.
 - **Open:** marbles fly at 5.5 rather than 3.5 tiles/s and their lane stops short of the paper door (a
   stopped fly resumes from where it would have been — see DECISIONS #40); phase `every` must exceed
   `WARN` and the validator does not check it; reel VI (26–30) is next.
+
+## Milestone 9 — Reel VI: The Last Frame (stages 26–30)
+
+- **`levels.js`** — `REEL_VI`: 26 Lights Out (dark 2.5 + the Blot's drops), 27 Rewind! (staples from the
+  left), 28 The Ink Flood, 48 wide (a slow chase), 29 Cutting Room Floor, 48 wide (a belt running
+  against the pair + three splicer blades), 30 The Blot (the finale: hop → the clock's hand and wet
+  droplets → lights out and the flood).
+- **`actor-art.js`** — the Blot's teardrop, his flood crest, the film-strip floor running backwards,
+  and the Blot himself with a grin and a wet shine for a weak spot.
+- **`tests/reel-vi.test.mjs`** — eight tests: the dark keeps both lights, wet rubs take the emitter,
+  Rewind! really is reversed, and the finale cannot be beaten by ink alone or by the eraser alone.
+- Plans 26–30 all win: 13.1 / 12.9 / 25.0 / 27.4 / 16.3 s. Digest regenerated (90).
+- **All thirty Midnight Reel stages are now built and provably winnable.**
+- Proof: `docs/milestone9/screens/`; deviations in `docs/milestone9/README.md`.
+- Tests: `npm test` 388 pass / 0 fail; `validate:levels` 30 levels, 0 errors.
+- **Next:** the ending itself (blank frame, drawn door, iris, "The End" → "Beginning") and the build
+  order's last milestone (customization and lost frames). Open: the 48-wide camera is still fit-all
+  (stages 8, 14, 19, 28, 29), the ruler-mark zoom on 19, and `ride` is unused.

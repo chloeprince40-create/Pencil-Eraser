@@ -146,3 +146,19 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     from where it *would* have been — instantly, onto the Eraser's head. Until a per-fly progress
     counter lands, a lane that ends short of a door is the honest fix, and the deviation is written
     down in the milestone notes rather than hidden.
+41. **Darkness is a lit-line puzzle, not a fog.** `dark` hides the stage but not the ink, so the
+    Pencil's own lines are the map. That makes the eraser's answer in stage 26 a *route* decision as
+    much as a timing one, and it is why the stage's drop emitter guards the doors where nothing else
+    is lit rather than the whole floor.
+42. **Wet means one rub takes the emitter.** A `wet` fly dies when the eraser rubs its box, and a fly
+    actor owns all its views — so wiping one droplet wipes the emitter. That is generous for a
+    projectile, but it is the same rule that has killed birds since stage 13, and stage 26 is built
+    on it: the dark is the obstacle, the drops are the thing you answer once.
+43. **A fly never spawns inside a wall.** `from: [1, 10.5]` puts the first step of the flight inside
+    the border tile, so the "stops at solid tiles" scan cuts it to zero and the clip never moves —
+    which in Rewind! meant a staple parked on the pair's start. Starting it at 3.4 costs nothing and
+    is the difference between a hazard and a bug.
+44. **The finale is a stage; the ending is not.** The Blot's three phases are play (they can be planned,
+    proved and digested), so they are stage 30. The blank frame, the drawn door, the iris and the two
+    words are *presentation* — they belong with the flow milestone, and separating them keeps the
+    physics digest honest about what is simulated.

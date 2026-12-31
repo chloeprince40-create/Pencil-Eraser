@@ -312,12 +312,73 @@ const REEL_V = [
   }),
 ];
 
+const REEL_VI = [
+  // Stage 26 — the lights go out. The pair can only see a circle around themselves, but every line the
+  // Pencil has drawn stays lit, so the way through is the way you already inked. The ink Blot's own
+  // drops guard the last stretch in front of the doors, where nothing else is lit.
+  Object.assign(stage(26, 'Lights Out', 24, [['S', 5, 3], ['P', 12], ['S', 16, 2]], 12, 5), {
+    exit: 'IR',
+    actors: [
+      { kind: 'dark', radius: 2.5 },
+      { kind: 'fly', from: [22, 10.5], to: [19.2, 10.5], speed: 3, every: 4, wet: true, jam: true, art: 'droplet' },
+    ],
+  }),
+  // Stage 27 — the reel runs backwards: the staples come from the left, out of the pair's own corner,
+  // so the shield they used in stage 4 is now behind them. The clip starts at 3.4 rather than in the
+  // border wall, because a fly that spawns inside a wall never moves at all.
+  Object.assign(stage(27, 'Rewind!', 24, [['S', 8, 3], ['P', 15]], 9, 5), {
+    exit: 'FLIP',
+    actors: [{ kind: 'fly', from: [3.4, 10.5], to: [22, 10.5], speed: 5, every: 3, jam: true, art: 'staple' }],
+  }),
+  // Stage 28 — a wave of ink with the Blot surfing it. The 48 is long because the wave is slow.
+  Object.assign(stage(28, 'The Ink Flood', 48, [['P', 7], ['S', 13, 3], ['I', 22], ['S', 28, 3], ['P', 37]], 17, 11), {
+    exit: 'WALK',
+    actors: [{ kind: 'chase', x0: -5, speed: 0.55, delay: 10, art: 'inkwave' }],
+  }),
+  // Stage 29 — the floor is a film strip running backwards through the earlier reels, and the splicer
+  // blades come down on it.
+  Object.assign(stage(29, 'Cutting Room Floor', 48, [['S', 6, 3], ['P', 13], ['G', 21, 17, 'p'], ['T', 28], ['I', 33], ['S', 37, 4]], 18, 9), {
+    exit: 'DROP',
+    actors: [
+      { kind: 'zone', x0: 1, x1: 46, zoneKind: 'belt', v: -0.6, art: 'strip' },
+      { kind: 'drop', x: 10, w: 0.8, every: 6, offset: 0, jam: true, art: 'blade' },
+      { kind: 'drop', x: 25, w: 0.8, every: 6, offset: 2, jam: true, art: 'blade' },
+      { kind: 'drop', x: 43, w: 0.8, every: 6, offset: 4, jam: true, art: 'blade' },
+    ],
+  }),
+  // Stage 30 — the finale (§9 and §8's ending). The Blot hops on the cutting mat, then the arena folds
+  // into the clock and its hand swings while wet droplets fly, then the lights go out and the flood
+  // comes for them.
+  Object.assign(stage(30, 'The Blot', 24, [], 16, 10, 150), {
+    exit: 'IR',
+    boss: 'The Blot',
+    finale: true,
+    actors: [{
+      kind: 'boss', name: 'The Blot', hits: 3, jam: true, wet: true, art: 'blot',
+      phase1: { kind: 'chop', every: 3, w: 1.6, xs: [12] },
+      phase2: {
+        kind: 'pendulum', x: 12, pivotY: 2, len: 6.5, min: -60, max: 60, period: 3,
+        plus: [{ kind: 'fly', from: [24, 10.4], to: [1, 10.4], speed: 4, every: 2.6, wet: true, art: 'droplet' }],
+      },
+      phase3: {
+        kind: 'chop', every: 3, w: 1.6, xs: [12],
+        plus: [
+          { kind: 'dark', radius: 3 },
+          { kind: 'chase', x0: -4, speed: 0.3, delay: 0, art: 'inkwave' },
+        ],
+      },
+      weak: { x: 12, y: 9.25 },
+    }],
+  }),
+];
+
 export const LEVELS = [
   ...REEL_I,
   ...REEL_II,
   ...REEL_III,
   ...REEL_IV,
   ...REEL_V,
+  ...REEL_VI,
   /* ---------------------------------------------------------------- Draft II: Marginalia */
 
 
