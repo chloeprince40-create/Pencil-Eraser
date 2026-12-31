@@ -156,7 +156,9 @@ function patternOn(c, name, x, y, w, h, colour = 'rgba(29,22,25,.34)') {
 
 /* ------------------------------------------------------------------ face */
 
-// One printed eye: a bright white oval with an ink outline, a round pupil and two round catch-lights.
+// One printed eye: a soft ink oval with one round cream catch-light, in the same flat print
+// style as the rest of the character. No white sclera, no blush, so the eye reads as part of
+// the pencil or eraser and not as a sticker on top of it.
 // `mode` moves between the expressions the animator asks for.
 function eye(c, x, y, w, h, mode, blink, look, dy = 0) {
   const ey = y + dy;
@@ -176,37 +178,19 @@ function eye(c, x, y, w, h, mode, blink, look, dy = 0) {
     c.stroke();
     return;
   }
-  const wide = mode === 'startled' ? 1.12 : mode === 'frustrated' ? 0.94 : 1;
-  const tall = mode === 'frustrated' ? 0.76 : mode === 'startled' ? 1.14 : 1;
-  const ex = x + look * w * 0.26;
-  // White of the eye, a little taller than wide so it reads soft and round, never hollow.
+  const wide = mode === 'startled' ? 1.1 : mode === 'frustrated' ? 0.96 : 1;
+  const tall = mode === 'frustrated' ? 0.84 : mode === 'startled' ? 1.12 : 1;
+  const ex = x + look * w * 0.28;
+  // Solid ink oval, slightly wider than tall so it looks gentle, not staring.
   c.beginPath();
-  c.ellipse(x, ey, w * wide, h * tall, 0, 0, TAU);
-  c.fillStyle = '#FFFDF6';
-  c.fill();
-  inkPen(c, 2.2);
-  c.stroke();
-  // Round pupil that sits inside the white and follows the gaze.
-  c.beginPath();
-  c.ellipse(ex, ey + 0.4, w * 0.56 * wide, h * 0.6 * tall, 0, 0, TAU);
+  c.ellipse(ex, ey, w * 0.86 * wide, h * 0.78 * tall, 0, 0, TAU);
   c.fillStyle = INK;
   c.fill();
-  // Two round catch-lights: one large at the top left, one tiny at the bottom right.
-  c.fillStyle = '#FFFFFF';
+  // One round cream catch-light at the top left, like the ink of a printed cartoon.
+  c.fillStyle = PAPER_HI;
   c.beginPath();
-  c.arc(ex - w * 0.2, ey - h * 0.26 * tall, Math.max(1.8, w * 0.26), 0, TAU);
+  c.arc(ex - w * 0.26, ey - h * 0.3 * tall, Math.max(1.7, w * 0.24), 0, TAU);
   c.fill();
-  c.beginPath();
-  c.arc(ex + w * 0.22, ey + h * 0.24 * tall, Math.max(1, w * 0.12), 0, TAU);
-  c.fill();
-  // Warm blush under the eye keeps the face friendly in every expression.
-  c.save();
-  c.globalAlpha = 0.5;
-  c.fillStyle = '#F2A0A6';
-  c.beginPath();
-  c.ellipse(x, ey + h * 0.98, w * 0.72, h * 0.24, 0, 0, TAU);
-  c.fill();
-  c.restore();
 }
 
 function brow(c, x, y, w, tilt, weight = 2.6) {
