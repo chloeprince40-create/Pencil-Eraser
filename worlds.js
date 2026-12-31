@@ -1,28 +1,27 @@
-// The six drafts of the manuscript the game takes place in (see docs/THEME.md). A chapter is a state
-// of the page, not a place: the further in, the more of it has been struck out.
+// The six regions of The Long Desk (see docs/THEME.md and theme.js). The desk is one place; each
+// chapter is a different region with its own material, light and props.
+import { CHAPTER_LOOK, chapterLook as themeLook, REGIONS } from './theme.js';
+
 export const WORLDS = [
-  { id: 1, name: 'The First Pass', chapter: 'I', first: 1, last: 5, status: 'available', boss: null },
-  { id: 2, name: 'Marginalia', chapter: 'II', first: 6, last: 10, status: 'available', boss: null },
-  // Levels 11, 12 and 13 are built; the rest of the Struck Page is still being written.
-  { id: 3, name: 'The Struck Page', chapter: 'III', first: 11, last: 15, status: 'available', boss: null },
-  { id: 4, name: 'The Red Pen', chapter: 'IV', first: 16, last: 20, status: 'planned', boss: null },
-  { id: 5, name: 'Rewrite', chapter: 'V', first: 21, last: 25, status: 'planned', boss: null },
-  { id: 6, name: 'Final Proof', chapter: 'VI', first: 26, last: 30, status: 'planned', boss: 30 },
+  { id: 1, name: 'Cutting Mat', chapter: 'I', first: 1, last: 5, status: 'available', boss: null },
+  { id: 2, name: 'Pinboard', chapter: 'II', first: 6, last: 10, status: 'available', boss: null },
+  // Levels 11, 12 and 13 are built; the rest of the Pop-up Theatre is still being built.
+  { id: 3, name: 'Pop-up Theatre', chapter: 'III', first: 11, last: 15, status: 'available', boss: null },
+  { id: 4, name: 'Drafting Table', chapter: 'IV', first: 16, last: 20, status: 'planned', boss: null },
+  { id: 5, name: 'Junk Drawer', chapter: 'V', first: 21, last: 25, status: 'planned', boss: null },
+  { id: 6, name: 'Under the Lamp', chapter: 'VI', first: 26, last: 30, status: 'planned', boss: 30 },
 ];
 
-// Visual identity of each chapter: palette, mark density, motion. Gameplay is unchanged; this is
-// what the page *looks like* while you play it. Backdrop, board and FX all read from here.
-export const CHAPTER_LOOK = Object.freeze({
-  1: { feeling: 'discovery', accent: '#5A5A66', paper: '#FFFCF2', shade: '#F2E2C4', density: 0.28, motion: 0.45, marks: 'graphite' },
-  2: { feeling: 'curiosity', accent: '#3A4A62', paper: '#FFF8EC', shade: '#E9D6B4', density: 0.55, motion: 0.7, marks: 'notes' },
-  3: { feeling: 'mystery', accent: '#8E1F1B', paper: '#F7EBD6', shade: '#D9C49A', density: 0.62, motion: 0.85, marks: 'ghost' },
-  4: { feeling: 'pressure', accent: '#C4362F', paper: '#F6E4D0', shade: '#DCC09A', density: 0.78, motion: 1.05, marks: 'red' },
-  5: { feeling: 'chaos', accent: '#6A4526', paper: '#F3E2C4', shade: '#CDB48A', density: 0.9, motion: 1.2, marks: 'rewrite' },
-  6: { feeling: 'finale', accent: '#2A2A30', paper: '#FFFDF6', shade: '#E7D7B6', density: 0.4, motion: 0.95, marks: 'proof' },
-});
+// Visual identity of each region: palette, mark density, motion. The values live in theme.js so the
+// Canvas renderer and the CSS share one list.
+export { CHAPTER_LOOK };
 
 export function chapterLook(chapter) {
-  return CHAPTER_LOOK[chapter] || CHAPTER_LOOK[1];
+  return themeLook(chapter);
+}
+
+export function regionOf(chapter) {
+  return REGIONS.find((r) => r.id === chapter) || REGIONS[0];
 }
 
 export function worldOfLevel(levelId, worlds = WORLDS) {
