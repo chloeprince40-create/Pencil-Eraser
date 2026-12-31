@@ -26,6 +26,8 @@ export const SFX_NAMES = [
   'draw', 'rub', 'step', 'tap', 'pop', 'plate', 'gate', 'empty', 'chime', 'death', 'clear',
   'paper', 'sharpen', 'graphite', 'crayon', 'stretch', 'tear', 'button', 'collect', 'react',
   'victory', 'defeat', 'ui_move', 'ui_select',
+  // §6.4: the cartoon effects. Every one is synthesised here; nothing is loaded.
+  'boing', 'slide_whistle', 'clock_tick', 'train', 'gasp', 'applause', 'splat', 'projector',
 ];
 const UI_SFX = new Set(['tap', 'ui_move', 'ui_select']);
 
@@ -565,6 +567,78 @@ const audio = (() => {
         // Nothing left on the nib: a dry rasp.
         scratch(t, 0.11, 0.05, bus, 1400);
         thock(t + 0.03, 120, 0.09, 0.05, bus);
+        break;
+      }
+      // ---- §6.4: the eight cartoon effects, all built from the same primitives.
+      case 'boing': {
+        // A spring letting go: pitch drops, then wobbles back up.
+        const b = blip(320, t, 0.42, 'triangle', 0.06, bus);
+        if (b) {
+          b.o.frequency.setValueAtTime(320, t);
+          b.o.frequency.exponentialRampToValueAtTime(120, t + 0.09);
+          b.o.frequency.exponentialRampToValueAtTime(260, t + 0.24);
+          b.o.frequency.exponentialRampToValueAtTime(150, t + 0.42);
+        }
+        noiseHit(t, 0.03, 900, 1.2, 0.04, 'bandpass', bus);
+        break;
+      }
+      case 'slide_whistle': {
+        // Up the scale and back down: the oldest gag in the book.
+        const w = blip(520, t, 0.5, 'sine', 0.05, bus);
+        if (w) {
+          w.o.frequency.setValueAtTime(520, t);
+          w.o.frequency.exponentialRampToValueAtTime(1450, t + 0.26);
+          w.o.frequency.exponentialRampToValueAtTime(430, t + 0.5);
+        }
+        noiseSweep(t, 0.5, 1800, 1200, 2.4, 0.012, 'bandpass', bus);
+        break;
+      }
+      case 'clock_tick': {
+        // Two ticks, a second apart in feel but tight enough for a frame.
+        thock(t, 1400, 0.03, 0.05, bus);
+        noiseHit(t + 0.004, 0.01, 5200, 3.0, 0.03, 'highpass', bus);
+        thock(t + 0.16, 1100, 0.03, 0.04, bus);
+        break;
+      }
+      case 'train': {
+        // Chuffs on the beat, then a two-note whistle over the top.
+        for (let i = 0; i < 6; i++) {
+          noiseHit(t + i * 0.11, 0.05, 700 - i * 40, 0.9, 0.05, 'lowpass', bus);
+          thock(t + i * 0.11, 90, 0.06, 0.04, bus);
+        }
+        const h = blip(700, t + 0.12, 0.34, 'sine', 0.035, bus);
+        if (h) { h.o.frequency.setValueAtTime(700, t + 0.12); h.o.frequency.setValueAtTime(940, t + 0.24); }
+        break;
+      }
+      case 'gasp': {
+        // The audience drawing breath: a noise swell that opens up and cuts off.
+        noiseSweep(t, 0.34, 600, 2600, 1.1, 0.09, 'bandpass', bus);
+        noiseHit(t + 0.3, 0.06, 1200, 0.8, 0.04, 'lowpass', bus);
+        break;
+      }
+      case 'applause': {
+        // Many hands, never in time: twenty short claps with a soft body under them.
+        for (let i = 0; i < 20; i++) {
+          const at = t + i * 0.035 + Math.random() * 0.02;
+          noiseHit(at, 0.02, 2000 + Math.random() * 1800, 1.6, 0.022 + Math.random() * 0.02, 'bandpass', bus);
+        }
+        noiseSweep(t, 0.7, 3000, 900, 0.7, 0.02, 'lowpass', bus);
+        break;
+      }
+      case 'splat': {
+        // Something wet hitting the lens.
+        noiseSweep(t, 0.18, 2600, 300, 0.6, 0.11, 'lowpass', bus);
+        thock(t, 80, 0.22, 0.08, bus);
+        for (let i = 0; i < 4; i++) noiseHit(t + 0.12 + i * 0.09, 0.05, 500 + i * 120, 1.4, 0.04, 'lowpass', bus);
+        break;
+      }
+      case 'projector': {
+        // The gate rattling at 24 frames a second, with a motor under it.
+        for (let i = 0; i < 12; i++) {
+          noiseHit(t + i * (1 / 24), 0.008, 4200, 2.4, 0.018, 'highpass', bus);
+        }
+        const m = blip(120, t, 0.5, 'sawtooth', 0.012, bus);
+        if (m) m.o.frequency.setValueAtTime(118, t);
         break;
       }
       case 'chime': {

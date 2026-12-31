@@ -698,3 +698,32 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
   .castCv{width:clamp(68px,12vw,100px);height:clamp(82px,15vw,120px)}
   .homeTagline{display:none}
 }
+
+/* ---------- §6.4: the timer is a round alarm clock, the meters are vessels ---------- */
+/* The hudTime tag keeps its id and its text; it only gains a face, a rim and two bells, so a player
+   reads the level clock as a clock instead of a label. */
+.hudTag.hudTime{
+  width:82px;min-width:82px;height:82px;padding:0;
+  border-radius:50%;
+  border:4px solid #1B1410;
+  border-bottom-width:4px;
+  background:radial-gradient(circle at 50% 40%,#FFFCF2 0 58%,#EBD9B4 100%);
+  box-shadow:0 4px 0 rgba(32,39,62,.22),inset 0 0 0 3px rgba(27,20,16,.10);
+  position:relative;
+  font-size:18px;
+  letter-spacing:-.02em;
+}
+.hudTag.hudTime::before{
+  content:'';position:absolute;left:50%;top:-10px;width:30px;height:13px;transform:translateX(-50%);
+  background:#C8432F;border:3px solid #1B1410;border-radius:12px 12px 0 0;
+}
+.hudTag.hudTime::after{
+  content:'';position:absolute;left:50%;top:50%;width:4px;height:22px;transform:translate(-50%,-100%) rotate(24deg);
+  transform-origin:50% 100%;background:#1B1410;border-radius:2px;
+}
+/* An ink bottle drains; a crumb jar fills a rounder belly. Both keep the same fill element, so the
+   percentages and the tests are untouched: only the vessel around them changes. */
+.hudMeter .meter{
+  height:14px;border-radius:3px 3px 6px 6px;
+  box-shadow:inset 0 2px 0 rgba(27,20,16,.16),inset 0 -2px 0 rgba(255,255,255,.35);
+}

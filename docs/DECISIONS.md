@@ -67,3 +67,14 @@ Decisions made without asking, during the overnight run. Each one can be reverse
 20. **Previews warm the actor clock; play does not.** `app.js` builds a preview director and runs it
     15 s forward behind a `ghost` flag so a still frame shows the sharpener on the board rather than
     every actor waiting at its mark. Live play never sets that flag.
+21. **The flow is data, not draw calls.** `flow.js` holds the timings, the exit list and the build-in
+    spacing as plain numbers and pure functions, and draws its own transitions from that data. A test
+    can therefore assert "the stage start is 2.5 s" without a canvas, and `scripts/preview-flow.mjs`
+    renders the sheet from the same code the game runs.
+22. **A stage names its own exit.** `exit` on a level (`IR`, `WALK`, `WIPE`, `SPLAT`, `FLIP`, `DROP`)
+    is read through `exitCodeOf()`, with the iris as the fallback, so the reel's rhythm is level data
+    rather than a chain of special cases in the TV loop.
+23. **The camera ships as rules before it ships as pixels.** `camera.js` implements §6.3 in tile units
+    and is tested that way; the TV keeps its existing follow until a stage is actually wider than 24
+    columns, because there is nothing for the wide camera to do in reel I and a second camera in the
+    live loop would be untested code on the critical path.

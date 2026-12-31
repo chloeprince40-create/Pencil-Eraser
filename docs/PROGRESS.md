@@ -172,3 +172,23 @@ first five stages, and the single physics-digest regeneration the spec permits.
   now reads the way stage 7 needs it to. *Staple Storm* is won by inking the stapler's spawn point
   and running while the staple is stuck: 18.2 s, 2.2 ink, no deaths. The digest moved once more, for
   `3:1` only. `BLOCKED` is empty.
+
+## Milestone 4 — flow, transitions, camera, HUD, sound (§6)
+
+- **`flow.js` (new)** — the stage start (2.5 s: card 1.2, iris 0.5, pull back 0.8, any press skips),
+  the reel·scene title card, clear (high five + stars 1.5 s, then the exit), death (iris in/out inside
+  1.5 s), the six exits (`IR`, `WALK`, `WIPE`, `SPLAT`, `FLIP`, `DROP`) with a drawing each, the
+  25 ms build-in, and `playReelPlan()` for stages back to back with results only at a reel's end.
+- **`camera.js` (new)** — §6.3 as rules: 24 columns, 1.5-tile dead zone, clamp, 20-tile separation,
+  0.15-tile/180 ms shake, 1.15× push-in, letterbox, checkpoint after column 24.
+- **`audio-manager.js`** — the eight §6.4 effects (`boing`, `slide_whistle`, `clock_tick`, `train`,
+  `gasp`, `applause`, `splat`, `projector`), all synthesised. The app plays them on the stage start, a
+  death, a clear and the stage's own exit.
+- **`app.js`** — the stage start holds the simulation and can be skipped; the stage's exit code draws
+  over the picture instead of a single page fold.
+- **`styles.css`** — the timer is a round alarm clock in `.hudTime`; the meters are vessel-shaped.
+- Proof: `docs/milestone4/flow.png` (card, iris, six exits) from `scripts/preview-flow.mjs`.
+- Tests: `tests/flow-camera.test.mjs` (16). `npm test` 303 pass / 0 fail.
+- **Open in §6:** the ink-bottle and crumb-jar dial art (needs a browser in the loop), the phone pads
+  drawing actors and buzzing on a warning, camera wiring for the first 48-wide stage, and a decision on
+  snapping hazards to the beat.

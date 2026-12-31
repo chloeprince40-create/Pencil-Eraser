@@ -14,7 +14,11 @@ import { createBackdrop } from './backdrop.js';
 import { drawFilm, filmWeave } from './film.js';
 import { drawActors, drawActorDarkness, drawInkwells } from './actor-art.js';
 import { createDirector, stepActors } from './director.js';
-import { beatAt, reelOf } from './reel.js';
+import {
+  STAGE_START, startPhase, sceneTitle, exitCodeOf, transitionFor, clearStep,
+  drawTransition, drawTitleCard, drawIris,
+} from './flow.js';
+import { beatAt, reelOf, reelIdOf } from './reel.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
 import { deskProps, levelTipKeys, boardFit } from './decor.js';
@@ -285,6 +289,8 @@ let overlayKind = '';
 let lastHudAt = 0, lastStepAt = 0, lastRubSfx = 0, lastEmptySfx = 0;
 let gameState = null;
 let currentLevel = 0, levelStart = 0, clearScreen = false, levelSelect = false;
+// §6.1/§6.2: when the stage start began, whether a press skipped it, and when the clear began.
+let stageStartAt = 0, stageStartSkipped = false, clearAt = 0;
 let introAt = 0; // when the current level was entered: the page reveal and entrance pops count from here
 let inkBorn = []; // time each ink stroke first appeared on the TV, by stroke index (for the draw-on)
 let previewCache = null;
@@ -893,6 +899,9 @@ function startLevel(i) {
   hideTips();
   showNewTips(LEVELS[i]);
   levelStart = performance.now(); introAt = levelStart; inkBorn = [];
+  // §6.1: the stage start runs from here; §6.4: the projector rattles us in.
+  stageStartAt = levelStart; stageStartSkipped = false; clearAt = 0;
+  audio.sfx('projector');
   clearScreen = false;
   levelSelect = false;
   pausedByUser = false;
@@ -963,6 +972,14 @@ function origin() {
   return { x: f.ox, y: f.oy, t: f.t };
 }
 window.origin = origin;
+
+// §6.2: the prop wipe needs the stage's hero prop. A stage says so itself when it has one; an actor's
+// own art is the next best answer, and a desk lamp is the desk's.
+function heroPropFor(LV) {
+  if (LV.prop) return LV.prop;
+  const art = (LV.actors || []).map((a) => a.art).find(Boolean);
+  return art || 'lamp';
+}
 
 // The preview's actors, warmed to the moment a screenshot should show (§7 acts on the beat clock).
 const PREVIEW_SECONDS = 15;
@@ -1854,6 +1871,30 @@ function drawTv(now) {
   // The print itself: dust, grain, flicker and the cached vignette (§2.2).
   drawFilm(ctx, { w: canvas.width, h: canvas.height, time: now / 1000, reduceMotion });
 
+  // §6.1: the stage start — the title card, then the iris opening on the hero prop while the camera
+  // pulls back. A press skips it, and the simulation is held until it is done.
+  const startT = (now - stageStartAt) / 1000;
+  if (!showcase && !stageStartSkipped && startT < STAGE_START.total) {
+    const sp = startPhase(startT);
+    if (sp.phase === 'title') {
+      const reel = reelIdOf(LV.id);
+      const scene = LEVELS.filter((l) => reelIdOf(l.id) === reel).findIndex((l) => l.id === LV.id);
+      drawTitleCard(ctx, sceneTitle(LV, scene < 0 ? 0 : scene), sp.p, canvas.width, canvas.height, {
+        titleFont: FONTS.display || 'Chango, serif',
+      });
+    } else {
+      drawIris(ctx, sp.p, canvas.width, canvas.height);
+    }
+  }
+  // §6.2: the stage's own exit. Stars are stamped on the live stage first, then the transition runs.
+  if (clearScreen) {
+    const code = exitCodeOf(LV);
+    const cs = clearStep((now - clearAt) / 1000, transitionFor(code).seconds);
+    if (cs.phase === 'exit') {
+      drawTransition(ctx, code, cs.exitP, canvas.width, canvas.height, { prop: heroPropFor(LV) });
+    }
+  }
+
   // Cinematic passes, in screen space so they frame the board rather than move with it.
   // Between levels a sheet folds over the board; the chapter banner unrolls once per chapter.
   if (!reduceMotion) drawSheetFold(ctx, canvas.width / dpr, canvas.height / dpr, anim.world.pageTurn);
@@ -1958,7 +1999,11 @@ function runSimulation(now, frameSeconds) {
     if (anim.world.introT < 1 && now - levelStart > 320) anim.world.introT = 1;
     if (anim.world.chapterIntro > 0) anim.world.chapterIntro = 0;
   }
-  const inCinematic = anim.world.introT < 0.9 || anim.world.chapterIntro > 0;
+  // §6.1: the stage start is 2.5 s — title card, iris, pull back — and any press skips it.
+  const stageStartT = (now - stageStartAt) / 1000;
+  const inStageStart = !showcase && stageStartT < STAGE_START.total && !stageStartSkipped;
+  if (inStageStart && anyPress) stageStartSkipped = true;
+  const inCinematic = (inStageStart && !stageStartSkipped) || anim.world.introT < 0.9 || anim.world.chapterIntro > 0;
   if (!gameState || pausedByUser || pausedByDrop || tipHoldsLevel() || clearScreen || levelSelect || inCinematic) { simClock.reset(); return; }
   const mp = mergeIntent(phoneInputs[0], gi[0]), me = mergeIntent(phoneInputs[1], gi[1]);
   const inputs = {
@@ -1969,7 +2014,11 @@ function runSimulation(now, frameSeconds) {
   // Whole fixed steps for the real time this frame took; step() ignores input once the level is won or dead.
   const n = simClock.advance(frameSeconds);
   for (let i = 0; i < n; i++) { step(gameState, inputs, SIM_STEP); handleSimEvents(now); }
-  if (gameState.won && !clearScreen) { clearScreen = true; clearPending = true; if (!cine.winAt) cine.winAt = now; }
+  if (gameState.won && !clearScreen) {
+    clearScreen = true; clearPending = true; clearAt = now;
+    if (!cine.winAt) cine.winAt = now;
+    audio.sfx('applause');
+  }
   if (now - lastHudAt > 100) { lastHudAt = now; broadcastHud(); }
   const moving = gameState.players.pencil.vx !== 0 || gameState.players.eraser.vx !== 0;
   if (moving && now - lastStepAt > 260) { lastStepAt = now; audio.sfx('step'); }
@@ -2143,7 +2192,7 @@ function handleSimEvents(now) {
       case 'hop': announce(EV.PLAYER_JUMP, { kind: 'pencil', x: P.x, y: P.y }); break;
       case 'plate': announce(EV.SWITCH_PRESS, { kind: 'pencil', x: P.x, y: P.y }); break;
       case 'gate': announce(EV.GATE_OPEN, { kind: 'eraser', x: E.x, y: E.y }); boardDirty = true; break;
-      case 'death': announce(EV.PLAYER_DEATH, { kind: 'pencil', x: P.x, y: P.y }); break;
+      case 'death': announce(EV.PLAYER_DEATH, { kind: 'pencil', x: P.x, y: P.y }); audio.sfx('gasp'); break;
       case 'clear': announce(EV.LEVEL_COMPLETE, { kind: 'both', x: P.x, y: P.y }); break;
       case 'empty_ink': announce(EV.PENCIL_DRAW_FAIL, { kind: 'pencil', x: P.x, y: P.y }); break;
       case 'empty_dust': announce(EV.ERASER_LOW_DUST, { kind: 'eraser', x: E.x, y: E.y }); break;
