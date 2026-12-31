@@ -98,7 +98,7 @@ export function highlight(c, x, y, w, h, alpha = 0.4) {
 }
 
 // A noodle: quadratic between two joints, ink rim of 5 units either side of an 8-unit limb.
-export function noodle(c, x0, y0, x1, y1, bend, colour = LIMB, width = 8) {
+export function noodle(c, x0, y0, x1, y1, bend, colour = LIMB, width = 8, rim = OUTLINE) {
   const dx = x1 - x0;
   const dy = y1 - y0;
   const len = Math.hypot(dx, dy) || 1;
@@ -113,7 +113,7 @@ export function noodle(c, x0, y0, x1, y1, bend, colour = LIMB, width = 8) {
     c.lineCap = 'round';
     c.stroke();
   };
-  pass(width + OUTLINE * 2, INK);
+  pass(width + rim * 2, INK);
   pass(width, colour);
 }
 
