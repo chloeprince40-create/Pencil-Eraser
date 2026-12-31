@@ -17,7 +17,7 @@ import { deskProps, levelTipKeys, boardFit } from './decor.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge, createPadGate } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
 import { createAnimator, easeOutBack } from './animation-manager.js';
-import { drawCharacter, drawPortrait, PENCIL_FINISH, ERASER_SLEEVE } from './characters.js';
+import { drawCharacter, drawPortrait, CHAR_SCALE, CHAR_HEIGHT, CHAR_ANCHORS } from './characters.js';
 import { SOLID, isSolid, MAT, chapterOf, drawBoard } from './board-renderer.js';
 
 const TAU = Math.PI * 2;
@@ -1451,8 +1451,7 @@ function groundGap(p) {
   }
   return null;
 }
-// Units of the character drawing per tile of the board. The pencil stands about 1.5 tiles tall.
-const CHAR_SCALE = 140;
+// Units of the character drawing per tile of the board (CHAR_SCALE from characters.js).
 // A death spins the characters out over half a second; at the level reset they pop back up.
 let deathAt = 0, respawnAt = 0, wasDeadDraw = false;
 function drawPlayer(kind, p, o, now, offX, dying = 0, rise = 1) {
@@ -2117,8 +2116,10 @@ function drawAvatar(c, kind, cx, cy, r, look) {
   c.beginPath();
   c.arc(cx, cy, r - c.lineWidth * 0.5, 0, TAU);
   c.clip();
-  const s = (r * 1.85) / (kind === 'pencil' ? 214 : 152);
-  const headY = kind === 'pencil' ? -170 : -108;
+  const bodyId = clean.model || (kind === 'pencil' ? 'hb' : 'school');
+  const anchors = (CHAR_ANCHORS[kind] && CHAR_ANCHORS[kind][bodyId]) || CHAR_ANCHORS[kind][kind === 'pencil' ? 'hb' : 'school'];
+  const s = (r * 1.85) / CHAR_HEIGHT[kind];
+  const headY = anchors.face.y - 10;
   c.translate(cx, cy - headY * s);
   c.scale(s, s);
   drawCharacter(c, kind, clean, { expression: 'idle', look: 0 }, { time: 1.1 });
