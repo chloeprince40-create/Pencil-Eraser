@@ -34,3 +34,13 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     Physics stays at 60 Hz and remains the source of truth: clips only bend the pose channels.
 11. **The topper ceiling moved to 1.45 tiles.** §3 puts Tilly's graphite tip at −172, already 1.23
     tiles up; the old 1.35-tile card ceiling could not hold a hat on top of it.
+12. **The board is a transparent layer over the reel.** §2.3 replaces the blank sheet and the thick
+    frame, and the `p` sheets have to "show rub holes". Both fall out of one decision: `drawBoard`
+    paints only geometry, `backdrop.js` paints everything behind it, and rub holes are cut with
+    `destination-out` straight through to the reel.
+13. **Blocks are one outline per group, and always darker than the sky.** A shared edge between two
+    solid tiles gets no outline (§2.3 asks for one shape), and every reel's block face is a step
+    darker than its own sky so platforms read at a glance (§2.1's "play objects stand out").
+14. **One beat clock, in `reel.js`.** The backdrop squash, the scissors snap and the future director
+    warnings all read `beatAt(levelId, time)` off the level clock, so a replay is identical and no
+    music engine has to be running for the art to move.

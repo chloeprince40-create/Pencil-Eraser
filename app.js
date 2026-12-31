@@ -11,6 +11,8 @@ import { audio } from './audio-manager.js';
 import { WORLDS, worldOfLevel, chapterLook } from './worlds.js';
 import { bus, EV } from './events.js';
 import { createBackdrop } from './backdrop.js';
+import { drawFilm, filmWeave } from './film.js';
+import { beatAt, reelOf } from './reel.js';
 import { createSaveManager } from './save-manager.js';
 import { FX } from './fx.js';
 import { deskProps, levelTipKeys, boardFit } from './decor.js';
@@ -986,6 +988,8 @@ function rebuildBoard() {
   const L = LEVELS[currentLevel];
   const V = currentView();
   const { x: ox, y: oy, t } = origin();
+  bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
   drawBoard(bgCtx, L, V, chapterLook(chapterOf(L.id)), 'full', { ox, oy, t, W: bgCanvas.width, H: bgCanvas.height });
   boardDirty = false;
 }
@@ -1247,8 +1251,8 @@ function drawDynamicTiles(V, now, ox, oy, t) {
         const v = approach(gateVis, key, open, dt);
         if (v < 0.98) drawGate(ctx, px, py, t, v);
       } else if (code === '^') {
-        // Hazards are moving red corrections (§43), never static spikes.
-        drawSpikesAnimated(ctx, px, py, t, now, (x * 7 + y * 13) % 5);
+        // Snapping scissors: they open and close on the beat of the reel (§2.3).
+        drawSpikesAnimated(ctx, px, py, t, now, (x * 7 + y * 13) % 5, L.id);
       } else if (code === 'b') {
         // A bounce pad compresses and releases (§42).
         drawBounceAnimated(ctx, px, py, t, key);
@@ -1270,6 +1274,7 @@ function approach(map, key, target, dt) {
 
 /* ---------- ink ---------- */
 // The pencil's ink colour (its look): every stroke on the TV uses it.
+const INK_TILE = '#1B1410';   // the one ink colour of the Midnight Reel
 const INK_COLOURS = { graphite: '#3A2A3F', blue: '#2D5BBF', red: '#C8382F', green: '#2A8A4E', violet: '#7B3FB5' };
 // Wet ink: the stroke is drawn on the TV while the finger is still moving, so the line follows
 // the hand instead of appearing only after the lift. The settled stroke is applied on release.
@@ -1522,14 +1527,20 @@ function drawParallax(now, ox, oy, t, W, H) {
 /* ---------- animated level elements (§32–43) ---------- */
 
 // Hazards are moving corrections, never static spikes (§43). A red pen keeps striking the same place.
-function drawSpikesAnimated(c, px, py, t, now, key) {
-  // Safety scissors, blades opening and closing on a slow breath. Flat card, no outlines.
+function drawSpikesAnimated(c, px, py, t, now, key, levelId) {
+  // Safety scissors, blades snapping open and shut on the reel's beat (§2.3). Hazards carry the
+  // 5-unit ink outline (§2.1), unlike the background art behind them.
   const cx = px + t / 2, base = py + t - t * 0.08;
-  const openT = 0.06 + Math.sin(now * 0.0022 + (key || 0) * 0.9) * 0.05;
+  const beat = beatAt(levelId || 1, now / 1000);
+  const snap = Math.max(0, Math.min(1, beat.pulse));
+  const openT = 0.028 + (1 - snap) * 0.075;
+  const outline = Math.max(1.5, t * 0.035);
   softShadow(cx, base + t * 0.02, t * 0.36, t * 0.055);
   for (const side of [-1, 1]) {
     c.fillStyle = COLORS.action;
     c.beginPath(); c.ellipse(cx + side * t * 0.18, base - t * 0.1, t * 0.15, t * 0.1, side * 0.35, 0, TAU); c.fill();
+    c.lineWidth = outline; c.strokeStyle = INK_TILE;
+    c.stroke();
     c.fillStyle = COLORS.paper;
     c.beginPath(); c.ellipse(cx + side * t * 0.18, base - t * 0.1, t * 0.07, t * 0.043, side * 0.35, 0, TAU); c.fill();
   }
@@ -1547,9 +1558,11 @@ function drawSpikesAnimated(c, px, py, t, now, key) {
     c.beginPath(); blade(c); c.fillStyle = '#9AA6B8'; c.fill();
     c.restore();
     c.beginPath(); blade(c); c.fillStyle = '#E4EAF3'; c.fill();
+    c.lineWidth = outline; c.strokeStyle = INK_TILE; c.stroke();
   }
   c.fillStyle = COLORS.graphite;
   c.beginPath(); c.arc(cx, base - t * 0.18, Math.max(2, t * 0.045), 0, TAU); c.fill();
+  c.lineWidth = Math.max(1.2, t * 0.02); c.strokeStyle = INK_TILE; c.stroke();
   c.fillStyle = COLORS.lamp;
   c.beginPath(); c.arc(cx - t * 0.012, base - t * 0.195, Math.max(1, t * 0.014), 0, TAU); c.fill();
 }
@@ -1754,14 +1767,18 @@ function drawTv(now) {
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bgCanvas, 0, 0);
 
-  // The manuscript itself: far text, marginalia, the chapter's own marks (§21–23, §83).
+  // The print weaves in the gate: the whole picture is a fraction of a pixel off (§2.2).
+  const weave = filmWeave(now / 1000, reduceMotion);
+  ctx.save();
+  ctx.translate(weave.x, weave.y);
+
+  // The reel behind play: sky/wall, far silhouettes, and the living mid props (§2.3).
   backdrop.drawBack({
-    ctx, ox, oy, t, W, H, camera: cam,
-    attention: anim.world.attention, players: V.players,
-    ripples: anim.world.ripples,
+    ctx, ox, oy, t, W, H, camera: cam, levelId: LV.id, reduceMotion,
   });
+  // The board layer itself: blocks, taped paper and fixed ink, transparent everywhere else.
+  ctx.drawImage(bgCanvas, 0, 0);
 
   ctx.save();
   // §46: the camera follows, looks ahead, pushes in for the tool and the victory, and never tilts far.
@@ -1803,9 +1820,13 @@ function drawTv(now) {
   drawGag(ctx, o);
   backdrop.drawRipples({ ctx, ox, oy, t, ripples: anim.world.ripples });
   FX.drawWorld(ctx, ox, oy, t);
-  // Loose paper crosses in front of play, but never hides it (§45).
+  ctx.restore();
+  // The near silhouettes in the two bottom corners, moving faster than the board (§2.3).
   backdrop.drawFront({ ctx, ox, oy, t, W, H, camera: cam });
   ctx.restore();
+
+  // The print itself: dust, grain, flicker and the cached vignette (§2.2).
+  drawFilm(ctx, { w: canvas.width, h: canvas.height, time: now / 1000, reduceMotion });
 
   // Cinematic passes, in screen space so they frame the board rather than move with it.
   // Between levels a sheet folds over the board; the chapter banner unrolls once per chapter.
@@ -2138,7 +2159,7 @@ function runShowcase(dt) {
   const tools = { pencil: beat.tool === 'pencil', eraser: beat.tool === 'eraser' };
   if (beat.hurt) { anim.char.pencil.hurtT = 0.4; anim.char.eraser.hurtT = 0.4; }
   anim.update(dt, players, tools, { won: !!beat.won, dead: false });
-  backdrop.update(dt, { level: currentLevel, chapter: chapterOf(L.id), players, camera: anim.camera });
+  backdrop.update(dt, { level: currentLevel, levelId: L.id, chapter: chapterOf(L.id), players, camera: anim.camera, reduceMotion });
 }
 
 function tvLoop(now) {
@@ -2195,8 +2216,8 @@ function tvLoop(now) {
       hazardNear: false,
     });
     backdrop.update(dt, {
-      level: currentLevel, chapter: chapterOf(L.id),
-      players: V.players, camera: anim.camera,
+      level: currentLevel, levelId: L.id, chapter: chapterOf(L.id),
+      players: V.players, camera: anim.camera, reduceMotion,
     });
     for (const [k, v] of padSquash) { const nv = v * Math.exp(-dt * 6); if (nv < 0.01) padSquash.delete(k); else padSquash.set(k, nv); }
     if (clearPending && cine.win >= 0.82) { clearPending = false; showClear(); }

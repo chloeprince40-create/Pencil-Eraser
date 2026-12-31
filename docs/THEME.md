@@ -81,6 +81,41 @@ two moving props per screen, under 4°, period 6 s or longer, and never on layer
   game clock and frozen under reduced motion.
 - Hatching and gloss streaks are still refused: the shadow is one flat shape, the highlight one bar.
 
+### The print (§2.2)
+
+Every frame goes through `film.js`, in screen space, once:
+
+| Pass | Value |
+|------|-------|
+| Grain | three 256×256 seeded tiles, cycled at 12 fps, alpha 0.06, tiled with one cached pattern |
+| Vignette | one cached radial gradient, edge alpha 0.35, rebuilt only when the canvas resizes |
+| Gate weave | `sin(t·7.1)·1.2` px across, `sin(t·5.3)·0.8` px down, off under reduced motion |
+| Dust | up to 2 specks or scratches a second, each 80 ms, seeded per half-second |
+| Flicker | cream at `0.015 + 0.015·sin(23t)` |
+
+Reduced motion drops the weave, the flicker and the dust, and holds one grain tile at half strength:
+the print still reads as a print, it just stops moving.
+
+### The six reels (§1, §2.3)
+
+Four layers move against the camera — sky/wall 0.1, far silhouettes 0.3, mid props 0.6, dark
+foreground corners 1.2 — and every static layer is cached into an offscreen canvas. Mid props
+squash 4% on each beat of the reel's own tempo. Background art has no outlines and no gradients.
+
+| Reel | Far | Mid (alive) | Foreground |
+|------|-----|-------------|------------|
+| I Cutting Mat, 120 BPM | window, sleepy moon | lamp nods, glue hiccups, sharpener grinds its teeth | ruler end, rolled tape |
+| II Pinboard, 144 BPM | cork hills, pinned postcards | sticky notes wave, pushpins blink, yarn poles sag | passing pushpins |
+| III Theatre, 108 BPM | red curtains, rooftops | cardboard moon on a string, thimble audience bobbing | thimble heads |
+| IV Drafting Table, 96 BPM | white-line city, drawing itself | gears turning, protractor sun rising | T-square edge |
+| V Junk Drawer, 160 BPM | drawer walls, huge keyhole | buttons dancing, battery yawning, band twanging | spools |
+| VI Under the Lamp, 120→168 | the lamp's cone | projector reels spinning, film strips swaying | pencil case |
+
+Play geometry is themed per reel, always a step darker than its sky: mat slabs, cork blocks with
+pins, stage planks, drawing boards, matchboxes, film cans — one ink outline around each group, none
+between neighbouring tiles. `p` sheets are taped paper with a torn edge and rub holes cut clean
+through to the reel. `^` is a pair of scissors that snap on the beat.
+
 ### Line rules
 
 Ink outlines are the house style now. Player ink is still the loudest line on the board; backgrounds
@@ -386,6 +421,15 @@ ambient props or falling chips; folds and pans become 120 ms fades.
 8. `npm test` passes and the physics digest is unchanged.
 
 ## 9. Status
+
+**Milestone 2 of the Midnight Reel is in the tree:** `film.js` is the print above (grain, vignette,
+weave, dust, flicker, all seeded and all still under reduced motion), `reel.js` is the six-reel music
+clock (120/144/108/96/160 BPM and reel VI's build to 168), and `backdrop.js` paints the four
+parallax layers of each reel with cached static layers and mid props that squash on the beat.
+`board-renderer.js` no longer paints a blank sheet or a thick frame: the board layer is transparent,
+the reel shows through it, blocks are themed per reel and `p` sheets carry torn edges and rub holes.
+Proof: `node scripts/preview-reels.mjs` writes `docs/milestone2/reels.png`; `preview-board.mjs`
+renders levels 1, 6 and 11 into the same folder.
 
 **Milestone 1 of the Midnight Reel is in the tree:** `characters.js` is the rubber-hose cast above
 (noodle limbs, gloves, bean shoes, pie eyes) and `animation-clips.js` is the §4 clip sheet — 18 clips

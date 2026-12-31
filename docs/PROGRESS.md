@@ -109,3 +109,33 @@ Baseline: `8028bb5` (PR #25 merged into `main`).
 - Tests: the §0.7 deletions are done (`tests/characters.test.mjs` no-outline test, the
   "no boss monster" audit line), the pie-eye and paint tests now match the new cast, and the topper
   ceiling moved from 1.35 to 1.45 tiles because Tilly's tip is at −172. `npm test` 263 pass / 0 fail.
+
+## Milestone 2 — the print and the six reels (Midnight Reel, 31 Dec 2026)
+
+- **`film.js` (new).** Three 256×256 seeded grain tiles cycled at 12 fps at alpha 0.06 through one
+  cached pattern; one cached radial vignette at edge 0.35; gate weave `sin(7.1t)·1.2` /
+  `sin(5.3t)·0.8` px; up to two dust specks or scratches a second, 80 ms each, seeded per slot; a
+  cream flicker at `0.015 + 0.015·sin(23t)`. Reduced motion drops the weave, dust and flicker and
+  holds one grain tile at half strength.
+- **`reel.js` (new).** The six reels' titles, tempos (120, 144, 108 waltz, 96, 160, and reel VI
+  building 120 → 168), bosses and palettes, plus `beatAt()`/`beatSquash()` — one deterministic beat
+  clock that the backdrop, the scissors and (later) the director all share.
+- **`backdrop.js` rewritten.** Four layers moving against the camera at 0.1 / 0.3 / 0.6 / 1.2, each
+  static layer cached into an offscreen canvas that is 12% wider than the frame so the parallax
+  never shows an edge. Per-reel art from the spec table: window and sleepy moon; cork hills and
+  pinned postcards; curtains, rooftops and a thimble audience; a white-line city, gears and a
+  protractor sun; drawer walls and a keyhole with dancing buttons; the lamp cone, projector and film
+  strips. Mid props squash 4% on every beat. No outlines, no gradients, no `Math.random()`.
+- **Board layer rebuilt.** The blank sheet and thick frame are gone: `drawBoard(..., 'full')` now
+  paints only the play geometry onto a transparent layer over the reel. Solid tiles are themed
+  blocks (mat slabs, cork with pins, planks, boards, matchboxes, film cans), one ink outline per
+  group and a step darker than the sky so play reads instantly. `p` sheets are taped paper with a
+  torn edge and rub holes punched with `destination-out`, so the reel shows through them. `^` snaps
+  on the beat and now carries the 5-unit hazard outline.
+- **`app.js`** applies the weave to the whole picture, draws the reel behind the cached board,
+  paints the near layer in screen space and lays the print over everything before the HUD.
+- **`canvas-factory.js` (new)** so `film.js` and `backdrop.js` can cache canvases in the browser and
+  in headless proofs (`scripts/preview-reels.mjs` installs @napi-rs/canvas).
+- Proof: `docs/milestone2/reels.png` (all six reels, four layers, print applied) and
+  `docs/milestone2/board-level{1,6,11}.png` (real levels).
+- Tests: `tests/film.test.mjs` and `tests/reel-backdrop.test.mjs`. `npm test` 279 pass / 0 fail.
