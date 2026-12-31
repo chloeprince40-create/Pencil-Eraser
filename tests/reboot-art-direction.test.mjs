@@ -20,7 +20,7 @@ test('sampleTrack clamps at endpoints and interpolates with the selected easing'
   assert.equal(sampleTrack(track, -1), 0);
   assert.equal(sampleTrack(track, 0.5), 5);
   assert.equal(sampleTrack(track, 3), 20);
-  assert.equal(sampleTrack([[0, 0], [1, 1, 'easeIn']], 0.5), 0.125);
+  assert.equal(sampleTrack([[0, 0, 'easeIn'], [1, 1]], 0.5), 0.125);
 });
 
 test('clip creation rejects invalid timing and out-of-order keys', () => {
