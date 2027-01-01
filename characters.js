@@ -238,7 +238,7 @@ const MOUTH_ALIAS = {
   wobble: 'wobble', sly: 'sly', x: 'x', hurt: 'x', tongue: 'grin', ooh: 'o',
 };
 const BROW_FOR = {
-  idle: 'smile', happy: 'up', cheer: 'up', curious: 'up', eager: 'up', focus: 'down',
+  idle: 'flat', happy: 'up', cheer: 'up', curious: 'up', eager: 'up', focus: 'down',
   confused: 'worried', startled: 'up', frustrated: 'angry', hurt: 'worried',
 };
 
