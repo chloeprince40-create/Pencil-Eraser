@@ -339,10 +339,17 @@ function paintInk(c, G, x, y, px, py, t) {
 
 // A one-way shelf: a ruler laid across the page. You can stand on it or rise through it.
 function paintShelf(c, px, py, t) {
-  const draw = (k) => k.roundRect(px + t * 0.01, py + t * 0.04, t * 0.98, t * 0.26, Math.max(3, t * 0.05));
-  card(c, draw, COLORS.wood, shade(COLORS.wood, -0.24), t);
-  c.fillStyle = 'rgba(37,48,74,.45)';
-  for (let i = 0; i < 6; i++) c.fillRect(px + t * 0.08 + i * t * 0.15, py + t * 0.04, Math.max(1.5, t * 0.02), i % 2 ? t * 0.08 : t * 0.13);
+  // A wooden ruler: yellow body, ink edge, and printed ticks that read at phone size.
+  const draw = (k) => k.roundRect(px + t * 0.01, py + t * 0.03, t * 0.98, t * 0.28, Math.max(3, t * 0.05));
+  card(c, draw, COLORS.pencil || '#FFC62E', shade(COLORS.pencilLo || '#D99A00', 0.12), t);
+  c.fillStyle = 'rgba(37,48,74,.62)';
+  const ticks = 8;
+  for (let i = 0; i < ticks; i++) {
+    const long = i % 4 === 0;
+    c.fillRect(px + t * 0.06 + i * t * 0.115, py + t * 0.04, Math.max(1.5, t * 0.018), (long ? 0.16 : 0.1) * t);
+  }
+  c.fillStyle = 'rgba(37,48,74,.22)';
+  c.fillRect(px + t * 0.02, py + t * 0.24, t * 0.96, Math.max(1, t * 0.02));
 }
 
 /* ---------------------------------------------------------------- thumbnails */
