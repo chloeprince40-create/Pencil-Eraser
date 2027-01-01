@@ -58,12 +58,12 @@ const PENCIL_BODIES = {
 
 // §3: the block is 92 wide (half 46) and runs y = -20 up to -112; the sleeve overalls reach -54.
 const ERASER_BODIES = {
-  school: { label: 'Block', half: 46, width: 46, crown: -112, bottom: -20, decal: -28, hip: 20, foot: 22 },
-  vinyl: { label: 'Snowslab', half: 48, width: 48, crown: -110, bottom: -20, decal: -24, hip: 21, foot: 22 },
-  kneaded: { label: 'Dough', half: 50, width: 50, crown: -108, bottom: -20, decal: -26, hip: 22, foot: 23 },
-  charcoal: { label: 'Night', half: 42, width: 42, crown: -112, bottom: -20, decal: -26, hip: 19, foot: 21 },
-  chalk: { label: 'Board', half: 52, width: 52, crown: -108, bottom: -20, decal: -30, hip: 23, foot: 24 },
-  ink: { label: 'Duo', half: 47, width: 47, crown: -110, bottom: -20, decal: -26, hip: 21, foot: 22 },
+  school: { label: 'Block', half: 46, width: 46, crown: -112, bottom: -26, decal: -28, hip: 20, foot: 22 },
+  vinyl: { label: 'Snowslab', half: 48, width: 48, crown: -110, bottom: -26, decal: -24, hip: 21, foot: 22 },
+  kneaded: { label: 'Dough', half: 50, width: 50, crown: -108, bottom: -26, decal: -26, hip: 22, foot: 23 },
+  charcoal: { label: 'Night', half: 42, width: 42, crown: -112, bottom: -26, decal: -26, hip: 19, foot: 21 },
+  chalk: { label: 'Board', half: 52, width: 52, crown: -108, bottom: -26, decal: -30, hip: 23, foot: 24 },
+  ink: { label: 'Duo', half: 47, width: 47, crown: -110, bottom: -26, decal: -26, hip: 21, foot: 22 },
 };
 
 export const BODIES = Object.freeze({
@@ -76,7 +76,7 @@ const ERASER_FACE = FACE_Y.eraser;
 const PENCIL_BOTTOM = -36;   // pink eraser cap runs -44 to -36 at the base of the pencil
 const FERRULE_BOTTOM = -44;
 const FERRULE_TOP = -54;
-const MO_BAND_TOP = -48;     // Mo's blue band wraps the lower part of the block, clear of his smile
+const MO_BAND_TOP = -52;     // Mo's blue band wraps the lower part of the block, clear of his smile
 
 function bodyOf(kind, look) {
   const set = kind === 'eraser' ? ERASER_BODIES : PENCIL_BODIES;
@@ -128,14 +128,15 @@ function eye(c, x, y, lookX, lookY, mode, detail, side) {
   const ox = clamp(lookX, -1, 1) * 1.8;
   const oy = clamp(lookY, -1, 1) * 2.2;
   // A flat ink oval, a shade taller than wide: the eye the sheet asks for, with a soft lid over it.
-  facet(c, (q) => q.ellipse(x + ox, y + oy, 6.2, 8.6 * tall, 0, 0, TAU), INK);
+  // Slightly larger than the first pass so the face stays cute and readable at phone size.
+  facet(c, (q) => q.ellipse(x + ox, y + oy, 6.9, 9.4 * tall, 0, 0, TAU), INK);
   if (mode === 'star') {
-    starPupil(c, x + ox, y + oy, 3.4);
+    starPupil(c, x + ox, y + oy, 3.8);
     return;
   }
   // One big catchlight and, on the full-detail face, a small echo below it.
-  facet(c, (q) => q.arc(x + ox - 2.0, y + oy - 3.0, detail >= 2 ? 2.1 : 1.6, 0, TAU), PAPER);
-  if (detail >= 2) facet(c, (q) => q.arc(x + ox + 2.0, y + oy + 3.4, 1.1, 0, TAU), PAPER);
+  facet(c, (q) => q.arc(x + ox - 2.2, y + oy - 3.4, detail >= 2 ? 2.5 : 1.8, 0, TAU), PAPER);
+  if (detail >= 2) facet(c, (q) => q.arc(x + ox + 2.3, y + oy + 3.8, 1.25, 0, TAU), PAPER);
 
 }
 
@@ -222,9 +223,9 @@ function mouthShape(c, mode, detail) {
   }
   // The resting smile: one generous curve with rounded corners.
   detailLine(c, (q) => {
-    q.moveTo(-8.2, -1.0);
-    q.quadraticCurveTo(0, 7.6, 8.2, -1.0);
-  }, 3.6);
+    q.moveTo(-9.4, -1.6);
+    q.quadraticCurveTo(0, 9.0, 9.4, -1.6);
+  }, 3.9);
 }
 
 const MOUTH_FOR = {
@@ -237,13 +238,13 @@ const MOUTH_ALIAS = {
   wobble: 'wobble', sly: 'sly', x: 'x', hurt: 'x', tongue: 'grin', ooh: 'o',
 };
 const BROW_FOR = {
-  idle: 'flat', happy: 'up', cheer: 'up', curious: 'up', eager: 'up', focus: 'down',
+  idle: 'smile', happy: 'up', cheer: 'up', curious: 'up', eager: 'up', focus: 'down',
   confused: 'worried', startled: 'up', frustrated: 'angry', hurt: 'worried',
 };
 
 function face(c, kind, p, look, detail) {
   const y = kind === 'eraser' ? ERASER_FACE : PENCIL_FACE;
-  const gap = kind === 'eraser' ? 13 : 11;
+  const gap = kind === 'eraser' ? 14.5 : 12.2;
   const lookX = clamp(num(p.lookX, 0), -1, 1);
   const lookY = clamp(num(p.lookY, 0), -1, 1);
   const mode = p.blink ? 'closed' : (p.eyes || 'dot');
@@ -258,14 +259,14 @@ function face(c, kind, p, look, detail) {
     }
     if (style === 'monocle') monocle(c, gap, y, detail);
   }
-  brow(c, -gap, y - 17.5, p.brow || 'flat', -1, detail);
-  brow(c, gap, y - 17.5, p.brow || 'flat', 1, detail);
-  mouth(c, 0, y + 17, p.mouth || 'smile', detail);
-  // Two flat rose cheeks: the only other colour on the face.
+  brow(c, -gap, y - 19.0, p.brow || 'flat', -1, detail);
+  brow(c, gap, y - 19.0, p.brow || 'flat', 1, detail);
+  mouth(c, 0, y + 17.5, p.mouth || 'smile', detail);
+  // Two flat rose cheeks: the only other colour on the face, a touch wider than before.
   if (detail >= 2) {
     c.save();
-    c.globalAlpha *= 0.45;
-    for (const side of [-1, 1]) facet(c, (q) => q.ellipse(side * (gap + 7), y + 10, 3.6, 2.2, 0, 0, TAU), MIDNIGHT.rose);
+    c.globalAlpha *= 0.5;
+    for (const side of [-1, 1]) facet(c, (q) => q.ellipse(side * (gap + 7.4), y + 10.5, 4.0, 2.5, 0, 0, TAU), MIDNIGHT.rose);
     c.restore();
   }
   faceExtras(c, { x: 0, y }, look && look.face, detail);
@@ -278,6 +279,7 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   const finish = PENCIL_FINISH[(look && look.finish) || 'honey'] || PENCIL_FINISH.honey;
   const gloves = (look && look.gloves) || 'white';
   const shoes = (look && look.shoes) || 'classic';
+  const model = (look && look.model) || 'hb';
   const half = body.half;
   const top = body.top;
   const wood = body.wood;
@@ -366,7 +368,8 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   c.beginPath();
   barrel(c);
   c.clip();
-  facet(c, (q) => q.rect(half * 0.4, top - 2, half * 0.7, barrelH + 4), finish.lo);
+  facet(c, (q) => q.rect(half * 0.34, top - 2, half * 0.76, barrelH + 4), finish.lo);
+  facet(c, (q) => q.rect(-half, top - 2, half * 0.3, barrelH + 4), 'rgba(255,255,255,0.2)');
   c.restore();
   highlight(c, -half * 0.66, top + 12, Math.max(4, half * 0.14), barrelH - 26, 0.5);
   if (detail >= 2) {
@@ -377,21 +380,31 @@ function drawTilly(c, look, body, p, detail, time, opts) {
     }, 2.0, INK, 0.22);
   }
   pencilMaterialDetails(c, half, detail, time, !!(opts.reduceMotion || opts.reduce));
+  pencilModelDetails(c, model, half, top, crown, detail);
 
-  // A small silver ferrule, then a clean pink eraser cap at the base.
-  inked(c, (q) => q.roundRect(-half * 0.94, FERRULE_TOP, half * 1.88, FERRULE_BOTTOM - FERRULE_TOP, 3), FERRULE);
-  facet(c, (q) => q.rect(half * 0.4, FERRULE_TOP + 1.5, half * 0.5, FERRULE_BOTTOM - FERRULE_TOP - 3), FERRULE_LO);
-  if (detail >= 2) {
-    detailLine(c, (q) => {
-      q.moveTo(-half * 0.88, FERRULE_TOP + 3);
-      q.lineTo(half * 0.88, FERRULE_TOP + 3);
-      q.moveTo(-half * 0.88, FERRULE_BOTTOM - 3);
-      q.lineTo(half * 0.88, FERRULE_BOTTOM - 3);
-    }, 1.8, INK, 0.5);
+  if (model === 'carpenter') {
+    // Flat carpenter pencils have no ferrule or eraser: the lacquered body runs to a tidy end cap,
+    // with a shaved wood tip where the lead would be.
+    inked(c, (q) => q.roundRect(-half, FERRULE_TOP - 2, half * 2, PENCIL_BOTTOM - FERRULE_TOP + 3, [0, 0, 7, 7]), finish.mid);
+    facet(c, (q) => q.roundRect(half * 0.4, FERRULE_TOP - 1, half * 0.7, PENCIL_BOTTOM - FERRULE_TOP + 1, [0, 0, 5, 5]), finish.lo);
+    facet(c, (q) => q.roundRect(-half + 4, PENCIL_BOTTOM - 7, half * 2 - 8, 5.0, 2.4), WOOD);
+    if (detail >= 2) highlight(c, -half * 0.62, FERRULE_TOP + 2, Math.max(2.4, half * 0.16), 8, 0.4);
+  } else {
+    // A small silver ferrule, then a clean pink eraser cap at the base.
+    inked(c, (q) => q.roundRect(-half * 0.94, FERRULE_TOP, half * 1.88, FERRULE_BOTTOM - FERRULE_TOP, 3), FERRULE);
+    facet(c, (q) => q.rect(half * 0.4, FERRULE_TOP + 1.5, half * 0.5, FERRULE_BOTTOM - FERRULE_TOP - 3), FERRULE_LO);
+    if (detail >= 2) {
+      detailLine(c, (q) => {
+        q.moveTo(-half * 0.88, FERRULE_TOP + 3);
+        q.lineTo(half * 0.88, FERRULE_TOP + 3);
+        q.moveTo(-half * 0.88, FERRULE_BOTTOM - 3);
+        q.lineTo(half * 0.88, FERRULE_BOTTOM - 3);
+      }, 1.8, INK, 0.5);
+    }
+    inked(c, (q) => q.roundRect(-half * 0.9, FERRULE_BOTTOM, half * 1.8, PENCIL_BOTTOM - FERRULE_BOTTOM + 1, 4), PENCIL_ERASER);
+    facet(c, (q) => q.roundRect(half * 0.3, FERRULE_BOTTOM + 1.2, half * 0.52, PENCIL_BOTTOM - FERRULE_BOTTOM - 2.2, 2), PENCIL_ERASER_LO);
+    if (detail >= 2) highlight(c, -half * 0.62, FERRULE_BOTTOM + 1.6, Math.max(2.4, half * 0.16), PENCIL_BOTTOM - FERRULE_BOTTOM - 3, 0.45);
   }
-  inked(c, (q) => q.roundRect(-half * 0.9, FERRULE_BOTTOM, half * 1.8, PENCIL_BOTTOM - FERRULE_BOTTOM + 1, 4), PENCIL_ERASER);
-  facet(c, (q) => q.roundRect(half * 0.3, FERRULE_BOTTOM + 1.2, half * 0.52, PENCIL_BOTTOM - FERRULE_BOTTOM - 2.2, 2), PENCIL_ERASER_LO);
-  if (detail >= 2) highlight(c, -half * 0.62, FERRULE_BOTTOM + 1.6, Math.max(2.4, half * 0.16), PENCIL_BOTTOM - FERRULE_BOTTOM - 3, 0.45);
 
   if (!p.smear) {
     face(c, 'pencil', p, look, detail);
@@ -408,6 +421,7 @@ function drawMo(c, look, body, p, detail, time, opts) {
   const gloves = (look && look.gloves) || 'white';
   const shoes = (look && look.shoes) || 'classic';
   const sleeve = ERASER_SLEEVE[(look && look.sleeve) || 'pearl'] || ERASER_SLEEVE.pearl;
+  const model = (look && look.model) || 'school';
   const half = body.half;
   const top = body.crown;
   const bottom = body.bottom;
@@ -422,8 +436,10 @@ function drawMo(c, look, body, p, detail, time, opts) {
   legTo(c, hip, body.bottom, feetPose.left, -1, detail, shoes, time);
   legTo(c, hip, body.bottom, feetPose.right, 1, detail, shoes, time);
 
-  // The block: a neat rounded slab of pink rubber, cleanly inked.
-  const slab = (q) => q.roundRect(-half, top, half * 2, bottom - top, 16);
+  // The block: a neat rounded slab of pink rubber, cleanly inked. Every model gets its own corner
+  // radius so the six blocks read differently at a glance.
+  const radius = model === 'vinyl' ? 26 : model === 'kneaded' ? 34 : model === 'charcoal' ? 14 : model === 'chalk' ? 11 : model === 'ink' ? 21 : 18;
+  const slab = (q) => q.roundRect(-half, top, half * 2, bottom - top, radius);
   inked(c, slab, RUBBER);
   c.save();
   c.beginPath();
@@ -433,11 +449,21 @@ function drawMo(c, look, body, p, detail, time, opts) {
   c.restore();
   highlight(c, -half * 0.62, top + 13, Math.max(5, half * 0.12), 26, 0.4);
   rubberMaterialDetails(c, half, detail, opts.rubs);
+  eraserModelDetails(c, model, half, top, detail);
 
   // The paper sleeve: a wrap that sits over the lower half of the block, a shade wider than the
   // rubber so it reads as card, with a folded top edge and a small printed label.
   const band = (q) => q.roundRect(-half - 2, MO_BAND_TOP, (half + 2) * 2, bottom - MO_BAND_TOP + 2,
     [3, 3, 18, 18]);
+  // Two overall straps run up the block to the shoulders, so the blue wrap reads as dungarees
+  // rather than a belt. Drawn before the band so the band covers their lower ends.
+  if (detail >= 2) {
+    for (const side of [-1, 1]) {
+      const sx = side * half * 0.62;
+      inked(c, (q) => q.roundRect(sx - 6.5, top + 3, 13, MO_BAND_TOP - top - 1, 4), sleeve.mid, DETAIL_W);
+      facet(c, (q) => q.rect(side > 0 ? sx + 1 : sx - 4.5, top + 3, 4.2, MO_BAND_TOP - top - 1), sleeve.lo);
+    }
+  }
   inked(c, band, sleeve.mid);
   c.save();
   c.beginPath();
@@ -472,6 +498,13 @@ function drawMo(c, look, body, p, detail, time, opts) {
     c.globalAlpha *= 0.9;
     facet(c, (q) => q.roundRect(-labelW / 2 + 3.4, labelY + 3.4, 4.2, 8.2, 1.6), sleeve.mid);
     c.restore();
+  }
+  // Two brass rivets on the card wrap, one at each top corner.
+  if (detail >= 2) {
+    for (const side of [-1, 1]) {
+      facet(c, (q) => q.arc(side * (half - 8), MO_BAND_TOP + 10.5, 3.1, 0, TAU), MIDNIGHT.brass);
+      facet(c, (q) => q.arc(side * (half - 8) - 1, MO_BAND_TOP + 9.6, 1.0, 0, TAU), '#FFF3DC');
+    }
   }
   // Crumbs on the fold: the block has been rubbed.
   const crumbs = p.crumbs ? 3 : 1;
@@ -559,8 +592,111 @@ function armTo(c, kind, hand, side, body, detail, style = 'white') {
 /* ------------------------------------------------------------------ accessories (unchanged IDs) */
 function accessories(c, kind, look, body, detail, time) {
   if (!look) return;
-  if (look.decal && look.decal !== 'none') sticker(c, look.decal, 0, body.decal, detail, null);
+  // Mo's sticker sits on the free upper-right of the block, clear of his face and the sleeve label.
+  if (look.decal && look.decal !== 'none') {
+    if (kind === 'eraser') sticker(c, look.decal, -body.half * 0.56, -38, detail, null);
+    else sticker(c, look.decal, 0, body.decal, detail, null);
+  }
   if (look.topper && look.topper !== 'none') topper(c, kind, look.topper, 0, body.crown, detail, time);
+}
+
+/* ------------------------------------------------------------------ model details */
+// A small four-point sparkle for the gold pencil and the night eraser.
+function sparkle(c, x, y, r) {
+  facet(c, (q) => {
+    q.moveTo(x, y - r); q.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y);
+    q.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r);
+    q.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y);
+    q.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r);
+    q.closePath();
+  }, '#FFF3B0');
+}
+
+// §5 bodies: small, readable body details per pencil model so the eight clicker / flat / colour /
+// charcoal / editor / artist / gold pencils do not look like the same stick in another colour.
+function pencilModelDetails(c, model, half, top, crown, detail) {
+  if (detail < 2) return;
+  if (model === 'mech') {
+    // Clicker: a silver pocket clip on the right and two grip rings under the cone.
+    inked(c, (q) => q.roundRect(half - 2.4, top + 16, 9.0, 42, 4.5), '#CBD6E4', DETAIL_W);
+    detailLine(c, (q) => { q.moveTo(half + 1.2, top + 21); q.lineTo(half + 1.2, top + 49); }, 1.6, '#8C99AD', 0.9);
+    facet(c, (q) => q.roundRect(-half + 4, top + 8, half * 2 - 8, 4.6, 2.2), '#FFF4C7');
+    facet(c, (q) => q.roundRect(-half + 4, top + 15, half * 2 - 8, 3.0, 1.5), '#FFF4C7');
+  } else if (model === 'carpenter') {
+    // Flat: two wood-grain ticks on the left face.
+    detailLine(c, (q) => {
+      q.moveTo(-half + 6, top + 26); q.lineTo(-half + 15, top + 24);
+      q.moveTo(-half + 6, top + 58); q.lineTo(-half + 13, top + 57);
+    }, 1.8, WOOD_LO, 0.7);
+  } else if (model === 'colour') {
+    // Colour: two cream rings under the cone, like a box of colouring pencils.
+    facet(c, (q) => q.roundRect(-half + 2.6, top + 15, half * 2 - 5.2, 6.2, 3.0), '#FFF3DC');
+    facet(c, (q) => q.roundRect(-half + 2.6, top + 25, half * 2 - 5.2, 4.4, 2.2), '#FFF3DC');
+  } else if (model === 'charcoal') {
+    // Charcoal: a cream paper wrap round the middle with two rows of sketch hatches.
+    inked(c, (q) => q.roundRect(-half + 1.4, top + 14, half * 2 - 2.8, 30, 3.2), '#F3E3BC', DETAIL_W);
+    detailLine(c, (q) => {
+      for (const dx of [-10, -3, 4]) {
+        q.moveTo(dx, top + 23); q.lineTo(dx + 7, top + 23);
+        q.moveTo(dx + 1, top + 32); q.lineTo(dx + 8, top + 32);
+      }
+    }, 1.6, INK, 0.55);
+  } else if (model === 'redEditor') {
+    // Editor: a dusty-blue checking band under the cone with a cream rule.
+    facet(c, (q) => q.roundRect(-half + 2.4, top + 13, half * 2 - 4.8, 7.0, 3.2), '#4F6F96');
+    facet(c, (q) => q.roundRect(-half + 2.4, top + 23, half * 2 - 4.8, 3.0, 1.5), '#FFF3DC');
+  } else if (model === 'artist') {
+    // Artist: three paint daubs low on the left face, clear of the smile.
+    facet(c, (q) => q.arc(-half * 0.46, -78, 3.6, 0, TAU), MIDNIGHT.rose);
+    facet(c, (q) => q.arc(-half * 0.12, -73, 3.1, 0, TAU), '#3C9A5F');
+    facet(c, (q) => q.arc(-half * 0.46, -68, 2.8, 0, TAU), MIDNIGHT.mustard);
+  } else if (model === 'gold') {
+    // Gold: two small sparkles beside the cone.
+    sparkle(c, -half - 7, crown + 20, 5.2);
+    sparkle(c, half + 6, crown + 6, 3.8);
+  }
+}
+
+// §5 bodies: the same idea for the six eraser models: gloss, flour, chalk, board wood or ink duo.
+function eraserModelDetails(c, model, half, top, detail) {
+  if (detail < 2) return;
+  if (model === 'vinyl') {
+    // Snowslab: two glossy streaks on the upper left.
+    c.save();
+    c.globalAlpha *= 0.55;
+    facet(c, (q) => q.roundRect(-half * 0.72, top + 10, half * 0.12, 30, 5), '#FFFFFF');
+    facet(c, (q) => q.roundRect(-half * 0.56, top + 14, half * 0.05, 18, 3), '#FFFFFF');
+    c.restore();
+  } else if (model === 'kneaded') {
+    // Dough: three flour spots and a soft thumb dent on the right.
+    for (const [dx, dy, r] of [[half * 0.5, top + 14, 2.6], [half * 0.62, top + 22, 2.0], [half * 0.42, top + 24, 1.8]]) {
+      facet(c, (q) => q.arc(dx, dy, r, 0, TAU), '#FFF3DC');
+    }
+    c.save();
+    c.globalAlpha *= 0.4;
+    facet(c, (q) => q.ellipse(half * 0.62, top + 40, 9, 12, 0.2, 0, TAU), RUBBER_LO);
+    c.restore();
+  } else if (model === 'charcoal') {
+    // Night: a chalk doodle star and a little tick on the upper right.
+    sparkle(c, half * 0.58, top + 22, 6.2);
+    detailLine(c, (q) => { q.moveTo(half * 0.3, top + 34); q.quadraticCurveTo(half * 0.36, top + 42, half * 0.48, top + 43); }, 2, '#FFF3DC', 0.85);
+  } else if (model === 'chalk') {
+    // Board: chalk-dust specks and two soft chalk strokes on the upper right, clear of the face.
+    for (const [dx, dy, r] of [[half * 0.52, top + 13, 2.2], [half * 0.66, top + 20, 1.6], [half * 0.5, top + 36, 1.8], [half * 0.72, top + 40, 2.4]]) {
+      facet(c, (q) => q.arc(dx, dy, r, 0, TAU), '#FFFDF7');
+    }
+    detailLine(c, (q) => {
+      q.moveTo(half * 0.42, top + 28); q.lineTo(half * 0.74, top + 31);
+    }, 2.2, '#FFFDF7', 0.7);
+  } else if (model === 'ink') {
+    // Duo: a darker rubber panel on the right and a dusty-blue drop badge on the left.
+    c.save();
+    c.globalAlpha *= 0.5;
+    facet(c, (q) => q.roundRect(half * 0.72, top + 8, half * 0.2, 34, 6), RUBBER_LO);
+    c.restore();
+    facet(c, (q) => q.arc(-half * 0.62, top + 22, 4.6, 0, TAU), '#4F6F96');
+    facet(c, (q) => q.arc(-half * 0.62 - 1.4, top + 20.4, 1.3, 0, TAU), '#FFFFFF');
+  }
 }
 
 /* ------------------------------------------------------------------ material signatures */
