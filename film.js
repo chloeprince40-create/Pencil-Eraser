@@ -19,8 +19,10 @@ export const FILM = Object.freeze({
   vignetteEdge: 0.35,
   weaveX: 1.2,
   weaveY: 0.8,
-  weaveFreqX: 7.1,
-  weaveFreqY: 5.3,
+  // A projector's gate wanders slowly; at 7 Hz the same amplitude reads as a buzzing screen, which
+  // is what a playtest called "the screen vibrates". The travel is unchanged, the tempo is not.
+  weaveFreqX: 0.9,
+  weaveFreqY: 0.7,
   dustPerSecond: 2,
   dustLife: 0.08,
   flickerBase: 0.015,

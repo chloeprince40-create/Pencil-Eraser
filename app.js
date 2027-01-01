@@ -1976,7 +1976,9 @@ function drawTv(now) {
       drawTitleCard(ctx, sceneTitle(LV, scene < 0 ? 0 : scene), sp.p, canvas.width, canvas.height, {
         titleFont: FONTS.display || 'Chango, serif',
       });
-    } else {
+    } else if (sp.phase === 'iris') {
+      // Only the iris phase draws the iris. It used to run for `pull` as well, with `p` restarting
+      // at 0, so the circle opened a second time over a board that was already visible.
       drawIris(ctx, sp.p, canvas.width, canvas.height);
     }
   }
