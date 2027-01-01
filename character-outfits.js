@@ -2,51 +2,42 @@
 import { TAU, INK, OUTLINE, DETAIL_W, PAPER, BOOT, SOLE, highlight, facet, inked, detailLine } from './character-kit.js';
 
 /* ------------------------------------------------------------------ mittens and shoes */
-// A cartoon glove: one silhouette traced round the palm, with three finger bumps, a thumb and a
-// flared cuff underneath. Drawing the hand as a single closed path is what keeps the outline clean —
-// a pile of separately-stroked circles reads as a fluffy blob at phone size.
-// Each pose is the same palm with a different set of fingers: `top` is where the fingertips reach,
-// `r` their radius and `xs` their centres. The valleys are true semicircles, so the outline scallops
-// smoothly at any size instead of pinching into a cusp.
-// §11 the hands are paws, not human hands: three fat rounded lobes on a wide palm, so at phone size
-// they read as a cartoon glove and never as fingers.
+// §11 the hands are soft mitten paws, not human hands: one rounded pocket with a small thumb bump
+// on the outer side, so at gameplay size they read as a cartoon glove and never as fingers.
+// Each pose is the same paw with a different reach: `top` is where it reaches, `rx` its half-width,
+// `tilt` leans it and `thumb` sizes the bump. One closed silhouette keeps the ink edge clean.
 const GLOVE_SHAPES = {
-  open: { r: 5.4, xs: [-10.4, 0, 10.4], tops: [-15.6, -18.0, -16.0] },
-  splay: { r: 5.0, xs: [-12.0, -4.0, 4.0, 12.0], tops: [-13.6, -16.4, -16.8, -14.0] },
-  fist: { r: 5.2, xs: [-9.4, 0, 9.4], tops: [-5.4, -6.4, -5.6] },
-  grip: { r: 5.2, xs: [-9.4, 0, 9.4], tops: [-6.2, -7.2, -6.4] },
-  point: { r: 5.2, xs: [-9.4, 0, 9.4], tops: [-21.0, -6.4, -5.6] },
-  thumb: { r: 5.2, xs: [-9.4, 0, 9.4], tops: [-5.4, -6.4, -5.6], up: true },
+  open: { rx: 12.0, top: -16.0, tilt: -0.08, thumb: 0.7 },
+  splay: { rx: 12.4, top: -14.6, tilt: 0.32, thumb: 0.95 },
+  fist: { rx: 11.4, top: -5.6, tilt: 0.0, thumb: 0.5 },
+  grip: { rx: 11.4, top: -7.4, tilt: 0.0, thumb: 0.7 },
+  point: { rx: 10.6, top: -20.0, tilt: -0.05, thumb: 0.45 },
+  thumb: { rx: 11.4, top: -6.4, tilt: 0.0, thumb: 0.0, up: true },
 };
-const PALM = { half: 13.0, top: -6.6, bottom: 9.0 };
-const THUMB = { x: 11.2, y: 1.6, r: 4.9 };
+const PALM = { half: 12.6, top: -6.6, bottom: 9.0 };
 
+// One soft lobe per pose, kept as a list so the pads stay data-driven like the old fingers.
 function fingersOf(shape) {
-  return shape.xs.map((x, i) => ({ x, top: shape.tops[i], r: shape.r }));
+  return [{ x: 0, top: shape.top, r: shape.rx }];
 }
 
-// Trace the hand as one closed silhouette: little-finger side, each fingertip as a real arc, a soft
-// valley between neighbours, the thumb bump and the heel of the palm.
-function glovePath(q, shape, fingers) {
-  const f0 = fingers[0];
-  const fN = fingers[fingers.length - 1];
-  q.moveTo(-PALM.half, PALM.bottom - 3.6);
-  q.quadraticCurveTo(-PALM.half - 1.8, f0.top + f0.r * 1.1, f0.x - f0.r, f0.top + f0.r);
-  for (let i = 0; i < fingers.length; i++) {
-    const f = fingers[i];
-    if (i > 0) {
-      const p = fingers[i - 1];
-      const ex = p.x + p.r;
-      const sx = f.x - f.r;
-      const valley = Math.max(p.top, f.top) + Math.max(p.r, f.r) * 1.22;
-      q.quadraticCurveTo((ex + sx) / 2, valley, sx, f.top + f.r);
-    }
-    q.arc(f.x, f.top + f.r, f.r, Math.PI, 0);
+// Trace the mitten as one closed silhouette: wrist heel, rounded top, thumb bump on the outer side,
+// then the round bottom of the pocket. No separate fingers, so it can never look like a bare hand.
+function glovePath(q, shape) {
+  const s = shape.rx / 12;
+  const top = shape.top;
+  const tilt = shape.tilt || 0;
+  const thumb = shape.thumb === undefined ? 0.7 : shape.thumb;
+  const y = (v) => top + ((v + 15) / 24.4) * (PALM.bottom - top);
+  q.moveTo(-9.4 * s, y(5.4));
+  q.bezierCurveTo(-13.6 * s, y(-5.2), -9.4 * s, top, 0.6 * s + tilt * 9, top);
+  q.bezierCurveTo(9.2 * s + tilt * 7, top + 0.3, 13.8 * s, y(-5.4), 11.2 * s, y(1.6));
+  if (thumb > 0.2) {
+    q.quadraticCurveTo(15.8 * s, y(0.8), 15.2 * s, y(4.0 + thumb * 2.2));
+    q.quadraticCurveTo(14.2 * s, y(8.4), 9.4 * s, y(7.8));
   }
-  q.quadraticCurveTo(fN.x + fN.r + 1.0, fN.top + fN.r + 1.6, THUMB.x + THUMB.r * 0.5, THUMB.y - THUMB.r * 1.05);
-  q.arc(THUMB.x, THUMB.y, THUMB.r, -Math.PI * 0.55, Math.PI * 0.5);
-  q.quadraticCurveTo(PALM.half + 0.6, PALM.bottom - 4.6, PALM.half - 0.8, PALM.bottom - 0.6);
-  q.quadraticCurveTo(0, PALM.bottom + 2.6, -PALM.half * 0.92, PALM.bottom - 1.0);
+  q.quadraticCurveTo(8.4 * s, y(10.8), -0.6 * s, y(10.8));
+  q.quadraticCurveTo(-8.6 * s, y(10.6), -9.4 * s, y(5.4));
   q.closePath();
 }
 
@@ -75,56 +66,55 @@ export function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88, 
   c.restore();
 }
 
-// The hand itself, in hand-local units: cuff, one traced silhouette, three creases and a shine.
+// The paw itself, in hand-local units: cuff, one traced mitten silhouette, a soft palm fold, one
+// thumb pad and a shine. Kept flat and light so the hands stay discreet beside the face.
 function drawGloveBody(c, shape, st, detail, style = 'white') {
-  const fingers = fingersOf(shape);
-  // The cuff peeks out under the hand: drawn first, so the palm covers its top edge.
-  inked(c, (q) => q.roundRect(-9.6, PALM.bottom - 2.6, 19.2, 8.6, 3.4), st.cuff || st.fill, OUTLINE * 0.34);
+  // The cuff peeks out under the paw: drawn first, so the mitten covers its top edge.
+  inked(c, (q) => q.roundRect(-10.4, PALM.bottom - 2.8, 20.8, 9.0, 3.8), st.cuff || st.fill, OUTLINE * 0.34);
   c.beginPath();
-  glovePath(c, shape, fingers);
+  glovePath(c, shape);
   c.lineJoin = 'round';
   c.lineCap = 'round';
   c.fillStyle = st.fill;
   c.fill();
-  c.lineWidth = OUTLINE * 0.4;
+  c.lineWidth = OUTLINE * 0.42;
   c.strokeStyle = INK;
   c.stroke();
   if (detail >= 2) {
-    // Everything inside the hand is clipped to it: creases can never spill onto the arm.
+    // Everything inside the paw is clipped to it: folds can never spill onto the arm.
     c.save();
     c.beginPath();
-    glovePath(c, shape, fingers);
+    glovePath(c, shape);
     c.clip();
-    // The fingers fold into the palm: a soft half-tone, never an ink line, so the hand stays light.
+    const fold = st.fold || st.cuff || st.fill;
+    const midY = (shape.top + PALM.bottom) / 2 + 1.4;
     c.save();
     c.globalAlpha *= 0.55;
-    const fold = st.fold || st.cuff || st.fill;
-    for (let i = 1; i < fingers.length; i++) {
-      const p = fingers[i - 1];
-      const f = fingers[i];
-      const nx = (p.x + f.x) / 2;
-      const ny = Math.max(p.top, f.top) + Math.max(p.r, f.r) * 1.06;
-      facet(c, (q) => q.ellipse(nx, ny, Math.min(p.r, f.r) * 0.72, Math.min(p.r, f.r) * 0.45, 0, 0, TAU), fold);
-    }
-    // One pad where the thumb joins, then a small shine on the back of the hand.
-    facet(c, (q) => q.ellipse(PALM.half - 4.2, -1.2, 2.7, 3.6, -0.25, 0, TAU), fold);
+    facet(c, (q) => q.ellipse(-1.0, midY + 1.6, Math.min(9.6, shape.rx * 0.62), 3.2, -0.1, 0, TAU), fold);
+    // One pad where the thumb joins the pocket.
+    facet(c, (q) => q.ellipse(shape.rx * 0.86, midY - 0.6, 2.6, 3.4, -0.25, 0, TAU), fold);
     c.restore();
-    highlight(c, -PALM.half * 0.52, -PALM.half * 0.06, PALM.half * 0.24, PALM.half * 0.34,
-      st.fill === GLOVE_STYLES.gold.fill ? 0.5 : 0.32);
-    if (style === 'magician') facet(c, (q) => q.arc(1.4, -2.6, 1.4, 0, TAU), '#E9B84A');
+    highlight(c, -shape.rx * 0.5, shape.top + 3.4, shape.rx * 0.26, Math.min(8.4, Math.abs(shape.top) * 0.52),
+      st.fill === GLOVE_STYLES.gold.fill ? 0.5 : 0.34);
+    // A seam where the cuff meets the mitten.
+    detailLine(c, (q) => {
+      q.moveTo(-10, PALM.bottom - 1.6);
+      q.quadraticCurveTo(0, PALM.bottom + 1.6, 10, PALM.bottom - 1.6);
+    }, 1.6, INK, 0.35);
+    if (style === 'magician') facet(c, (q) => q.arc(0.6, midY + 0.2, 1.6, 0, TAU), '#E9B84A');
     c.restore();
   }
   if (shape.up) {
-    // Thumbs up: one standing capsule on the fist's outer side, drawn over the hand so its own
-    // ink edge reads as a thumb in front of the fingers.
-    const tx = PALM.half - 4.6;
-    inked(c, (q) => q.roundRect(tx, -20.6, 7.6, 18.0, 3.8), st.fill, OUTLINE * 0.4);
+    // Thumbs up: one standing capsule on the fist's outer side, drawn over the paw so its own ink
+    // edge reads as a thumb held up.
+    const tx = PALM.half - 5.0;
+    inked(c, (q) => q.roundRect(tx, -21.0, 8.0, 18.6, 4.0), st.fill, OUTLINE * 0.42);
     if (detail >= 2) {
       detailLine(c, (q) => {
-        q.moveTo(tx + 1.0, -6.2);
-        q.lineTo(tx + 6.6, -6.2);
+        q.moveTo(tx + 1.0, -6.6);
+        q.lineTo(tx + 7.0, -6.6);
       }, 1.7, INK, 0.3);
-      highlight(c, tx + 1.4, -18.0, 2.2, 7.2, 0.35);
+      highlight(c, tx + 1.4, -18.4, 2.2, 7.4, 0.35);
     }
   }
 }
