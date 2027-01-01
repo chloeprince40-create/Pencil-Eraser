@@ -72,7 +72,7 @@ const REEL_I = [
   // holds it. Stomps leave coffee rings.
   Object.assign(stage(3, 'Mug Stomp', 24, [['P', 5], ['G', 12, 8, 'e'], ['S', 17, 2]], 9, 5), {
     exit: 'WIPE',
-    actors: [{ kind: 'drop', x: 8.5, w: 2.5, every: 5, offset: 0, jam: true, art: 'mug' }],
+    actors: [{ kind: 'drop', x: 8.5, w: 2.5, every: 6, offset: 0, jam: true, art: 'mug' }],
   }),
   // Stage 4 — a stapler gunslinger; paper walls stop staples, so erasing one too early removes your
   // shield.
@@ -190,12 +190,12 @@ const REEL_III = [
     boss: 'Old Tock',
     actors: [{
       kind: 'boss', name: 'Old Tock', hits: 3, jam: true, wet: true, art: 'clock',
-      phase1: { kind: 'pendulum', x: 16, pivotY: 2, len: 8.5, min: -60, max: 60, period: 3 },
+      phase1: { kind: 'pendulum', x: 16, pivotY: 2, len: 8.5, min: -60, max: 60, period: 5 },
       phase2: {
-        kind: 'pendulum', x: 16, pivotY: 2, len: 8.5, min: -60, max: 60, period: 3,
+        kind: 'pendulum', x: 16, pivotY: 2, len: 8.5, min: -60, max: 60, period: 5,
         plus: [{ kind: 'fly', from: [22, 10.4], to: [1, 10.4], speed: 4, every: 4, jam: true, art: 'bird' }],
       },
-      phase3: { kind: 'pendulum', x: 16, pivotY: 2, len: 8.5, min: -60, max: 60, period: 2, walk: 0.3, minX: 4 },
+      phase3: { kind: 'pendulum', x: 16, pivotY: 2, len: 8.5, min: -60, max: 60, period: 3, walk: 0.3, minX: 4 },
       weak: { x: 16, y: 9.25 },
     }],
   }),

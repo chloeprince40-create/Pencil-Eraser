@@ -210,9 +210,9 @@ function genCode() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; f
 function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* not supported */ } }
 // Phone vibration: one short pattern per kind of event (ms on, off, on, ...). Phones buzz; the TV cannot.
 const BUZZ = {
-  tap: 8, stroke: 12, ready: [18, 50, 18], join: [14, 40, 14], error: [60, 50, 60], menu: 15, pause: 20,
-  land: 7, hop: [10, 30, 16], bounce: [30, 25, 30], plate: 14, gate: [20, 40, 20], portal: [12, 30, 12, 30, 12],
-  pop: 18, empty: [40, 80, 40], death: [150, 80, 150], fall: [120, 60, 120], clear: [30, 50, 30, 50, 90, 60, 150],
+  tap: 16, stroke: 24, ready: [30, 70, 30], join: [24, 60, 24], error: [90, 70, 90], menu: 24, pause: 34,
+  land: 14, hop: [18, 40, 26], bounce: [50, 35, 50], plate: 26, gate: [32, 55, 32], portal: [20, 40, 20, 40, 20],
+  pop: 30, empty: [60, 110, 60], death: [220, 110, 220], fall: [180, 90, 180], clear: [45, 70, 45, 70, 140, 90, 220],
 };
 function buzz(kind) { if (BUZZ[kind] !== undefined) vibrate(BUZZ[kind]); }
 // TV side: tell every phone to play the pattern for an event that just happened in the level.
@@ -1852,10 +1852,8 @@ function drawTv(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // The print weaves in the gate: the whole picture is a fraction of a pixel off (§2.2).
-  const weave = filmWeave(now / 1000, reduceMotion);
+  // The picture stays still: the gate weave is off, so the board never swims under the players.
   ctx.save();
-  ctx.translate(weave.x, weave.y);
 
   // The reel behind play: sky/wall, far silhouettes, and the living mid props (§2.3).
   backdrop.drawBack({
