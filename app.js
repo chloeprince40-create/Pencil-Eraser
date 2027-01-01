@@ -1528,6 +1528,8 @@ function drawPlayer(kind, p, o, now, offX, dying = 0, rise = 1) {
   // Fail: fold flat like a card and drop out of view. Respawn unfolds from the start position.
   ctx.scale(a.face * k * pop * (1 - a.squash * 0.12), k * pop * (1 + a.squash * 0.16));
   drawCharacter(ctx, kind, SKIN[kind], { ...a, fold: dying, opacity: 1 - dying * 0.85 }, {
+    // Keep material and face details on the live cast, even when a wide level makes each sprite small.
+    detail: t < 32 ? 2 : 3,
     time: now / 1000, reduceMotion,
     // §5 trail: it streams behind a walking character; the free dust puff only shows in motion.
     trail: true, quiet: !(a && a.walk > 0.3),
