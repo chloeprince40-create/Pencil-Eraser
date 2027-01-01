@@ -14,7 +14,7 @@ import {
   rateClassFor,
 } from "./protocol.js";
 
-const RESERVE_MS = 60000;      // a phone keeps its slot this long after dropping
+const RESERVE_MS = 6 * 60 * 60 * 1000;   // a phone keeps its slot for the whole evening after dropping
 const HEARTBEAT_MS = 10000;    // alarm period for liveness sweeps
 const SILENT_MS = 30000;       // a socket silent this long is treated as dropped
 const MAX_BAD_FRAMES = 200;    // after this many rejected frames the socket is closed
@@ -213,7 +213,18 @@ export class Room {
     }
     let slot = null;
     const r = this.reservations.get(playerId);
-    if (r && r.expires > now && !this.slotTaken(r.slot, conn.ws)) slot = r.slot;
+    if (r && r.expires > now) {
+      // The player's own slot is held for them. Any stale socket still sitting in it (a phone that
+      // dropped without closing cleanly) is evicted so the player always gets their character back.
+      for (const [s, p] of [...this.phones]) {
+        if (p.slot === r.slot && s !== conn.ws) {
+          this.phones.delete(s);
+          this.conns.delete(s);
+          try { s.close(1000, "replaced"); } catch (e) {}
+        }
+      }
+      slot = r.slot;
+    }
     if (slot === null) {
       const used = new Set([...this.phones.values()].map((p) => p.slot));
       for (let i = 0; i < 2; i++) {

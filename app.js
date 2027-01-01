@@ -2808,20 +2808,18 @@ function drawLookPreviewFrame(now) {
   if (outU < 1) {
     c.save();
     c.globalAlpha = 1 - outU;
-    c.translate(0, 10 * outU);
-    c.translate(40 * outU, 0);
     drawPortrait(c, lookSwap.role, lookSwap.from, w, h, { expression: 'idle' }, { time: now / 1000, reduceMotion });
     c.restore();
   }
   if (age >= lookSwap.out) {
-    const e = easeOutBack(inU);
+    // A calm cross-fade: the new look settles in place with a small, even grow. No slide, no squash.
+    const e = 1 - Math.pow(1 - inU, 2);
     c.save();
-    c.globalAlpha = Math.min(1, inU * 1.8);
-    c.translate(0, (1 - e) * -h * 0.16);
-    const squash = inU < 1 ? 1 + Math.sin(inU * Math.PI) * 0.04 : 1;
-    c.translate(w / 2, h * 0.92);
-    c.scale(1 / squash, squash);
-    c.translate(-w / 2, -h * 0.92);
+    c.globalAlpha = Math.min(1, inU * 2.2);
+    const sc = 0.94 + 0.06 * e;
+    c.translate(w / 2, h * 0.9);
+    c.scale(sc, sc);
+    c.translate(-w / 2, -h * 0.9);
     drawPortrait(c, lookSwap.role, lookSwap.to, w, h, { expression: 'happy' }, { time: now / 1000, reduceMotion });
     c.restore();
   }

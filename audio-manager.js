@@ -458,6 +458,13 @@ const audio = (() => {
 
   function scheduler() {
     if (!ctx || !track || !mTimer) return;
+    // A hidden tab or a suspended context gets no notes: the clock is parked just ahead of now so
+    // the music picks up cleanly from the next step when the TV is visible (or resumed) again.
+    const hidden = typeof document !== 'undefined' && document.hidden;
+    if (hidden || ctx.state !== 'running') {
+      mNext = Math.max(mNext, ctx.currentTime + 0.05);
+      return;
+    }
     if (Math.abs(intensityTarget - intensity) > 0.005) {
       intensity += (intensityTarget - intensity) * 0.18;
       if (musicFilter) musicFilter.frequency.setTargetAtTime(track.lp * (0.65 + 0.55 * intensity), ctx.currentTime, 0.25);
@@ -484,6 +491,7 @@ const audio = (() => {
     musicGain.gain.linearRampToValueAtTime(to, ctx.currentTime + secs);
   }
 
+  let trackFadeTimer = null;
   function setTrack(name) {
     const next = TRACKS[name] ? name : 'menu';
     if (next === trackName && mTimer) return;
@@ -492,11 +500,21 @@ const audio = (() => {
     if (!ctx) return;
     mStep = 0;
     mNext = ctx.currentTime + 0.09;
-    musicFilter.frequency.setTargetAtTime(track.lp, ctx.currentTime, 0.12);
+    if (musicFilter) musicFilter.frequency.setTargetAtTime(track.lp, ctx.currentTime, 0.12);
     if (mTimer) {
+      if (trackFadeTimer) { clearTimeout(trackFadeTimer); trackFadeTimer = null; }
       fadeMusic(0.0001, 0.08);
-      setTimeout(() => { if (mTimer && enabled && wanted && ctx) fadeMusic(1, 0.4); }, 100);
+      trackFadeTimer = setTimeout(() => { trackFadeTimer = null; if (mTimer && enabled && wanted && ctx) fadeMusic(1, 0.4); }, 100);
     }
+  }
+  // Coming back to a visible TV after the browser parked the music: pick the tune up again.
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && ctx && wanted && enabled && ctx.state === 'running' && mTimer) {
+        mNext = ctx.currentTime + 0.05;
+        fadeMusic(1, 0.3);
+      }
+    });
   }
 
   function startMusic(name) {
