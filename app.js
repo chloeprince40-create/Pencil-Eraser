@@ -2798,10 +2798,11 @@ function drawLookStage(c, w, h, time) {
   c.strokeStyle = '#3B3543';
   c.lineWidth = Math.max(2, h * 0.006);
   c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.stroke();
-  // Twelve sprocket marks going round: the stage is a reel, and the reel is turning.
+  // Twelve fixed sprocket marks keep the stage grounded; only the character idles and reacts.
+  // The old continuously rotating ring read as a loading glitch on small phone screens.
   c.globalAlpha = 0.35;
   for (let i = 0; i < 12; i++) {
-    const a = time * 0.9 + (i * Math.PI * 2) / 12;
+    const a = (i * Math.PI * 2) / 12;
     const x = cx + Math.cos(a) * rx * 0.82;
     const y = cy + Math.sin(a) * ry * 0.82;
     c.fillStyle = Math.sin(a) > 0 ? '#8B97A8' : '#C9D4E2';
