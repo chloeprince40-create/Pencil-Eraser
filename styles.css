@@ -887,3 +887,5 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
   .lookCategory{padding:6px 10px;font-size:14px}
   .lookTab{min-height:38px;font-size:13px;min-width:64px}
 }
+/* Zoom belongs to play only: it must never cover a pause or menu card. */
+body:not([data-screen="play"]) .cameraZoom{display:none}
