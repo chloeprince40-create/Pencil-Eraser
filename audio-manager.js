@@ -475,7 +475,8 @@ const audio = (() => {
     // backgrounded tab) but the scheduler keeps running. Without this the first thing the player
     // hears is the whole backlog dumped at once, or nothing at all if the notes were swallowed.
     if (mNext < ctx.currentTime - 0.2) mNext = ctx.currentTime + 0.02;
-    while (mNext < ctx.currentTime + 0.13) {
+    // A generous scheduling horizon hides brief timer stalls on TV browsers under load.
+    while (mNext < ctx.currentTime + 0.28) {
       const swung = mStep % 2 ? mNext + stepS * swing : mNext;
       scheduleStep(track, mStep, swung);
       mStep = (mStep + 1) % LOOP;
@@ -529,7 +530,7 @@ const audio = (() => {
     }
     mCycles = 0;
     mNext = ctx.currentTime + 0.06;
-    mTimer = setInterval(scheduler, 25);
+    mTimer = setInterval(scheduler, 20);
     fadeMusic(1, 0.4);
   }
 
