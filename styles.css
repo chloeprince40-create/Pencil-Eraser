@@ -264,7 +264,11 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 @media (max-width:560px){
   .pauseBtns{grid-template-columns:1fr}
 }
-.clearPanel{width:min(860px,92vw);padding-top:22px}
+.kicker{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-muted);margin:0 0 2px}
+.clearPanel{width:min(860px,92vw);max-height:88vh;overflow-y:auto;text-align:center;padding:20px 26px 22px}
+.clearStars{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 4px}
+#clearDot{width:92px;height:92px}
+.starsBig .mark{width:54px;height:54px}
 .clearPanel h1{font-size:clamp(44px,5.4vw,76px);color:var(--graphite);margin-bottom:2px}
 .resultRow{display:flex;gap:16px;justify-content:center;margin:14px 0 2px}
 .resultBox{padding:10px 22px;border-radius:var(--radius-tag);background:var(--sheet);min-width:130px}

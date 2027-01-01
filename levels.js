@@ -27,12 +27,15 @@
 // scissor pits. `stage()` is the only way a Midnight Reel stage is built.
 //   ['P',x] paper door   ['I',x] dried-ink door   ['T',x] timed door
 //   ['G',x,plateX,'p'|'e'] gate + plate           ['S',x,w] scissor pit
+//   ['U',x,w,row] ruler shelf (a one-way ledge the pair can stand on)
 export function stage(id, name, w, beats, ink, dust, par = 90) {
   const g = Array.from({ length: 12 }, (_, y) => Array.from({ length: w }, (_, x) =>
     (y === 0 || y === 11 || x === 0 || x === w - 1) ? '#' : '.'));
   const switches = [];
   for (const [k, x, a, b] of beats) {
     if (k === 'S') { for (let i = 0; i < a; i++) g[11][x + i] = '^'; continue; }
+    // A ruler laid across the page: one-way shelf, solid from above, climbable from below.
+    if (k === 'U') { for (let i = 0; i < a; i++) g[b][x + i] = 'u'; continue; }
     for (let y = 1; y <= 10; y++) g[y][x] = '#';
     if (k === 'P' || k === 'I') for (let y = 8; y <= 10; y++) g[y][x] = k.toLowerCase();
     if (k === 'T') g[10][x] = 't';
@@ -59,7 +62,7 @@ const REEL_I = [
   // the comment, not invented copy.
   // A huge "3" sits on the paper wall; rubbing it flips to "2", crossing the pit to "1", both doors
   // to "ACTION!". A sweeping clock wipe in the background.
-  Object.assign(stage(1, 'Countdown Leader', 24, [['P', 7], ['S', 13, 3]], 7, 5), {
+  Object.assign(stage(1, 'Countdown Leader', 24, [['P', 7], ['S', 13, 3], ['U', 13, 3, 9]], 7, 5), {
     exit: 'IR',
     actors: [],
   }),
@@ -105,7 +108,7 @@ const REEL_II = [
     actors: [{ kind: 'tiles', cells: [[5, 11], [6, 11], [7, 11]], code: 'f', on: 2, off: 5 }],
   }),
   // Stage 7 — paper planes fly the post room; jam one over the pit and ride it across.
-  Object.assign(stage(7, 'Paper Plane Post', 24, [['P', 6], ['S', 11, 4]], 12, 5), {
+  Object.assign(stage(7, 'Paper Plane Post', 24, [['P', 6], ['S', 11, 4], ['U', 11, 4, 9]], 12, 5), {
     exit: 'WIPE',
     actors: [{ kind: 'fly', from: [22, 10.5], to: [7, 10.5], speed: 4, every: 3.5, r: 0.4, jam: true, step: true, art: 'plane' }],
   }),
@@ -159,7 +162,7 @@ const REEL_III = [
   // Stage 12 — The Clock Falls (§8.2). The HUD clock comes off the dashboard, bounces, and swells
   // into the stage's own background; its hour hand then ticks across the floor between the pits,
   // its minute hand joins at 25 s, and at 45 s it strikes twelve.
-  Object.assign(stage(12, 'The Clock Falls', 24, [['S', 6, 2], ['S', 15, 2], ['P', 19]], 12, 6), {
+  Object.assign(stage(12, 'The Clock Falls', 24, [['S', 6, 2], ['U', 6, 2, 9], ['S', 15, 2], ['P', 19]], 12, 6), {
     exit: 'DROP',
     showpiece: 'clock',
     actors: [
@@ -265,7 +268,7 @@ const REEL_V = [
   // over the second pit. A jammed marble is a step, which is the other way to cross it. The lane stops
   // at 15.5, short of the paper door at 13: a marble that has stopped at a wall must not be released
   // onto the pair the moment the door is rubbed away.
-  Object.assign(stage(21, 'Marble Run', 24, [['S', 6, 3], ['P', 13], ['S', 17, 2]], 12, 5), {
+  Object.assign(stage(21, 'Marble Run', 24, [['S', 6, 3], ['U', 6, 3, 9], ['P', 13], ['S', 17, 2]], 12, 5), {
     exit: 'IR',
     actors: [{ kind: 'fly', from: [22, 10.6], to: [15.5, 10.6], speed: 5.5, every: 3, r: 0.4, jam: true, step: true, art: 'marble' }],
   }),
@@ -276,7 +279,7 @@ const REEL_V = [
     actors: [{ kind: 'zone', x0: 1, x1: 22, zoneKind: 'belt', v: 1, flip: { period: 6, v: 1 }, art: 'battery' }],
   }),
   // Stage 23 — two giant buttons on a four-second beat, off by two, and every stomp jumps the drawer.
-  Object.assign(stage(23, 'Button Bounce', 24, [['P', 7], ['S', 11, 4], ['I', 18]], 11, 8), {
+  Object.assign(stage(23, 'Button Bounce', 24, [['P', 7], ['S', 11, 4], ['U', 11, 4, 9], ['I', 18]], 11, 8), {
     exit: 'WIPE',
     actors: [
       { kind: 'drop', x: 5, w: 1.5, every: 4, offset: 0, jam: true, art: 'button' },
