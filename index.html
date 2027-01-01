@@ -42,6 +42,11 @@
       <canvas id="gameCanvas" width="1280" height="720"></canvas>
       <div id="tvMusicHint" class="musicHint" hidden></div>
       <div id="tvOffline" class="offlineNote" hidden><b>Connection lost.</b><span>Reconnecting.</span></div>
+      <div class="cameraZoom" role="group" aria-label="Camera zoom">
+        <button id="zoomOutBtn" type="button" aria-label="Zoom out">−</button>
+        <button id="zoomResetBtn" type="button" aria-label="Reset zoom">100%</button>
+        <button id="zoomInBtn" type="button" aria-label="Zoom in">+</button>
+      </div>
       <div id="tvOverlay"></div>
       <div id="tipCard" class="tipCard" hidden role="status" aria-live="polite">
         <canvas id="tipSharp" width="96" height="96" aria-hidden="true"></canvas>
