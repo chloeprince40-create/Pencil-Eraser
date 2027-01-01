@@ -358,13 +358,13 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 .joinPanel .btn{min-height:56px;font-size:22px}
 
 .lookPage{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;width:100%;max-width:520px;margin:0 auto}
-.lookTitle{font-size:28px;color:#fff;text-align:center}
+.lookTitle{font-size:26px;color:#fff;text-align:center;margin:0}
 .lookStage{
-  position:relative;height:34vh;min-height:180px;border-radius:var(--radius-panel);background:var(--role);
+  position:relative;height:27vh;min-height:160px;border-radius:var(--radius-panel);background:var(--role);
   box-shadow:0 8px 0 var(--shadow);overflow:hidden;flex:none;
 }
 .lookStage::after{content:"";position:absolute;inset:auto 0 0;height:26%;background:rgba(255,255,255,.18)}
-#lookPreview{position:absolute;inset:0;width:100%;height:100%}
+#lookPreview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .lookTests{position:absolute;z-index:2;right:8px;bottom:8px;display:flex;gap:6px}
 .testBtn{
   min-height:44px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.92);color:var(--graphite);
@@ -380,14 +380,14 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 .lookTab.on{background:var(--paper);color:var(--graphite);box-shadow:0 4px 0 var(--shadow)}
 .lookOpts{
   flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow-y:auto;
-  align-content:start;padding:2px 2px 10px;
+  align-content:start;padding:2px 2px 12px;overscroll-behavior:contain;scroll-padding-bottom:12px;
 }
 .lookCard{
   position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  min-height:122px;aspect-ratio:1;padding:8px 8px 6px;border-radius:16px;background:#FFFFFF;
+  min-height:0;height:clamp(126px,17vh,168px);aspect-ratio:auto;padding:6px 6px 4px;border-radius:16px;background:#FFFFFF;
   color:var(--graphite);box-shadow:0 4px 0 var(--shadow-soft);transition:transform var(--t-press) ease-out,box-shadow var(--t-press) ease-out;
 }
-.lookCard canvas{width:100%;height:72%;object-fit:contain}
+.lookCard canvas{width:100%;height:66%;object-fit:contain}
 .lookCard span{font-size:15px;font-weight:800;line-height:1.15;text-align:center;color:#25304A}
 .lookCard.on{box-shadow:0 0 0 4px var(--action),0 8px 0 var(--shadow);transform:translateY(-4px)}
 .lookCard.on::after{
@@ -395,16 +395,16 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
   clip-path:polygon(14% 52%,0 66%,38% 100%,100% 26%,86% 12%,36% 70%);
 }
 .lookCard:active{transform:translateY(0);box-shadow:0 1px 0 var(--shadow-soft)}
-.lookCard.locked{background:rgba(255,255,255,.42);color:rgba(37,48,74,.75);box-shadow:none}
-.lookCard.locked canvas{opacity:.45;filter:grayscale(1)}
+.lookCard.locked{background:#F1ECE2;color:#5B647A;box-shadow:0 3px 0 var(--shadow-soft)}
+.lookCard.locked canvas{opacity:.6}
 @media (min-width:900px){
   .lookOpts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .lookCard{min-height:150px}
+  .lookCard{height:180px}
   .lookCard span{font-size:17px}
 }
 .lookCard .lockText{font-size:12px;font-weight:700;color:var(--graphite)}
 .lookCard.wiggle{animation:wiggle 260ms ease-in-out}
-.lookFooter{flex:none;display:flex;flex-direction:column;gap:6px;padding-top:2px}
+.lookFooter{flex:none;display:flex;flex-direction:column;gap:6px;padding-top:4px;background:transparent}
 .lookHint{min-height:20px;text-align:center;color:rgba(255,255,255,.92);font-size:15px;font-weight:700}
 .lookFooter .btn{min-height:56px;font-size:22px}
 
