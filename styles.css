@@ -270,6 +270,13 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 #clearDot{width:92px;height:92px}
 .starsBig .mark{width:54px;height:54px}
 .clearPanel h1{font-size:clamp(44px,5.4vw,76px);color:var(--graphite);margin-bottom:2px}
+/* The clear panel is paper white, so a plain paper button would vanish into it: the second
+   buttons get their own tinted pill, and the unlock card stays a card instead of a full band. */
+.clearPanel .btn.secondary{background:var(--sheet);box-shadow:0 var(--edge) 0 var(--paper-shade)}
+.clearPanel .btn.secondary:active{box-shadow:0 2px 0 var(--paper-shade)}
+.clearPanel .pillRow .btn{min-width:190px}
+.clearPanel .unlockCard{max-width:560px;margin:12px auto 0}
+.clearPanel .resultRow{margin-bottom:0}
 .resultRow{display:flex;gap:16px;justify-content:center;margin:14px 0 2px}
 .resultBox{padding:10px 22px;border-radius:var(--radius-tag);background:var(--sheet);min-width:130px}
 .resultBox span{display:block;color:var(--paper-muted);font-size:15px;font-weight:700}
