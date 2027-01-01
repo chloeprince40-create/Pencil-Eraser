@@ -2723,7 +2723,7 @@ function makeLookCard(role, layer, value) {
   const selected = phoneLook[layer] === value;
   const card = document.createElement('button');
   card.type = 'button';
-  card.className = 'lookCard' + (selected ? ' on' : '') + (unlocked ? '' : ' locked');
+  card.className = 'lookCard lookCard-' + layer + (selected ? ' on' : '') + (unlocked ? '' : ' locked');
   card.setAttribute('aria-pressed', String(selected));
   card.setAttribute('aria-label', `${labelOf(OPT_LABELS, value)}${unlocked ? '' : ', ' + priceText(price)}`);
   const cv = document.createElement('canvas');
