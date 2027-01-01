@@ -75,6 +75,9 @@ const REEL_I = [
   // holds it. Stomps leave coffee rings.
   Object.assign(stage(3, 'Mug Stomp', 24, [['P', 5], ['G', 12, 8, 'e'], ['S', 17, 2]], 9, 5), {
     exit: 'WIPE',
+    // No ink bottle on this early stage: the black bottle read as an unexplained object, and the
+    // stage is winnable with its own ink budget (proved by the level 3 playthrough test).
+    noWells: true,
     actors: [{ kind: 'drop', x: 8.5, w: 2.5, every: 6, offset: 0, jam: true, art: 'mug' }],
   }),
   // Stage 4 — a stapler gunslinger; paper walls stop staples, so erasing one too early removes your
