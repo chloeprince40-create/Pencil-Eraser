@@ -196,12 +196,14 @@ test("a phone that drops and reconnects with its playerId keeps its slot", { ski
   const pid = uid();
   const first = await joinPhone(code, pid);     // takes slot 1
   assert.equal(first.welcome.slot, 1, "second phone slot");
+  assert.equal(first.welcome.resumed, false, "a first-time join is not marked as a resume");
   first.p.ws.close();
   await waitFor(tv, (m) => m.type === "peer_drop");
   // The other phone takes nothing new; slot 1 stays reserved for pid.
   const back = await joinPhone(code, pid);
   assert.equal(back.welcome.slot, 1, "same slot after reconnect");
   assert.equal(back.welcome.playerId, pid);
+  assert.equal(back.welcome.resumed, true, "the reserved slot is reported as a resumed session");
   other.p.ws.close(); back.p.ws.close(); tv.ws.close();
 });
 
