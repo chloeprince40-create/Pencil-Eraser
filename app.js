@@ -982,8 +982,13 @@ let dpr = 1;
 function resizeCanvas() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const r = canvas.getBoundingClientRect();
-  canvas.width = Math.max(2, Math.floor(r.width * dpr));
-  canvas.height = Math.max(2, Math.floor(r.height * dpr));
+  // Cap the internal canvas resolution so 1080p+ TVs keep a steady 60 fps.
+  // CSS stretches the canvas to fill the screen, so the picture is the same.
+  const cssW = Math.max(2, r.width), cssH = Math.max(2, r.height);
+  const cap = Math.min(1, 1152 / (cssW * dpr), 648 / (cssH * dpr));
+  if (cap < 1) dpr *= cap;
+  canvas.width = Math.max(2, Math.floor(cssW * dpr));
+  canvas.height = Math.max(2, Math.floor(cssH * dpr));
   bgCanvas.width = canvas.width; bgCanvas.height = canvas.height;
   confCanvas.width = Math.floor(window.innerWidth * dpr);
   confCanvas.height = Math.floor(window.innerHeight * dpr);
