@@ -2,7 +2,7 @@
 // effect names, volume clamping and safe no-op calls when no AudioContext exists (as in Node).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { audio, TRACK_NAMES, SFX_NAMES, trackDefinition } from "../audio-manager.js";
+import { audio, TRACK_NAMES, SFX_NAMES, trackDefinition, trackLoad } from "../audio-manager.js";
 
 const WORLD_TRACKS = ["world1", "world2", "world3", "world4", "world5", "world6"];
 
@@ -79,4 +79,17 @@ test("every track has a 32-step singable melody that rests between phrases", () 
     const top = Math.max(...notes), bottom = Math.min(...notes);
     assert.ok(top - bottom <= 19, `${n} spans no more than an octave and a half`);
   }
+});
+
+// Point 1 of the player feedback: the menu and level 1 stuttered while level 2 played smoothly.
+// The synth is light enough when a track starts at most 20 oscillators a second and stays close to
+// the load of world 2, so this test guards against a heavy voice or arp creeping back in.
+test("menu and level 1 music are as light as world 2, so they play without stutter", () => {
+  const loads = Object.fromEntries(["menu", "world1", "world2"].map((n) => [n, trackLoad(n).oscPerSecond]));
+  for (const [name, load] of Object.entries(loads)) {
+    assert.ok(Number.isFinite(load) && load > 0, `${name} load is a number`);
+    assert.ok(load <= 20, `${name} starts at most 20 oscillators a second, got ${load.toFixed(1)}`);
+  }
+  assert.ok(loads.world1 <= loads.world2 * 1.7, `world1 (${loads.world1.toFixed(1)}) is within 1.7x of world2 (${loads.world2.toFixed(1)})`);
+  assert.ok(loads.menu <= loads.world2 * 1.7, `menu (${loads.menu.toFixed(1)}) is within 1.7x of world2 (${loads.world2.toFixed(1)})`);
 });
