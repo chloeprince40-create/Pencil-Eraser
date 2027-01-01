@@ -89,6 +89,81 @@ export function followCamera(cam, players, dt) {
   return cam;
 }
 
+/* ------------------------------------------------------------------ automatic zoom
+ * The camera frames the pair on its own: closer when they stand together on the same step, wider
+ * when they split or the stage is a big one. There is no manual zoom control in the game; this is
+ * the only zoom the player sees. The rules are pure functions so the tests can check them.
+ */
+// `min` is 1: the board is already fitted to the screen, so the automatic zoom only ever moves in
+// from the full frame, never out past it (which would shrink the board inside black margins).
+export const AUTO_ZOOM = Object.freeze({ min: 1.0, max: 1.12, pad: 3.2, gain: 0.06 });
+
+// How tight a stage wants to be framed by default: a big 48-wide area stays wide, a boss arena
+// leaves room for the fight, and the two small opener stages frame a little closer.
+export function levelZoomBias(level) {
+  const id = (level && level.id) || 1;
+  const W = (level && level.width) || 24;
+  if (level && level.boss) return 1.0;
+  if (W >= 48) return 1.0;
+  if (W > 24) return 1.005;
+  return id <= 2 ? 1.055 : 1.025;
+}
+
+// The zoom target in tiles-to-pixels scale for the current level and the pair's position. It is
+// never closer than the fit that keeps both bodies inside the frame with AUTO_ZOOM.pad to spare.
+export function autoZoomTarget(level, players) {
+  const W = (level && level.width) || 24;
+  const px = players && players.pencil ? players.pencil.x : 1.5;
+  const ex = players && players.eraser ? players.eraser.x : 2.5;
+  const py = players && players.pencil && Number.isFinite(players.pencil.y) ? players.pencil.y : 11;
+  const ey = players && players.eraser && Number.isFinite(players.eraser.y) ? players.eraser.y : 11;
+  const sep = Math.abs(px - ex);
+  const dy = Math.abs(py - ey);
+  // 1 side by side on the same floor, 0 once they are 8 tiles apart or on different ledges.
+  const together = Math.max(0, Math.min(1, 1 - sep / 8)) * Math.max(0, Math.min(1, 1 - dy / 4));
+  const want = levelZoomBias(level) + AUTO_ZOOM.gain * together;
+  const fit = W / (sep + AUTO_ZOOM.pad);   // the widest zoom at which both stay on screen
+  const target = Math.min(want, fit);
+  if (target < AUTO_ZOOM.min) return Math.max(0.5, target);   // keep both visible even if far apart
+  return Math.min(AUTO_ZOOM.max, target);
+}
+
+// The tile column the zoom is centred on: the midpoint of the pair, clamped so the zoomed view
+// never leaves the stage and both players remain inside it.
+export function autoZoomFocus(level, players, zoom = 1) {
+  const W = (level && level.width) || 24;
+  const visible = W / Math.max(0.01, zoom);
+  if (visible >= W) return W / 2;
+  const px = players && players.pencil ? players.pencil.x : W / 2;
+  const ex = players && players.eraser ? players.eraser.x : W / 2;
+  const half = visible / 2;
+  return Math.max(half, Math.min(W - half, (px + ex) / 2));
+}
+
+// The horizontal slice of the stage the player actually sees at this zoom.
+export function autoZoomWindow(level, players, zoom) {
+  const W = (level && level.width) || 24;
+  const visible = W / Math.max(0.01, zoom);
+  const focus = autoZoomFocus(level, players, zoom);
+  return { left: focus - visible / 2, right: focus + visible / 2, visible, zoom };
+}
+
+export function createAutoZoom() {
+  return { zoom: 1, target: 1, focusX: 0, ready: false };
+}
+
+// One frame of automatic zoom: ease toward the target (the same exponential feel as the follow
+// camera), then place the focus point. `dt` is seconds.
+export function stepAutoZoom(state, level, players, dt) {
+  const target = autoZoomTarget(level, players);
+  const d = Math.max(0, Math.min(0.1, Number.isFinite(dt) ? dt : 0));
+  if (!state.ready) { state.zoom = target; state.ready = true; }
+  else state.zoom += (target - state.zoom) * (1 - Math.exp(-3.2 * d));
+  state.target = target;
+  state.focusX = autoZoomFocus(level, players, state.zoom);
+  return state;
+}
+
 // §6.3: impact shake, 0.15 tile for 180 ms.
 export function impact(cam, amount = SHAKE_AMOUNT) {
   cam.shakeLeft = SHAKE_MS;
