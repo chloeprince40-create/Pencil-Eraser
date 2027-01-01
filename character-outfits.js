@@ -8,13 +8,15 @@ import { TAU, INK, OUTLINE, DETAIL_W, PAPER, BOOT, SOLE, highlight, facet, inked
 // Each pose is the same palm with a different set of fingers: `top` is where the fingertips reach,
 // `r` their radius and `xs` their centres. The valleys are true semicircles, so the outline scallops
 // smoothly at any size instead of pinching into a cusp.
+// §11 the hands are paws, not human hands: three fat rounded lobes on a wide palm, so at phone size
+// they read as a cartoon glove and never as fingers.
 const GLOVE_SHAPES = {
-  open: { r: 4.3, xs: [-12.0, 0, 12.0], tops: [-18.2, -20.8, -19.0] },
-  splay: { r: 3.9, xs: [-13.6, -4.6, 4.6, 13.6], tops: [-15.4, -18.8, -19.2, -15.8] },
-  fist: { r: 4.3, xs: [-10.2, 0, 10.2], tops: [-6.4, -7.4, -6.6] },
-  grip: { r: 4.3, xs: [-10.2, 0, 10.2], tops: [-7.2, -8.2, -7.4] },
-  point: { r: 4.3, xs: [-10.2, 0, 10.2], tops: [-23.4, -7.4, -6.6] },
-  thumb: { r: 4.3, xs: [-10.2, 0, 10.2], tops: [-6.4, -7.4, -6.6], up: true },
+  open: { r: 5.4, xs: [-10.4, 0, 10.4], tops: [-15.6, -18.0, -16.0] },
+  splay: { r: 5.0, xs: [-12.0, -4.0, 4.0, 12.0], tops: [-13.6, -16.4, -16.8, -14.0] },
+  fist: { r: 5.2, xs: [-9.4, 0, 9.4], tops: [-5.4, -6.4, -5.6] },
+  grip: { r: 5.2, xs: [-9.4, 0, 9.4], tops: [-6.2, -7.2, -6.4] },
+  point: { r: 5.2, xs: [-9.4, 0, 9.4], tops: [-21.0, -6.4, -5.6] },
+  thumb: { r: 5.2, xs: [-9.4, 0, 9.4], tops: [-5.4, -6.4, -5.6], up: true },
 };
 const PALM = { half: 13.0, top: -6.6, bottom: 9.0 };
 const THUMB = { x: 11.2, y: 1.6, r: 4.9 };
@@ -51,7 +53,7 @@ function glovePath(q, shape, fingers) {
 // §5 glove styles. Same hand underneath, so every pose still reads; only the material changes.
 export const GLOVE_STYLES = Object.freeze({
   // Paper-white cartoon gloves: the hands read as stationery, never as bare skin.
-  white: Object.freeze({ fill: '#FFFFFF', cuff: '#EDE6DA', fold: '#E9E2D6', knit: false }),
+  white: Object.freeze({ fill: '#FFFFFF', cuff: '#E4DACA', fold: '#EDE6DA', knit: false }),
   mitten: Object.freeze({ fill: '#E3C7AE', cuff: '#B6543F', fold: '#C9A78E', knit: true }),
   boxing: Object.freeze({ fill: '#C8453E', cuff: '#8E2B26', fold: '#A93830', knit: false }),
   magician: Object.freeze({ fill: '#F7F3E9', cuff: '#221C18', fold: '#DDD7C7', knit: false }),
@@ -77,7 +79,7 @@ export function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88, 
 function drawGloveBody(c, shape, st, detail, style = 'white') {
   const fingers = fingersOf(shape);
   // The cuff peeks out under the hand: drawn first, so the palm covers its top edge.
-  inked(c, (q) => q.roundRect(-8.6, PALM.bottom - 3.2, 17.2, 7.4, 3.2), st.cuff || st.fill, OUTLINE * 0.34);
+  inked(c, (q) => q.roundRect(-9.6, PALM.bottom - 2.6, 19.2, 8.6, 3.4), st.cuff || st.fill, OUTLINE * 0.34);
   c.beginPath();
   glovePath(c, shape, fingers);
   c.lineJoin = 'round';
