@@ -35,6 +35,7 @@ import {
   unlockedParts, isUnlocked, costOf, nextStep, stepsCrossed, priceOf, frameStepsCrossed, FRAME_STEPS,
 } from './unlocks.js';
 import { SOLID, isSolid, MAT, chapterOf, drawBoard } from './board-renderer.js';
+import { createAutoZoom, stepAutoZoom } from './camera.js';
 
 const TAU = Math.PI * 2;
 const $ = (id) => document.getElementById(id);
@@ -255,7 +256,7 @@ function setSound(on) {
 // The TV plays music whenever sound is on: on the room screen, the level select, and in play.
 // Browsers block audio until the first press, so the first press starts it.
 function ensureMusic() {
-  if (mode === 'tv' && soundOn) audio.startMusic(currentTrack());
+  if (mode === 'tv' && soundOn && !musicHold) audio.startMusic(currentTrack());
   refreshMusicHint();
 }
 // The TV shows a one-line prompt until the browser lets sound run: a press on the TV itself unlocks it.
@@ -269,7 +270,7 @@ function refreshMusicHint() {
 setInterval(() => {
   // Browsers silently block Web Audio until the first gesture on this page. As soon as the
   // context is running, start the score even if the first press happened before the TV was ready.
-  if (mode === 'tv' && soundOn && audio.running && !audio.playing) audio.startMusic(currentTrack());
+  if (mode === 'tv' && soundOn && !musicHold && audio.running && !audio.playing) audio.startMusic(currentTrack());
   refreshMusicHint();
 }, 600);
 function armAudio() {
@@ -296,7 +297,8 @@ let phoneSeq = 0;
 let phoneInputs = { 0: blankInput(), 1: blankInput() };
 let lastPhoneInput = { 0: null, 1: null };
 let lastPhoneInputTime = { 0: 0, 1: 0 };
-let pausedByUser = false, pausedByDrop = false, userPause = false;
+let pausedByUser = false, pausedByDrop = false, userPause = false, musicHold = false;
+let dropTimeAt = 0;   // the level clock when a player dropped, so the pause adds no time
 let overlayKind = '';
 let lastHudAt = 0, lastStepAt = 0, lastRubSfx = 0, lastEmptySfx = 0;
 let gameState = null;
@@ -670,7 +672,8 @@ function showSound(back) {
   const rb = $('resumeBtn');
   if (rb) rb.onclick = () => {
     if (!canResume) return;
-    userPause = false; pausedByUser = false;
+    userPause = false; pausedByUser = false; musicHold = false;
+    if (soundOn) audio.startMusic(currentTrack());
     clearInputs('resume');
     broadcast({ type: 'paused', paused: false, user: false });
     hideOverlay();
@@ -724,6 +727,9 @@ function onMessage(msg, code) {
     peerSlots.delete(msg.slot); readySlots.delete(msg.slot); peerCount = peerSlots.size;
     if (gameState && !clearScreen && !levelSelect) {
       pausedByDrop = true;
+      musicHold = true;
+      dropTimeAt = gameState.time;   // the clock held at the last frame both players were there
+      if (soundOn) audio.stopMusic();
       if (overlayKind !== 'clear' && overlayKind !== 'select' && overlayKind !== 'sound') showPaused();
     } else if (overlayKind === 'room') showRoomCode();
   }
@@ -732,22 +738,36 @@ function onMessage(msg, code) {
   syncHooks();
 }
 function onPeerJoin(joinedSlot) {
-  if (peerCount >= 2) { pausedByDrop = false; if (overlayKind === 'pause' && !pausedByUser) hideOverlay(); }
+  if (peerCount >= 2) {
+    const wasDrop = pausedByDrop;
+    pausedByDrop = false;
+    if (wasDrop) musicHold = false;
+    if (wasDrop && soundOn) audio.startMusic(currentTrack());
+    // The pause must not cost the pair any level time: the clock goes back to where it stopped.
+    if (wasDrop && gameState && Number.isFinite(dropTimeAt) && gameState.time > dropTimeAt) {
+      gameState.time = dropTimeAt;
+      simClock.reset(); lastTime = performance.now();
+    }
+    if (overlayKind === 'pause' && !pausedByUser) hideOverlay();
+  }
   else if (pausedByDrop && overlayKind === 'pause') showPaused();
   if (!started) showRoomCode();
   broadcastLooks();
   // Restore the live stage on a returning phone rather than leaving it on character selection.
-  if (gameState && started && (joinedSlot === 0 || joinedSlot === 1)) {
-    broadcastHud();
-    const L = LEVELS[currentLevel];
-    broadcast({
-      type: 'level', level: currentLevel + 1, name: L.name, lang,
-      inkStrokes: gameState.inkStrokes,
-      pencilPos: { x: gameState.players.pencil.x, y: gameState.players.pencil.y },
-      eraserPos: { x: gameState.players.eraser.x, y: gameState.players.eraser.y },
-    });
-  }
+  if (gameState && started && (joinedSlot === 0 || joinedSlot === 1)) broadcastStage();
   maybeStartGame();
+}
+// Send the live stage to the phones: same level, same ink, same places. A rejoin uses this too.
+function broadcastStage() {
+  if (!gameState) return;
+  broadcastHud();
+  const L = LEVELS[currentLevel];
+  broadcast({
+    type: 'level', level: currentLevel + 1, name: L.name, lang,
+    inkStrokes: gameState.inkStrokes,
+    pencilPos: { x: gameState.players.pencil.x, y: gameState.players.pencil.y },
+    eraserPos: { x: gameState.players.eraser.x, y: gameState.players.eraser.y },
+  });
 }
 function maybeStartGame() {
   if (mode !== 'tv' || started || peerCount < 2 || readySlots.size < 2) return;
@@ -844,7 +864,14 @@ function handlePhoneMsg(msg, fromSlot) {
   if (!msg) return;
   const s = (typeof msg.slot === 'number') ? msg.slot : fromSlot;
   if (msg.type === 'skin') { applySkin(s, msg); return; }
-  if (msg.type === 'ready') { readySlots.add(s); broadcastLooks(); if (!started) showRoomCode(); maybeStartGame(); return; }
+  if (msg.type === 'ready') {
+    readySlots.add(s); broadcastLooks();
+    if (!started) showRoomCode();
+    // A player who rejoins mid-level taps Ready after the TV has already sent the stage: send it
+    // again so the phone leaves the look page and lands on its pad, on the same level.
+    else if (gameState) broadcastStage();
+    maybeStartGame(); return;
+  }
   if (msg.type === 'input') {
     lastPhoneInput[s] = msg;
     lastPhoneInputTime[s] = Date.now();
@@ -942,6 +969,7 @@ function startLevel(i) {
   levelSelect = false;
   pausedByUser = false;
   pausedByDrop = false;
+  musicHold = false;
   userPause = false;
   clearInputs('level-start');
   gateVis.clear(); plateVis.clear(); prevFallKeys = new Set();
@@ -989,13 +1017,10 @@ const confCanvas = $('confetti');
 const confCtx = confCanvas.getContext('2d');
 let boardDirty = true;
 let dpr = 1;
-let manualCameraZoom = 1;
-
-function setManualZoom(value) {
-  manualCameraZoom = clamp(value, 0.75, 1.65);
-  const label = $('zoomResetBtn');
-  if (label) label.textContent = Math.round(manualCameraZoom * 100) + '%';
-}
+// The camera frames the pair on its own: closer when they are together on a step, wider when
+// they split or the stage is a big one. There is no manual zoom control any more.
+const autoZoom = createAutoZoom();
+let lastDrawAt = 0;
 
 function resizeCanvas() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1865,6 +1890,12 @@ function drawTv(now) {
   const LV = LEVELS[currentLevel];
   const cam = anim.camera;
   const W = LV.width, H = LV.height;
+  // Automatic zoom, one frame step: the level sets the default framing, the pair's position sets
+  // the rest, and the zoom always keeps both of them on screen.
+  const frameDt = lastDrawAt ? Math.min(0.1, Math.max(0, (now - lastDrawAt) / 1000)) : 0.016;
+  lastDrawAt = now;
+  stepAutoZoom(autoZoom, LV, V.players, frameDt);
+  const totalZoom = cam.zoom * autoZoom.zoom;
 
   // §47: shake only when something earned it, and never when reduced motion is asked for.
   const shake = reduceMotion ? 0 : FX.shakeNow();
@@ -1876,6 +1907,14 @@ function drawTv(now) {
 
   // The picture stays still: the gate weave is off, so the board never swims under the players.
   ctx.save();
+  // The whole scene zooms about the pair (automatic zoom), so the board and the cast stay locked.
+  if (Math.abs(totalZoom - 1) > 0.0001) {
+    const focusPx = ox + autoZoom.focusX * t;
+    const focusPy = oy + (H * t) / 2;
+    ctx.translate(focusPx, focusPy);
+    ctx.scale(totalZoom, totalZoom);
+    ctx.translate(-focusPx, -focusPy);
+  }
 
   // The reel behind play: sky/wall, far silhouettes, and the living mid props (§2.3).
   backdrop.drawBack({
@@ -1894,9 +1933,9 @@ function drawTv(now) {
   // §46: the camera follows, looks ahead, pushes in for the tool and the victory, and never tilts far.
   ctx.translate(sx, sy);
   const cxp = ox + (W * t) / 2, cyp = oy + (H * t) / 2;
-  if (cam.zoom !== 1 || cam.tilt || manualCameraZoom !== 1) {
+  if (cam.zoom !== 1 || cam.tilt) {
     ctx.translate(cxp, cyp);
-    ctx.scale(cam.zoom * manualCameraZoom, cam.zoom * manualCameraZoom);
+    ctx.scale(cam.zoom, cam.zoom);
     ctx.rotate(cam.tilt || 0);
     ctx.translate(-cxp, -cyp);
   }
@@ -3330,15 +3369,9 @@ function initTv() {
   startLoadingPage();
   $('phone').hidden = true;
   $('tvSoundBtn').addEventListener('click', () => setSound(!soundOn));
-  $('zoomOutBtn').addEventListener('click', () => setManualZoom(manualCameraZoom - 0.1));
-  $('zoomInBtn').addEventListener('click', () => setManualZoom(manualCameraZoom + 0.1));
-  $('zoomResetBtn').addEventListener('click', () => setManualZoom(1));
   // A dev can watch the music chain at any time; nothing is hidden behind a console.
   window.addEventListener('keydown', (e) => {
     if (e.key === 'a' || e.key === 'A') devAudio = !devAudio;
-    if (e.key === '+' || e.key === '=') setManualZoom(manualCameraZoom + 0.1);
-    if (e.key === '-' || e.key === '_') setManualZoom(manualCameraZoom - 0.1);
-    if (e.key === '0') setManualZoom(1);
   });
   $('tvRetryBtn').addEventListener('click', () => retryLevel());
   $('tvMenuBtn').innerHTML = ICON.menu;
