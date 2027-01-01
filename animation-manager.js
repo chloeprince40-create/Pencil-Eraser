@@ -170,7 +170,7 @@ function startLevel(self, opts = {}) {
   W.gag = null;
   if (typeof opts.chapter === 'number' && opts.chapter !== W.chapter) {
     W.chapter = opts.chapter;
-    W.chapterIntro = 0.0001; // a chapter gets its scene the first time it opens
+    W.chapterIntro = 0; // the chapter banner is gone: one clean level start only
   } else if (typeof opts.chapter === 'number') {
     W.chapter = opts.chapter;
   }
@@ -223,7 +223,7 @@ function note(self, ev) {
       if (kind) { const a = self.char[kind]; a.cine = { type: STATES.PORTAL_ENTER, t: 0.42 }; a.cineT = 0.42; enter(a, STATES.PORTAL_ENTER); }
       break;
     case 'CHAPTER_START':
-      W.chapterIntro = 0.0001;
+      W.chapterIntro = 0;
       break;
     default: break;
   }
