@@ -461,7 +461,14 @@ const audio = (() => {
     // A hidden tab or a suspended context gets no notes: the clock is parked just ahead of now so
     // the music picks up cleanly from the next step when the TV is visible (or resumed) again.
     const hidden = typeof document !== 'undefined' && document.hidden;
-    if (hidden || ctx.state !== 'running') {
+    if (hidden) {
+      mNext = Math.max(mNext, ctx.currentTime + 0.05);
+      return;
+    }
+    if (ctx.state !== 'running') {
+      // The browser can park the context by itself (screen dim, focus change). Ask it to resume
+      // and keep the clock just ahead so the music continues instead of stopping for good.
+      try { ensure(); } catch (e) { /* ignore */ }
       mNext = Math.max(mNext, ctx.currentTime + 0.05);
       return;
     }
@@ -475,7 +482,8 @@ const audio = (() => {
     // backgrounded tab) but the scheduler keeps running. Without this the first thing the player
     // hears is the whole backlog dumped at once, or nothing at all if the notes were swallowed.
     if (mNext < ctx.currentTime - 0.2) mNext = ctx.currentTime + 0.02;
-    while (mNext < ctx.currentTime + 0.13) {
+    // A generous scheduling horizon hides brief timer stalls on TV browsers under load.
+    while (mNext < ctx.currentTime + 0.45) {
       const swung = mStep % 2 ? mNext + stepS * swing : mNext;
       scheduleStep(track, mStep, swung);
       mStep = (mStep + 1) % LOOP;
@@ -510,11 +518,20 @@ const audio = (() => {
   // Coming back to a visible TV after the browser parked the music: pick the tune up again.
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && ctx && wanted && enabled && ctx.state === 'running' && mTimer) {
-        mNext = ctx.currentTime + 0.05;
-        fadeMusic(1, 0.3);
+      if (!document.hidden && ctx && wanted && enabled && mTimer) {
+        if (ctx.state !== 'running') { try { ensure(); } catch (e) { /* ignore */ } }
+        if (ctx.state === 'running') { mNext = ctx.currentTime + 0.05; fadeMusic(1, 0.3); }
       }
     });
+  }
+  // A tap or key press is a guaranteed way to wake a parked audio context.
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    const wake = () => {
+      if (!ctx) return;
+      if (ctx.state === 'suspended') { try { ensure(); } catch (e) { /* ignore */ } }
+    };
+    document.addEventListener('pointerdown', wake, { passive: true });
+    document.addEventListener('keydown', wake);
   }
 
   function startMusic(name) {
@@ -529,7 +546,7 @@ const audio = (() => {
     }
     mCycles = 0;
     mNext = ctx.currentTime + 0.06;
-    mTimer = setInterval(scheduler, 25);
+    mTimer = setInterval(scheduler, 20);
     fadeMusic(1, 0.4);
   }
 

@@ -110,6 +110,22 @@ test('drawFilm darkens the corners of the frame and still runs under reduced mot
   assert.doesNotThrow(() => drawFilm(c2, { w: 240, h: 160, time: 1.4, reduceMotion: true }));
 });
 
+
+test('drawFilm reuses its full-frame composite canvas across grain changes', () => {
+  resetFilmCaches();
+  let created = 0;
+  setCanvasFactory((w, h) => { created += 1; return createCanvas(w, h); });
+  const cv = createCanvas(240, 160);
+  const c = cv.getContext('2d');
+  for (const time of [0, 1 / 12, 2 / 12, 3 / 12]) {
+    drawFilm(c, { w: 240, h: 160, time, reduceMotion: false });
+  }
+  // Three grain tiles, one vignette, and one reusable composite; no per-grain-frame allocation.
+  assert.equal(created, 5);
+  resetFilmCaches();
+  setCanvasFactory((w, h) => createCanvas(w, h));
+});
+
 test('the film pass is seeded: no Math.random, and the only gradient is the cached vignette', () => {
   assert.ok(!/Math\.random\s*\(/.test(SRC), 'no Math.random in the film pass');
   const gradients = (SRC.match(/createRadialGradient|createLinearGradient/g) || []).length;
