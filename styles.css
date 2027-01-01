@@ -542,7 +542,6 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 
 
 /* ---------- Long Desk: mobile join lobby art direction ---------- */
-/* The join screen is a little stage set, not a floating login dialog. */
 #phone{
   background-color:#285E53;
   background-image:
@@ -763,19 +762,7 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 .surpriseBtn{flex:none;font-size:14px}
 
 
-/* ---------- gameplay polish: camera, pause and phone wardrobe ---------- */
-.cameraZoom{
-  position:absolute;z-index:5;right:clamp(10px,2vw,24px);bottom:clamp(10px,2vw,22px);
-  display:flex;align-items:center;gap:5px;padding:6px;border-radius:16px;
-  background:rgba(28,36,64,.78);border:1px solid rgba(255,255,255,.2);
-  box-shadow:0 6px 18px rgba(0,0,0,.2);backdrop-filter:blur(8px);
-}
-.cameraZoom button{
-  display:grid;place-items:center;min-width:42px;height:40px;padding:0 9px;border-radius:11px;
-  color:#fff;background:rgba(255,255,255,.12);font:800 22px/1 var(--display);
-}
-.cameraZoom button:active{transform:translateY(2px);background:rgba(255,255,255,.24)}
-.cameraZoom #zoomResetBtn{min-width:58px;font-size:13px;font-variant-numeric:tabular-nums}
+/* ---------- gameplay polish: pause and phone wardrobe ---------- */
 .pausePanel{
   overflow:hidden;border:1px solid rgba(255,255,255,.7);
   background:linear-gradient(145deg,#fff 0%,#F7F1E5 100%);
@@ -843,8 +830,6 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
   .lookCard span{font-size:13px}
   .lookTabs{gap:5px}
   .lookTab{padding:0 11px;font-size:14px}
-  .cameraZoom{right:8px;bottom:8px}
-  .cameraZoom button{min-width:36px;height:36px}
 }
 
 /* ---------- customiser clarity pass ---------- */
@@ -861,9 +846,8 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 }
 .lookCategory[hidden]{display:none}
 .lookPage[data-group="colour"] .lookCategory{background:rgba(96,64,6,.34);border-color:rgba(255,224,138,.55)}
-.lookCategoryIcon{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.2);font-size:15px}
-.lookPage[data-group="colour"] .lookCategoryIcon{background:#FFE08A;color:#5A4308}
 .lookPage[data-group="model"] .lookCategoryIcon{background:#FFF6DC;color:#25304A}
+.lookPage[data-group="colour"] .lookCategoryIcon{background:#FFE08A;color:#5A4308}
 .lookPage[data-group="colour"] .lookOpts{background:rgba(255,224,138,.08);border-radius:18px}
 .lookPage[data-group="model"] .lookOpts{background:rgba(255,255,255,.06);border-radius:18px}
 .lookOpts{grid-auto-rows:minmax(154px,auto);padding:8px 6px 16px;scroll-padding-bottom:16px}
@@ -887,5 +871,118 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
   .lookCategory{padding:6px 10px;font-size:14px}
   .lookTab{min-height:38px;font-size:13px;min-width:64px}
 }
-/* Zoom belongs to play only: it must never cover a pause or menu card. */
-body:not([data-screen="play"]) .cameraZoom{display:none}
+
+/* ---------- customiser rework: paper desk stage, one tab row, 3-up cards, compact footer ---------- */
+.phoneMain.look-mode{justify-content:flex-start;overflow:hidden;padding:clamp(6px,2vw,12px) clamp(8px,2.6vw,14px)}
+.phoneMain .lookPage{gap:8px;max-width:560px;height:100%}
+.phoneMain .lookHead{flex:none;display:flex;align-items:center;justify-content:center;gap:8px}
+.phoneMain .lookTitle{font-size:clamp(19px,5vw,24px);line-height:1.1;letter-spacing:-.01em;color:#FFF8EA;text-shadow:0 2px 0 rgba(12,30,26,.28)}
+.phoneMain .lookStage{
+  height:clamp(138px,22vh,200px);min-height:138px;flex:none;
+  border:2px solid rgba(255,255,255,.65);border-radius:24px;
+  background:
+    radial-gradient(rgba(160,120,40,.16) 1.5px,transparent 1.9px) 0 0/20px 20px,
+    linear-gradient(165deg,#FFFAEC 0%,#FFEFC8 56%,#F9DDA0 100%);
+  box-shadow:0 5px 0 rgba(28,36,64,.24),0 12px 22px rgba(12,30,26,.18);
+  overflow:hidden;
+}
+.phoneMain .lookStage::after{display:none}
+.phoneMain #lookPreview{position:absolute;inset:0;width:100%;height:100%}
+.phoneMain .lookTape{
+  position:absolute;top:-6px;z-index:2;width:48px;height:17px;border-radius:2px;
+  background:rgba(255,255,255,.78);border:1px solid rgba(160,120,40,.28);
+  box-shadow:0 2px 4px rgba(90,60,10,.14);
+}
+.phoneMain .lookTapeL{left:16px;transform:rotate(-7deg)}
+.phoneMain .lookTapeR{right:16px;transform:rotate(6deg);background:rgba(255,224,138,.86)}
+.phoneMain .lookTests{
+  position:static;flex:none;display:flex;align-items:center;gap:6px;margin:0;padding:0 2px;
+}
+.phoneMain .lookTryLabel{
+  flex:none;margin-right:2px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  color:rgba(255,255,255,.82);
+}
+.phoneMain .lookTests .testBtn{
+  flex:1;min-height:40px;padding:0 8px;border-radius:13px;border:1px solid rgba(37,48,74,.08);
+  background:rgba(255,255,255,.93);color:#25304A;font:800 14px/1 var(--display);
+  box-shadow:0 3px 0 rgba(28,36,64,.2);
+}
+.phoneMain .lookTests .testBtn.on{background:#25304A;color:#FFF8EA;transform:translateY(1px);box-shadow:0 1px 0 rgba(28,36,64,.2)}
+.phoneMain .lookTabs{
+  flex:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding:2px 2px 6px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.phoneMain .lookTabs::-webkit-scrollbar{display:none}
+.phoneMain .lookTab{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-width:0;min-height:40px;padding:0 13px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.25);background:rgba(18,45,39,.26);
+  color:#FFF8EA;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:none;
+}
+.phoneMain .lookTab::before{font-size:13px;line-height:1;color:#FFE08A}
+.phoneMain .lookTab[data-layer="model"]::before{content:"◈";color:#FFD666}
+.phoneMain .lookTab[data-layer="finish"]::before,.phoneMain .lookTab[data-layer="sleeve"]::before{content:"●"}
+.phoneMain .lookTab[data-layer="face"]::before{content:"☺"}
+.phoneMain .lookTab[data-layer="eyes"]::before{content:"◉"}
+.phoneMain .lookTab[data-layer="gloves"]::before{content:"❖"}
+.phoneMain .lookTab[data-layer="shoes"]::before{content:"▲"}
+.phoneMain .lookTab[data-layer="topper"]::before{content:"★"}
+.phoneMain .lookTab[data-layer="sticker"]::before{content:"✿"}
+.phoneMain .lookTab[data-layer="trail"]::before{content:"≋"}
+.phoneMain .lookTab[data-layer="ghost"]::before{content:"☁"}
+.phoneMain .lookTab[data-layer="dance"]::before{content:"♪"}
+.phoneMain .lookTab.on{background:#FFF6DC;color:#25304A;border-color:#fff;box-shadow:0 3px 0 rgba(28,36,64,.26)}
+.phoneMain .lookTab[data-layer="model"].on{background:#FFF6DC;color:#25304A}
+.phoneMain .lookTab[data-layer="finish"].on,.phoneMain .lookTab[data-layer="sleeve"].on{background:#FFE08A;color:#3A2A05}
+.phoneMain .lookCategory{padding:6px 11px;margin:0 1px;border-radius:12px;font-size:13px;gap:7px}
+.phoneMain .lookCategoryIcon{width:22px;height:22px;border-radius:7px;font-size:13px}
+.phoneMain .lookOpts{
+  flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-auto-rows:max-content;gap:8px;padding:3px 2px 12px;overflow-y:auto;align-content:start;
+  background:transparent!important;border-radius:0!important;overscroll-behavior:contain;
+}
+.phoneMain .lookCard{
+  height:clamp(112px,31vw,142px);min-height:0;aspect-ratio:auto;padding:8px 4px 5px;gap:1px;border-radius:18px;
+  border:2px solid rgba(37,48,74,.08);overflow:hidden;justify-content:flex-start;
+  background:linear-gradient(180deg,#FFFFFF,#F7F2E7);
+  box-shadow:0 3px 0 rgba(37,48,74,.14);
+}
+.phoneMain .lookCard canvas{flex:1 1 0;width:100%;height:0;min-height:0;max-height:none;margin-top:5px;display:block;object-fit:contain}
+.phoneMain .lookCard span{flex:none;font-size:clamp(11px,3vw,13px);line-height:1.12;font-weight:800;color:#25304A}
+.phoneMain .lookCard-model::before,.phoneMain .lookCard-finish::before,.phoneMain .lookCard-sleeve::before{
+  top:4px;left:10px;right:10px;height:4px;border-radius:4px;
+}
+.phoneMain .lookCard canvas{margin-top:4px}
+.phoneMain .lookCard.on{
+  border-color:var(--action);transform:translateY(-2px);
+  box-shadow:inset 0 0 0 2px var(--action),0 4px 0 rgba(37,48,74,.18);
+}
+.phoneMain .lookCard.on::after{top:4px;right:4px;width:19px;height:19px;box-shadow:0 0 0 2px #fff}
+.phoneMain .lookCard:active{transform:translateY(0);box-shadow:0 1px 0 rgba(37,48,74,.14)}
+.phoneMain .lookCard .lockText{font-size:10px;line-height:1.1}
+.phoneMain .lookSubHead{
+  grid-column:1/-1;justify-self:start;margin:4px 0 0;padding:4px 11px;border-radius:999px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+  color:#FFF8EA;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+}
+.phoneMain .lookFooter{flex:none;display:flex;flex-direction:column;gap:6px;padding:0;background:transparent}
+.phoneMain .lookHint{min-height:15px;font-size:12px;font-weight:800;letter-spacing:.02em;color:rgba(255,255,255,.92);text-align:center}
+.phoneMain .lookFootBtns{display:flex;gap:8px;align-items:stretch}
+.phoneMain .lookFootBtns .surpriseBtn{
+  flex:0 0 42%;min-height:48px;padding:0 10px;border-radius:16px;font-size:15px;font-weight:800;
+  background:rgba(255,255,255,.94);color:#25304A;box-shadow:0 4px 0 rgba(28,36,64,.22);
+}
+.phoneMain .lookFootBtns #lookDone{flex:1;min-height:48px;padding:0 12px;border-radius:16px;font-size:19px}
+@media (max-height:700px){
+  .phoneMain .lookStage{height:clamp(108px,16vh,140px);min-height:108px}
+  .phoneMain .lookCard{height:clamp(100px,27vw,124px)}
+  .phoneMain .lookFootBtns .surpriseBtn,.phoneMain .lookFootBtns #lookDone{min-height:44px}
+}
+
+/* Body cards show the whole character, so they get two wider columns; accessories stay three-up. */
+.phoneMain .lookPage[data-group="model"] .lookOpts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.phoneMain .lookPage[data-group="model"] .lookCard{height:clamp(146px,40vw,190px)}
+.phoneMain .lookPage[data-group="model"] .lookCard span{font-size:clamp(13px,3.4vw,15px)}
+@media (max-height:700px){
+  .phoneMain .lookPage[data-group="model"] .lookCard{height:clamp(124px,34vw,158px)}
+}
