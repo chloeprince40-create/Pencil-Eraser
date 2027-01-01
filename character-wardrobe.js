@@ -7,7 +7,7 @@ export function sticker(c, id, x, y, detail, tint) {
   const edge = tint || '#2F5BEA';
   c.save();
   c.translate(x, y);
-  c.scale(0.85, 0.85);
+  c.scale(1.0, 1.0);
   const flat = (pts, colour) => fillPts(c, pts, colour);
   const under = (pts) => {
     c.save();
@@ -61,10 +61,17 @@ export function topper(c, role, id, x, y, detail, time = 0) {
   if (!id || id === 'none' || detail < 2) return;
   c.save();
   c.translate(x, y + 4);
-  // §5's hats are worn, not balanced: they sit a little lower and a little larger than the card
-  // toppers that were designed to perch on the very tip.
+  // §5's hats are worn, not balanced: they sit on the crown and are drawn large enough to read at
+  // gameplay size. Mo is shorter, so his hat sits a little higher to stay clear of his brows.
   const worn = id === 'bowler' || id === 'aviator' || id === 'chef' || id === 'pirate' || id === 'crown';
-  if (worn) { c.translate(0, 4); c.scale(1.12, 1.12); }
+  if (worn) {
+    c.translate(0, role === 'eraser' ? -5 : 2);
+    const s = role === 'eraser' ? 1.45 : 1.55;
+    c.scale(s, s);
+  } else {
+    c.translate(0, role === 'eraser' ? -3 : 1);
+    c.scale(1.2, 1.2);
+  }
   const flat = (pts, colour) => fillPts(c, pts, colour);
   const under = (pts, colour) => {
     c.save();
