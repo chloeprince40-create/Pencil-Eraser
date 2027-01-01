@@ -713,13 +713,13 @@ function onMessage(msg, code) {
     else {
       slot = msg.slot; window.slot = slot;
       playerId = msg.playerId; localStorage.setItem('pe_pid', playerId); try { localStorage.setItem('pe_last_code', code); } catch (e) { /* storage off */ }
-      onPhoneWelcome(msg);
+      onPhoneWelcome(msg, code);
     }
     return;
   }
   if (mode === 'phone') { onPhoneSideMessage(msg, code); return; }
   // ----- TV side -----
-  if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(); }
+  if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(msg.slot); }
   if (msg.type === 'peer_drop') {
     peerSlots.delete(msg.slot); readySlots.delete(msg.slot); peerCount = peerSlots.size;
     if (gameState && !clearScreen && !levelSelect) {
@@ -731,11 +731,22 @@ function onMessage(msg, code) {
   if (pm) handlePhoneMsg(pm.msg, pm.slot);
   syncHooks();
 }
-function onPeerJoin() {
+function onPeerJoin(joinedSlot) {
   if (peerCount >= 2) { pausedByDrop = false; if (overlayKind === 'pause' && !pausedByUser) hideOverlay(); }
   else if (pausedByDrop && overlayKind === 'pause') showPaused();
   if (!started) showRoomCode();
   broadcastLooks();
+  // Restore the live stage on a returning phone rather than leaving it on character selection.
+  if (gameState && started && (joinedSlot === 0 || joinedSlot === 1)) {
+    broadcastHud();
+    const L = LEVELS[currentLevel];
+    broadcast({
+      type: 'level', level: currentLevel + 1, name: L.name, lang,
+      inkStrokes: gameState.inkStrokes,
+      pencilPos: { x: gameState.players.pencil.x, y: gameState.players.pencil.y },
+      eraserPos: { x: gameState.players.eraser.x, y: gameState.players.eraser.y },
+    });
+  }
   maybeStartGame();
 }
 function maybeStartGame() {
@@ -978,6 +989,13 @@ const confCanvas = $('confetti');
 const confCtx = confCanvas.getContext('2d');
 let boardDirty = true;
 let dpr = 1;
+let manualCameraZoom = 1;
+
+function setManualZoom(value) {
+  manualCameraZoom = clamp(value, 0.75, 1.65);
+  const label = $('zoomResetBtn');
+  if (label) label.textContent = Math.round(manualCameraZoom * 100) + '%';
+}
 
 function resizeCanvas() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1874,9 +1892,9 @@ function drawTv(now) {
   // §46: the camera follows, looks ahead, pushes in for the tool and the victory, and never tilts far.
   ctx.translate(sx, sy);
   const cxp = ox + (W * t) / 2, cyp = oy + (H * t) / 2;
-  if (cam.zoom !== 1 || cam.tilt) {
+  if (cam.zoom !== 1 || cam.tilt || manualCameraZoom !== 1) {
     ctx.translate(cxp, cyp);
-    ctx.scale(cam.zoom, cam.zoom);
+    ctx.scale(cam.zoom * manualCameraZoom, cam.zoom * manualCameraZoom);
     ctx.rotate(cam.tilt || 0);
     ctx.translate(-cxp, -cyp);
   }
@@ -2422,21 +2440,27 @@ let phoneInkStrokes = [];
 let phoneGrid = null;
 
 let phoneReady = false;
-function onPhoneWelcome(msg) {
+function onPhoneWelcome(msg, code) {
   phoneSlot = msg.slot;
   phoneChar = msg.character;
   $('phone').dataset.role = phoneChar;
   phoneLook = loadLook(phoneChar);
-  phoneReady = false;
+  const readyKey = 'pe_ready_' + code + '_' + playerId;
+  let wasReady = phoneReady;
+  try { wasReady = wasReady || localStorage.getItem(readyKey) === '1'; } catch (e) { /* storage off */ }
+  phoneReady = !!msg.resumed && wasReady;
   sendLook();
   $('joinPanel').hidden = true;
   refreshPhoneTexts();
-  showLookPage(true);
+  showLookPage(!phoneReady);
+  if (phoneReady) sendReady();
   showPhoneMsg('');
 }
 // The customize page is the main menu of the phone: the look is picked here, before the level, and Ready starts the wait.
 function showLookPage(on) {
   $('lookPage').hidden = !on;
+  const phoneMain = document.querySelector('.phoneMain');
+  if (phoneMain) phoneMain.classList.toggle('look-mode', !!on);
   $('padCard').hidden = on;
   $('controller').hidden = on;
   const top = $('phoneTop');
@@ -2454,6 +2478,7 @@ function showLookPage(on) {
   drawPadPreview(performance.now());
 }function pressReady() {
   phoneReady = true;
+  try { localStorage.setItem('pe_ready_' + (localStorage.getItem('pe_last_code') || '') + '_' + playerId, '1'); } catch (e) { /* storage off */ }
   buzz('ready');
   sendLook(); // the final look goes first, so the TV has it even if quick taps were rate-limited
   sendReady();
@@ -2642,6 +2667,7 @@ function renderLookPanel() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'lookTab' + (t.key === phoneLayer ? ' on' : '');
+      b.dataset.layer = t.key;
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(t.key === phoneLayer));
       b.textContent = tabLabel(role, t.key);
@@ -2679,11 +2705,13 @@ function surpriseLook(role) {
     const options = LOOK_PARTS[role][layer].filter((v) => isUnlocked(role, layer, v, teamStars, teamFrames));
     return options.length ? options[Math.floor(Math.random() * options.length)] : DEFAULT_LOOK[role][layer];
   };
-  const next = { ...(phoneLook || DEFAULT_LOOK[role]) };
-  const layering = Object.keys(LOOK_PARTS[role]).filter((l) => l !== 'model');
-  // Three slots change per press: enough to look new, without losing the character's identity.
-  for (let i = 0; i < 3 && layering.length; i++) {
-    const layer = layering[Math.floor(Math.random() * layering.length)];
+  // Rebuild every slot from earned parts. This also replaces previously saved locked items,
+  // instead of accidentally carrying them into a "Surprise me" result.
+  const next = { ...DEFAULT_LOOK[role] };
+  next.model = pick('model');
+  Object.assign(next, modelPreset(role, next.model) || {});
+  for (const layer of Object.keys(LOOK_PARTS[role])) {
+    if (layer === 'model') continue;
     next[layer] = pick(layer);
   }
   return cleanLook(role, next);
@@ -3285,6 +3313,9 @@ function initTv() {
   startLoadingPage();
   $('phone').hidden = true;
   $('tvSoundBtn').addEventListener('click', () => setSound(!soundOn));
+  $('zoomOutBtn').addEventListener('click', () => setManualZoom(manualCameraZoom - 0.1));
+  $('zoomInBtn').addEventListener('click', () => setManualZoom(manualCameraZoom + 0.1));
+  $('zoomResetBtn').addEventListener('click', () => setManualZoom(1));
   // A dev can watch the music chain at any time; nothing is hidden behind a console.
   window.addEventListener('keydown', (e) => { if (e.key === 'a' || e.key === 'A') devAudio = !devAudio; });
   $('tvRetryBtn').addEventListener('click', () => retryLevel());
