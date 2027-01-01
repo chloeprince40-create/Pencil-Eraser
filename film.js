@@ -172,11 +172,20 @@ export function drawFilm(ctx, frame) {
   // tile changes (12 a second). Each frame then costs one drawImage instead of three full-screen
   // passes, which keeps the TV smooth on an older browser.
   const index = reduce ? 0 : Math.floor(time * FILM.grainFps) % FILM.grainTiles;
-  const key = Math.round(w) + 'x' + Math.round(h) + ':' + index + (reduce ? ':r' : '');
-  if (!overlay || overlay.key !== key) {
+  const sizeKey = Math.round(w) + 'x' + Math.round(h);
+  const key = sizeKey + ':' + index + (reduce ? ':r' : '');
+  // Keep one correctly sized composite canvas and repaint it as the grain tile advances.
+  // Allocating a full-screen canvas every 83 ms creates avoidable garbage-collection spikes.
+  if (!overlay || overlay.sizeKey !== sizeKey) {
     const cv = makeCanvas(Math.round(w), Math.round(h));
     if (!cv) return;
+    overlay = { key: '', sizeKey, canvas: cv };
+  }
+  if (overlay.key !== key) {
+    const cv = overlay.canvas;
     const oc = cv.getContext('2d');
+    oc.setTransform(1, 0, 0, 1, 0, 0);
+    oc.clearRect(0, 0, cv.width, cv.height);
     const tile = filmGrainTile(index);
     if (tile) {
       let patterns = patternCache.get(oc);
@@ -195,7 +204,7 @@ export function drawFilm(ctx, frame) {
       vignette = buildVignette(cv.width, cv.height);
     }
     if (vignette) oc.drawImage(vignette.canvas, 0, 0, cv.width, cv.height);
-    overlay = { key, canvas: cv };
+    overlay.key = key;
   }
   ctx.drawImage(overlay.canvas, 0, 0, w, h);
 }
