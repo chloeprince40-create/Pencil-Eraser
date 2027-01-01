@@ -5,19 +5,19 @@ import { TAU, INK, OUTLINE, DETAIL_W, PAPER, BOOT, SOLE, highlight, facet, inked
 // A cartoon glove: one silhouette traced round the palm, with three finger bumps, a thumb and a
 // flared cuff underneath. Drawing the hand as a single closed path is what keeps the outline clean —
 // a pile of separately-stroked circles reads as a fluffy blob at phone size.
-// Each pose is the same palm with a different set of fingers: `top` is where the fingertips reach,
-// `r` their radius and `xs` their centres. The valleys are true semicircles, so the outline scallops
-// smoothly at any size instead of pinching into a cusp.
+// A glove here is a mitten: one rounded dome on a palm, one thumb, one cuff. No fingers — the leads
+// are stationery, and three human fingers on a block of rubber read as a costume, not a character.
+// Each pose changes the dome (how high, how wide) so a clip still reads without drawing a hand.
 const GLOVE_SHAPES = {
-  open: { r: 4.3, xs: [-12.0, 0, 12.0], tops: [-18.2, -20.8, -19.0] },
-  splay: { r: 3.9, xs: [-13.6, -4.6, 4.6, 13.6], tops: [-15.4, -18.8, -19.2, -15.8] },
-  fist: { r: 4.3, xs: [-10.2, 0, 10.2], tops: [-6.4, -7.4, -6.6] },
-  grip: { r: 4.3, xs: [-10.2, 0, 10.2], tops: [-7.2, -8.2, -7.4] },
-  point: { r: 4.3, xs: [-10.2, 0, 10.2], tops: [-23.4, -7.4, -6.6] },
-  thumb: { r: 4.3, xs: [-10.2, 0, 10.2], tops: [-6.4, -7.4, -6.6], up: true },
+  open: { r: 9.8, xs: [0.2], tops: [-12.6] },
+  splay: { r: 10.4, xs: [0.2], tops: [-10.8] },
+  fist: { r: 9.6, xs: [0.2], tops: [-4.4] },
+  grip: { r: 9.6, xs: [0.2], tops: [-5.2] },
+  point: { r: 4.6, xs: [7.2], tops: [-21.0] },
+  thumb: { r: 9.6, xs: [0.2], tops: [-4.4], thumbAt: { x: 11.6, y: -0.6, r: 5.8 } },
 };
 const PALM = { half: 13.0, top: -6.6, bottom: 9.0 };
-const THUMB = { x: 11.2, y: 1.6, r: 4.9 };
+const THUMB = { x: 12.0, y: 2.6, r: 5.4 };
 
 function fingersOf(shape) {
   return shape.xs.map((x, i) => ({ x, top: shape.tops[i], r: shape.r }));
@@ -41,8 +41,13 @@ function glovePath(q, shape, fingers) {
     }
     q.arc(f.x, f.top + f.r, f.r, Math.PI, 0);
   }
-  q.quadraticCurveTo(fN.x + fN.r + 1.0, fN.top + fN.r + 1.6, THUMB.x + THUMB.r * 0.5, THUMB.y - THUMB.r * 1.05);
-  q.arc(THUMB.x, THUMB.y, THUMB.r, -Math.PI * 0.55, Math.PI * 0.5);
+  // The thumb: the curve has to land exactly where the arc starts, or the join reads as a hook.
+  const thumb = shape.thumbAt || THUMB;
+  const a0 = -Math.PI * 0.55;
+  const sx = thumb.x + Math.cos(a0) * thumb.r;
+  const sy = thumb.y + Math.sin(a0) * thumb.r;
+  q.quadraticCurveTo(thumb.x - thumb.r * 0.55, Math.min(fN.top + fN.r * 0.7, sy - thumb.r * 0.3), sx, sy);
+  q.arc(thumb.x, thumb.y, thumb.r, a0, Math.PI * 0.5);
   q.quadraticCurveTo(PALM.half + 0.6, PALM.bottom - 4.6, PALM.half - 0.8, PALM.bottom - 0.6);
   q.quadraticCurveTo(0, PALM.bottom + 2.6, -PALM.half * 0.92, PALM.bottom - 1.0);
   q.closePath();
@@ -59,7 +64,6 @@ export const GLOVE_STYLES = Object.freeze({
 
 // The glove: cuff, silhouette, then two knuckle marks and a shine. Everything else stays flat.
 export function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88, style = 'white') {
-  if (shape === 'thumb') { thumbGlove(c, x, y, angle, scale, detail, style); return; }
   if (style === 'boxing') { boxingGlove(c, x, y, angle, scale, detail); return; }
   if (style === 'mitten') { mittenGlove(c, x, y, angle, scale, detail); return; }
   const st = GLOVE_STYLES[style] || GLOVE_STYLES.white;
@@ -111,30 +115,6 @@ function drawGloveBody(c, shape, st, detail, style = 'white') {
     if (style === 'magician') facet(c, (q) => q.arc(1.4, -2.6, 1.4, 0, TAU), '#E9B84A');
     c.restore();
   }
-  if (shape.up) {
-    // Thumbs up: one standing capsule on the fist's outer side, drawn over the hand so its own
-    // ink edge reads as a thumb in front of the fingers.
-    const tx = PALM.half - 4.6;
-    inked(c, (q) => q.roundRect(tx, -20.6, 7.6, 18.0, 3.8), st.fill, OUTLINE * 0.4);
-    if (detail >= 2) {
-      detailLine(c, (q) => {
-        q.moveTo(tx + 1.0, -6.2);
-        q.lineTo(tx + 6.6, -6.2);
-      }, 1.7, INK, 0.3);
-      highlight(c, tx + 1.4, -18.0, 2.2, 7.2, 0.35);
-    }
-  }
-}
-
-// A fist with the thumb up: one extra bump above the knuckles, same cuff and outline weight.
-function thumbGlove(c, x, y, angle, scale, detail, style) {
-  const st = GLOVE_STYLES[style] || GLOVE_STYLES.white;
-  c.save();
-  c.translate(x, y);
-  c.rotate(angle);
-  c.scale(scale, scale);
-  drawGloveBody(c, GLOVE_SHAPES.thumb, st, detail, style);
-  c.restore();
 }
 
 // A wool mitten: one fat pocket, a thumb, and three knitted ribs on the cuff.

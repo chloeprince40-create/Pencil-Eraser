@@ -462,6 +462,7 @@ function showClear() {
     <div class="panel clearPanel">
       <div class="kicker">${L.finale ? T('theEnd') : L.name}</div>
       <h1>${L.finale ? T('beginning') : T('madeIt')}</h1>
+      <canvas id="clearPair" width="420" height="180" aria-hidden="true"></canvas>
       <div class="clearStars">
         <canvas id="clearDot" width="160" height="160" aria-hidden="true"></canvas>
         <div class="starsBig stars anim">${[0, 1, 2].map((i) => `<span class="mark ${i < st ? 'on' : ''}" style="animation-delay:${0.18 + i * 0.18}s"></span>`).join('')}</div>
@@ -485,6 +486,8 @@ function showClear() {
     </div>`, 'clear');
   const dc = $('clearDot');
   if (dc) drawDot(dc.getContext('2d'), dc.width / 2, dc.height * 0.42, dc.width * 0.9, {}, { time: performance.now() / 1000 });
+  const cp = $('clearPair');
+  if (cp) drawClearPair(cp.getContext('2d'), cp.width, cp.height, performance.now() / 1000);
   const uc = $('unlockCv');
   if (uc) {
     const shown = unlockPreview(crossed.length ? crossed[crossed.length - 1].stars : 0);
@@ -497,6 +500,37 @@ function showClear() {
   broadcast({ type: 'vibrate' });
   broadcastHud();
 }
+// The clear screen used to be a stack of text on a white card. The pair standing on it — cheering,
+// bobbing, with their own contact shadows — is what makes it read as the end of a stage rather than
+// a receipt. Pure drawing: no state, no timers, so the screen can be repainted at any moment.
+function drawClearPair(c, w, h, t) {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, w, h);
+  // A pale desk line for them to stand on.
+  c.save();
+  c.globalAlpha = 0.5;
+  c.fillStyle = '#E6DDC9';
+  c.beginPath();
+  c.ellipse(w / 2, h - 10, w * 0.34, 7, 0, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+  const parts = [
+    { role: 'pencil', x: w * 0.33, scale: 0.74, phase: 0 },
+    { role: 'eraser', x: w * 0.67, scale: 0.86, phase: 1.7 },
+  ];
+  for (const part of parts) {
+    const bob = Math.max(0, Math.sin(t * 3.2 + part.phase));
+    c.save();
+    c.translate(part.x, h - 14);
+    c.scale(part.scale, part.scale);
+    drawCharacter(c, part.role, SKIN[part.role], {
+      expression: 'cheer', armLift: 0.82, handL: 'splay', handR: 'splay',
+      bodyY: -bob * 5, squash: bob * 0.12,
+    }, { time: t, detail: 3, reduceMotion });
+    c.restore();
+  }
+}
+
 // The drawing of whatever the last star step unlocked, for the clear screen (spec §9.9).
 function unlockPreview(stars) {
   const look = { ...cleanLook('pencil', SKIN.pencil) };
@@ -2582,13 +2616,23 @@ function scheduleLookSend() { clearTimeout(lookSendTimer); lookSendTimer = setTi
 let lookSwap = null;
 
 // The pose a test button holds for a moment (spec §7.5).
+let heldTest = null;
 function testPose() {
-  if (!lookTest) return null;
+  if (!lookTest && !heldTest) return null;
+  // A held button keeps the audition running; a tap runs it once for a moment.
+  if (heldTest) lookTest = { pose: heldTest, at: performance.now() };
   const age = (performance.now() - lookTest.at) / 1000;
-  if (age > 1.4) { lookTest = null; return null; }
-  if (lookTest.pose === 'walk') return { walk: 6 + age * 8, expression: 'happy' };
-  if (lookTest.pose === 'tool') return { tool: 1, lean: 0.12, expression: 'focus' };
-  return { cheer: 1, armLift: 0.9, expression: 'cheer' };
+  if (!heldTest && age > 1.6) { lookTest = null; return null; }
+  if (lookTest.pose === 'walk') {
+    // A real walk cycle: the legs stride, the body bobs, and she looks where she is going.
+    return { walk: 1, stepPhase: age * 9.5, bodyY: -Math.abs(Math.sin(age * 9.5)) * 3, expression: 'happy', lookX: 0.5 };
+  }
+  if (lookTest.pose === 'tool') {
+    // Drawing: the front hand reaches out and moves, so the Draw button shows a stroke, not a pose.
+    return { tool: 0.55 + 0.4 * Math.sin(age * 5.2), lean: 0.1, handR: 'point', expression: 'focus', lookY: 0.5 };
+  }
+  // Cheer: both arms up, a little hop, and a grin.
+  return { armLift: 0.9, bodyY: -Math.abs(Math.sin(age * 6.4)) * 7, handL: 'splay', handR: 'splay', expression: 'cheer' };
 }
 
 function candidateLook(role, layer, value) {
@@ -2792,7 +2836,14 @@ function drawLookPreviewFrame(now) {
   const role = phoneChar || 'pencil';
   const t = now / 1000;
   drawLookStage(c, w, h, t);
-  const pose = { ...(testPose() || {}), ...(hopPose(now) || {}) };
+  const breathing = Math.sin(t * 1.9) * 0.5 + 0.5;
+  const idle = {
+    bodyY: -breathing * 1.8,
+    lookX: Math.sin(t * 0.62) * 0.45,
+    lookY: Math.sin(t * 0.41) * 0.2 - 0.1,
+    blink: (t % 3.6) < 0.11,
+  };
+  const pose = { ...idle, ...(testPose() || {}), ...(hopPose(now) || {}) };
   if (!lookSwap) {
     // §5: the three motion slots audition on the stage — the ghost floats, the dance loops, the
     // trail streams behind a short walk.
@@ -3209,12 +3260,23 @@ function initPhone() {
   });
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
   document.querySelectorAll('.testBtn').forEach((b) => {
-    bindTap(b.id, () => {});
-    b.addEventListener('click', () => {
-      lookTest = { pose: b.dataset.test, at: performance.now() };
+    const start = (e) => {
+      if (e && e.cancelable) e.preventDefault();
+      heldTest = b.dataset.test;
+      lookTest = { pose: heldTest, at: performance.now() };
       document.querySelectorAll('.testBtn').forEach((o) => o.classList.toggle('on', o === b));
-      setTimeout(() => b.classList.remove('on'), 1400);
-    });
+      audio.sfx('tap');
+    };
+    const stop = () => {
+      if (heldTest === b.dataset.test) heldTest = null;
+      b.classList.remove('on');
+    };
+    b.addEventListener('pointerdown', start);
+    b.addEventListener('pointerup', stop);
+    b.addEventListener('pointercancel', stop);
+    b.addEventListener('pointerleave', stop);
+    b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') start(e); });
+    b.addEventListener('keyup', stop);
   });
   setInterval(sendPhoneInput, 80);
   setInterval(sendHeartbeat, 10000);

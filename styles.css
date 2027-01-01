@@ -732,3 +732,90 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 .frameFound{margin:2px 0 0;font-weight:700;font-size:15px;color:var(--graphite)}
 .frameUnlock{margin-top:8px}
 .surpriseBtn{flex:none;font-size:14px}
+
+/* ---------- Phone polish: the customiser is a grid that cannot collapse ---------- */
+/* The look page was a flex column whose options area carried `min-height:0`; on a real phone the
+   grid got whatever height was left over, which was often nothing, so the cells collapsed to a
+   sliver under the tabs. A grid with one explicit `minmax(0,1fr)` row, a floored stage and a
+   floor on the options row keeps whole cells on screen at every phone size. */
+.lookPage{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;min-height:0;max-width:560px}
+.lookTitle{font-size:clamp(19px,5.2vw,26px);margin:0;line-height:1.1}
+.lookStage{
+  height:clamp(176px,25vh,286px);min-height:0;border-radius:18px;
+  box-shadow:0 6px 0 rgba(20,40,32,.22),0 14px 26px rgba(10,30,25,.18);
+}
+.lookStage::after{height:22%;background:rgba(255,255,255,.14)}
+.lookTabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;overflow:visible}
+.lookTab{
+  min-width:0;min-height:42px;padding:0 4px;border-radius:11px;
+  font-size:clamp(10px,2.9vw,14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.lookOpts{
+  grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;padding:2px 2px 10px;
+  align-content:start;min-height:0;overscroll-behavior:contain;
+}
+.lookCard{min-height:0;aspect-ratio:auto;padding:7px 5px 6px;gap:4px;border-radius:15px}
+.lookCard canvas{width:100%;height:auto;aspect-ratio:1}
+.lookCard span{font-size:12px;line-height:1.1}
+.lookCard.on{box-shadow:0 0 0 3px #2F5BEA,0 6px 0 rgba(20,40,32,.22)}
+.lookCard.locked{background:rgba(255,255,255,.5)}
+.lookFooter{gap:5px}
+.lookFooter .btn{min-height:50px;font-size:19px}
+.lookTests{gap:5px;right:7px;bottom:7px}
+.testBtn{min-height:38px;padding:0 10px;font-size:13px;border-radius:9px;box-shadow:0 3px 0 rgba(28,36,64,.2)}
+.testBtn.on{background:#25304A;color:#FFF6E2}
+@media(max-height:660px){
+  .lookStage{height:150px}
+  .lookCard span{font-size:11px}
+  .lookFooter .btn{min-height:44px;font-size:17px}
+}
+
+/* ---------- Join panel: fewer words, more contrast, and no folding corner ---------- */
+/* The room-code field pushed its own text sideways (letter-spacing with a left-only padding), and
+   the panel's painted corner read as a white smear over the button row. Both are gone. */
+.joinBrand::after{content:none}
+.joinPanel::after{content:none}
+.joinTag{font-size:14px;color:#5E5B50;margin:0}
+.joinTitle{
+  align-self:center;margin:0;font-size:12px;font-weight:800;letter-spacing:.16em;
+  text-transform:uppercase;color:#6C6859;
+}
+.codeInput{
+  height:clamp(58px,7.5vh,70px);padding:0;text-align:center;text-indent:.3em;
+  letter-spacing:.3em;font-variant-numeric:tabular-nums;
+  background:#FBF7EC;color:#23304A;border:2px solid rgba(35,48,74,.22);
+  box-shadow:inset 0 3px 0 rgba(35,48,74,.06),0 4px 0 #DCD3BE;
+}
+.codeInput::placeholder{color:#B7AF9B;letter-spacing:.3em}
+.joinPanel .btn{box-shadow:0 5px 0 #1B3AA8,0 10px 18px rgba(31,63,176,.2)}
+
+/* ---------- The pause button is a desk button, not a bare glyph ---------- */
+#phoneTop #btnPause{
+  position:relative;width:56px;height:56px;border-radius:50%;color:#25304A;
+  background:radial-gradient(circle at 50% 34%,#FFFDF5 0 58%,#EFE3C9 100%);
+  border:2px solid #25304A;box-shadow:0 4px 0 rgba(37,48,74,.3),inset 0 -3px 0 rgba(37,48,74,.1);
+}
+#phoneTop #btnPause::after{
+  content:"";position:absolute;inset:-5px;border-radius:50%;
+  border:2px dashed rgba(37,48,74,.3);pointer-events:none;
+}
+#phoneTop #btnPause:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(37,48,74,.3)}
+#phoneTop .iconBtn{width:50px;height:50px}
+
+/* ---------- The clear screen: a card the pair stands on ---------- */
+.clearPanel{
+  border-radius:26px 26px 20px 20px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.96),transparent 60%),
+    repeating-linear-gradient(0deg,rgba(57,63,76,.014) 0 1px,transparent 1px 5px),
+    #FFFDF6;
+  box-shadow:0 8px 0 rgba(26,42,37,.24),0 24px 54px rgba(9,30,25,.32);
+  padding-bottom:22px;
+}
+.clearPanel .kicker{color:#6C6859;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:800}
+#clearPair{width:min(420px,78vw);height:auto;display:block;margin:2px auto -6px}
+.clearPanel .clearStars{position:relative;display:flex;align-items:center;justify-content:center;min-height:96px}
+.clearPanel .clearStars #clearDot{position:absolute;left:50%;top:50%;width:min(150px,32vw);height:auto;transform:translate(-50%,-50%);opacity:.9}
+.clearPanel .starsBig{position:relative;gap:14px}
+.clearPanel .resultRow{gap:12px;flex-wrap:wrap}
+.clearPanel .pillRow{margin-top:14px}
