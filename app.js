@@ -367,14 +367,12 @@ function showRoomCode() {
     <div class="homeStage">
       <div class="homeCast homeCastP">${castCard('pencil', 0)}</div>
       <div class="homeCenter">
-        <div class="homeKicker">Two phones, one desk</div>
         <div class="logo homeLogo"><span class="wordP">Pencil</span> <span class="amp">&amp;</span> <span class="wordE">Eraser</span></div>
-        <p class="homeTagline">Tilly and Mo were left out of their case. Cross the desk and get home before the lamp clicks off.</p>
+        <p class="homeTagline">Get home before the lamp clicks off.</p>
         <section class="homeCode">
           <div class="codeLabel">${T('roomCode')}</div>
           <div class="codeTiles">${tiles}</div>
           <div class="joinUrl">${joinUrlText()}</div>
-          <p class="sub">${T('joinHint')}</p>
         </section>
         <div class="homeBar">
           <button class="btn primary" id="roomSelectBtn" type="button">${T('select')}</button>
@@ -382,7 +380,6 @@ function showRoomCode() {
           <button class="chip langChip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
           <button class="chip langChip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
         </div>
-        <div class="homeStats">${stars} of ${LEVELS.length * 3} stars · ${done} of ${LEVELS.length} levels</div>
       </div>
       <div class="homeCast homeCastE">${castCard('eraser', 1)}</div>
     </div>`, 'room');
