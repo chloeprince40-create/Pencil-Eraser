@@ -213,7 +213,8 @@ export class Room {
     }
     let slot = null;
     const r = this.reservations.get(playerId);
-    if (r && r.expires > now) {
+    const resumed = !!(r && r.expires > now);
+    if (resumed) {
       // The player's own slot is held for them. Any stale socket still sitting in it (a phone that
       // dropped without closing cleanly) is evicted so the player always gets their character back.
       for (const [s, p] of [...this.phones]) {
@@ -246,6 +247,7 @@ export class Room {
       role: "phone",
       slot,
       playerId,
+      resumed,
       character: slot === 0 ? "pencil" : "eraser",
       protocol: PROTOCOL_VERSION,
     });
