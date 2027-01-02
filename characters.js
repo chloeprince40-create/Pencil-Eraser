@@ -30,8 +30,8 @@ import {
   grainPattern, hash01, setSketchFrame, sketchFrame, verticalGrain,
 } from './character-kit.js';
 import {
-  PENCIL_FACE, REST_HAND, bodyOf, eraserFaceY, eraserBandTop,
-  tillyBodyPts, coneBuild, leadBuild, moBodyPts, moFlap,
+  PENCIL_FACE, REST_HAND, bodyOf, eraserFaceY,
+  tillyBodyPts, coneBuild, leadBuild, moBodyPts,
   handPoints, footPoints, legTo, armTo, accessories, BODIES, CHAR_ANCHORS, ANCHOR_NAMES,
 } from './character-body.js';
 import { face, MOUTH_FOR, MOUTH_ALIAS, BROW_FOR, EYES_FOR } from './character-face.js';
@@ -49,7 +49,6 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   const gloves = (look && look.gloves) || 'white';
   const shoes = (look && look.shoes) || 'classic';
   const band = look && look.sleeve ? (ERASER_SLEEVE[look.sleeve] || null) : null;
-  const bandCol = TEAL, bandLo = TEAL_LO, bandHi = TEAL_HI;
   const half = body.half;
   const top = body.top;
   const crown = body.crown;
@@ -91,28 +90,16 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   verticalGrain(c, bodyBox, finish.lo, 0.3, 8.0, 11);
   verticalGrain(c, bodyBox, '#8A5310', 0.16, 11.0, 12);
   verticalGrain(c, bodyBox, finish.hi, 0.36, 14.0, 13);
-  // Thin edge lines between the three panels.
-  detailLine(c, (q) => { q.moveTo(-panelX, top + 4); q.lineTo(-panelX, bottom - 2); }, 2.0, INK, 0.55);
-  detailLine(c, (q) => { q.moveTo(panelX, top + 4); q.lineTo(panelX, bottom - 2); }, 2.0, INK, 0.55);
-  detailLine(c, (q) => { q.moveTo(-panelX + 1.8, top + 8); q.lineTo(-panelX + 1.8, bottom - 6); }, 1.1, finish.hi, 0.45);
-  c.restore();
-
-  // Wide deep-teal band wrapping diagonally from lower left up to the right, clipped to the body.
-  const leftTop = bottom - 26;
-  const rightTop = bottom - 56;
-  const bandH = 28;
-  const bandPts = wobblePts([
-    [-half - 8, leftTop], [0, (leftTop + rightTop) / 2 - 1.5], [half + 8, rightTop],
-    [half + 8, rightTop + bandH], [0, (leftTop + rightTop) / 2 + bandH - 1.0], [-half - 8, leftTop + bandH],
-  ], 0.9, 17);
-  c.save();
-  c.beginPath(); bodyBuild(c); c.clip();
-  const bandBuild = (q) => pathPoly(q, bandPts, true);
-  crayonPatch(c, bandBuild, bandCol, bodyBox, { hatch: bandLo, hatchAlpha: 0.52, hatchSpacing: 5.8, seed: 17, grainAlpha: 0.36 });
-  verticalGrain(c, bodyBox, bandLo, 0.18, 10.0, 19);
-  sketchStroke(c, (q) => { q.moveTo(-half - 8, leftTop); q.quadraticCurveTo(0, (leftTop + rightTop) / 2 - 1.5, half + 8, rightTop); }, 2.6, INK, 0.85);
-  sketchStroke(c, (q) => { q.moveTo(-half - 8, leftTop + bandH); q.quadraticCurveTo(0, (leftTop + rightTop) / 2 + bandH - 1.0, half + 8, rightTop + bandH); }, 2.6, INK, 0.85);
-  sketchStroke(c, (q) => { q.moveTo(-half - 8, leftTop + 1.6); q.quadraticCurveTo(0, (leftTop + rightTop) / 2, half + 8, rightTop + 1.6); }, 1.2, bandHi, 0.35);
+  // No panel seams: the sheet's barrel is one glossy sweep, so the light sits in a soft streak
+  // down the left third instead of being cut off by a line.
+  c.globalAlpha = baseP * 0.5; c.fillStyle = finish.hi;
+  c.beginPath();
+  c.moveTo(-half * 0.62, top + 2);
+  c.quadraticCurveTo(-half * 0.5, (top + bottom) / 2, -half * 0.6, bottom - 3);
+  c.lineTo(-half * 0.3, bottom - 3);
+  c.quadraticCurveTo(-half * 0.22, (top + bottom) / 2, -half * 0.3, top + 2);
+  c.closePath(); c.fill();
+  c.globalAlpha = baseP;
   c.restore();
 
   // Body outline, sketchy and slightly darker at pressure points.
@@ -232,8 +219,6 @@ function drawMo(c, look, body, p, detail, time, opts) {
   const hip = body.hip;
   const foot = body.foot;
   const faceY = eraserFaceY(body);
-  const bandTop = eraserBandTop(body);
-  const bandH = 24;
   const lean = clamp(num(p.lean, 0), -30, 30);
   const hands = handPoints('eraser', p, lean, detail);
   const feetPose = footPoints(p, foot, 14);
@@ -264,10 +249,7 @@ function drawMo(c, look, body, p, detail, time, opts) {
   // Light pencil grain across the cream rubber.
   verticalGrain(c, bodyBox, '#B99A6C', 0.2, 9.0, 24);
   verticalGrain(c, bodyBox, '#FFF8E8', 0.28, 13.0, 25);
-  // Thin vertical facet edge lines on the sides.
-  const facetX = half * 0.76;
-  detailLine(c, (q) => { q.moveTo(-facetX, top + 6); q.lineTo(-facetX, bottom - 4); }, 1.6, INK, 0.3);
-  detailLine(c, (q) => { q.moveTo(facetX, top + 6); q.lineTo(facetX, bottom - 4); }, 1.6, INK, 0.3);
+  // No facet seams: the slab is one soft sweep of paper, lit on the left, shaded on the right.
 
   // Pink top third: a shallow wavy lower edge with crayon hatch, no blended gradient.
   const pinkBottom = top + Math.min(33, (bottom - top) * 0.32);
@@ -289,28 +271,10 @@ function drawMo(c, look, body, p, detail, time, opts) {
     q.quadraticCurveTo(-half * 0.5, pinkBottom + 5.6, 0, pinkBottom + 0.6);
     q.quadraticCurveTo(half * 0.5, pinkBottom - 5.0, half + 8, pinkBottom + 0.4);
   }, 1.8, RUBBER_PINK_LO, 0.6);
-
-  // Wide straight horizontal teal band across the lower middle, hatched, edge to edge.
-  const bandPts = wobblePts([
-    [-half - 8, bandTop + 0.4], [-half * 0.3, bandTop - 0.8], [half * 0.3, bandTop + 0.8], [half + 8, bandTop - 0.4],
-    [half + 8, bandTop + bandH + 0.6], [half * 0.3, bandTop + bandH - 0.6], [-half * 0.3, bandTop + bandH + 0.8], [-half - 8, bandTop + bandH - 0.6],
-  ], 0.8, 43);
-  const bandBuild = (q) => pathPoly(q, bandPts, true);
-  crayonPatch(c, bandBuild, sleeve.mid, bodyBox, {
-    hatch: sleeve.lo, hatchAlpha: 0.5, hatchSpacing: 5.8,
-    seed: 43, grainAlpha: 0.34,
-  });
-  verticalGrain(c, bodyBox, sleeve.lo, 0.18, 10.0, 44);
-  sketchStroke(c, (q) => { q.moveTo(-half - 8, bandTop + 0.4); q.quadraticCurveTo(0, bandTop + 0.4, half + 8, bandTop - 0.4); }, 2.6, INK, 0.85);
-  sketchStroke(c, (q) => { q.moveTo(-half - 8, bandTop + bandH - 0.6); q.quadraticCurveTo(0, bandTop + bandH, half + 8, bandTop + bandH + 0.6); }, 2.6, INK, 0.85);
   c.restore();
 
   // Thick dark-brown body outline.
   sketchStroke(c, bodyBuild, OUTLINE, INK);
-
-  // Folded corner flaps sit over the top corners of the block, like the folded corners on paper.
-  moFlap(c, -1, half, top, body, detail);
-  moFlap(c, 1, half, top, body, detail);
 
   rubberMaterialDetails(c, half, detail, opts.rubs);
 

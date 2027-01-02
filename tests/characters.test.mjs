@@ -38,7 +38,8 @@ test("finishes and sleeves keep their IDs with the new values", () => {
   assert.deepEqual(Object.keys(PENCIL_FINISH), ["honey", "vermilion", "pine", "midnight", "ebony", "cedar", "cobalt", "burgundy"]);
   assert.deepEqual(Object.keys(ERASER_SLEEVE), ["pearl", "vinyl", "monolith", "sage", "cream", "charcoal", "kraft"]);
   assert.equal(PENCIL_FINISH.honey.mid, COLORS.pencil);
-  assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.action);
+  assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.cap);
+  assert.equal(COLORS.cap, '#FC8484', "the cap keeps the sheet's salmon");
 });
 
 test("drawCharacter draws both roles in every expression without throwing", () => {

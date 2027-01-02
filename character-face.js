@@ -51,8 +51,7 @@ function eye(c, x, y, lookX, lookY, mode, detail, side, look) {
     starPupil(c, x + ox, y + oy, 3.4);
     return;
   }
-  // A very small glint, upper left.
-  facet(c, (q) => q.arc(x + ox - 1.6, y + oy - 2.4, detail >= 3 ? 1.25 : 0.95, 0, TAU), PAPER);
+  // Solid ink: the sheet's eyes carry no catchlight.
 }
 
 const BROW_ANGLE = { flat: 0, up: -0.16, down: 0.22, worried: -0.3, angry: 0.4 };
@@ -173,8 +172,7 @@ export function face(c, p, look, detail, y) {
     }
     if (style === 'monocle') monocle(c, gap, y, detail);
   }
-  brow(c, -gap, y - 16.5, p.brow || null, -1, detail);
-  brow(c, gap, y - 16.5, p.brow || null, 1, detail);
+  // The reference face has no brows: the eye shapes and the mouth carry every expression.
   mouth(c, 0, y + 17, p.mouth || 'grin', detail);
   // Larger pink blush ovals at the cheek edge.
   if (detail >= 2) {

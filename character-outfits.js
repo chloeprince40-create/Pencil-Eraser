@@ -44,7 +44,7 @@ function glovePath(q, shape, fingers) {
 
 // §5 glove styles. Same hand underneath, so every pose still reads; only the material changes.
 export const GLOVE_STYLES = Object.freeze({
-  white: Object.freeze({ fill: '#F7EAD0', cuff: '#E8DECC', fold: '#E6D2AE', knit: false }),
+  white: Object.freeze({ fill: '#FDFAF2', cuff: '#F0E4D0', fold: '#E8DCC8', knit: false }),
   mitten: Object.freeze({ fill: '#E3C7AE', cuff: '#B6543F', fold: '#C9A78E', knit: true }),
   boxing: Object.freeze({ fill: '#C8453E', cuff: '#8E2B26', fold: '#A93830', knit: false }),
   magician: Object.freeze({ fill: '#F9F4E6', cuff: '#221C18', fold: '#DDD7C7', knit: false }),

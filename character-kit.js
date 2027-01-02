@@ -8,34 +8,34 @@ import { COLORS, MIDNIGHT } from './theme.js';
 import { makeCanvas } from './canvas-factory.js';
 
 export const TAU = Math.PI * 2;
-export const INK = '#2A1B12';                       // dark brown-black sketch ink
+export const INK = '#1E1613';                       // dark brown-black sketch ink
 export const PAPER = '#FFFFFF';
 export const PAPER_HI = '#FFF8E8';
 export const OUTLINE = 4.6;                          // character outline weight in local units
 export const DETAIL_W = 2.8;                         // inner detail strokes
-export const GLOVE = '#FFFBF2';                      // warm cream-white mitten paws
-export const BOOT = '#2C857D';                       // default sneaker canvas (teal)
-export const SOLE = '#F8EEDD';                       // cream rubber soles
-export const LIMB = '#4A3120';                       // thick dark-brown crayon limbs
-export const WOOD = '#EAC490';
-export const WOOD_LO = '#C48F5C';
-export const WOOD_HI = '#F2CFA0';
-export const GRAPHITE = '#3A2C24';
-export const GRAPHITE_HI = '#6F5D50';
+export const GLOVE = '#FDFAF2';                      // warm cream-white mitten paws
+export const BOOT = '#3AAFA9';                       // default sneaker canvas (teal)
+export const SOLE = '#FDFAF2';                       // cream rubber soles
+export const LIMB = '#221B18';                       // thick dark-brown crayon limbs
+export const WOOD = '#FCCC90';
+export const WOOD_LO = '#E9AF72';
+export const WOOD_HI = '#FFE2B8';
+export const GRAPHITE = '#3C3030';
+export const GRAPHITE_HI = '#6C6054';
 export const FERRULE = '#BFC9D6';
 export const FERRULE_LO = '#8B97A8';
-export const RUBBER = '#F3E3C6';                     // Mo's cream eraser body
-export const RUBBER_LO = '#D8BF96';
+export const RUBBER = '#FCF0D8';                     // Mo's cream eraser body
+export const RUBBER_LO = '#E3CB9F';
 export const RUBBER_HI = '#FFF7E6';
-export const RUBBER_PINK = '#EE939C';                // Mo's pink top section
-export const RUBBER_PINK_LO = '#CE6F7C';
-export const RUBBER_PINK_HI = '#F8B8BC';
+export const RUBBER_PINK = '#FC8484';                // Mo's pink top section
+export const RUBBER_PINK_LO = '#F0606C';
+export const RUBBER_PINK_HI = '#FC9C9C';
 export const PENCIL_ERASER = '#F2A0AE';
 export const PENCIL_ERASER_LO = '#C8777F';
-export const TEAL = '#2C857D';                       // Tilly's band and default sneakers
-export const TEAL_LO = '#1C625C';
-export const TEAL_HI = '#57ADA4';
-export const CHEEK = '#EE8C98';
+export const TEAL = '#3AAFA9';                       // Tilly's band and default sneakers
+export const TEAL_LO = '#27908B';
+export const TEAL_HI = '#6FC9C3';
+export const CHEEK = '#FC9298';
 
 // The Pencil's lead and the line she draws share one colour.
 export const INK_COLOUR = {
