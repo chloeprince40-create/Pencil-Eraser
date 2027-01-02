@@ -20,8 +20,8 @@ export function runAudit() {
   const add = (name, ok, detail) => checks.push({ name, ok: !!ok, detail });
 
   const fx = read('fx.js');
-  // The cast art is split across characters.js and its helper modules; audit them all.
-  const chars = ['characters.js', 'character-kit.js', 'character-wardrobe.js', 'character-outfits.js', 'character-extras.js', 'character-body.js', 'character-face.js'].map(read).join('\n');
+  // The cast art is split across characters.js and its four helper modules; audit them all.
+  const chars = ['characters.js', 'character-kit.js', 'character-wardrobe.js', 'character-outfits.js', 'character-extras.js'].map(read).join('\n');
   const anim = read('animation-manager.js');
   const app = read('app.js');
   const events = read('events.js');
@@ -77,7 +77,6 @@ export function runAudit() {
   add('no linear easing in the director', !/\blinear\b/.test(anim.replace(/\/\/.*$/gm, '').replace(/linearRamp/g, '')), 'every curve in animation-manager.js is eased');
   add('priority table exists', /PRIORITY/.test(anim) && /DEATH/.test(anim), 'states are ranked (§73)');
   add('states blend', /blend/i.test(anim), 'poses cross-fade (§74)');
-
 
   // §10.2 — the transitions are card moves, not page curls or stamps.
   add('a sheet folds between levels', /drawSheetFold/.test(app) && /pageTurn/.test(anim), 'a flat sheet, not a curled page');

@@ -201,17 +201,3 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     join card exactly as `app.js` draws it (two 180 × 260 portraits, `curious`), the 110/78/50/34 px
     ladder the detail thresholds follow, and every glove pose. A redesign that is only looked at
     at 4× is a redesign nobody has seen.
-55. **`main` is force-synced, so the branch was merged into it, not the other way round.** The live
-    build is rsynced onto `main` from the verified build, which rewrites history: `main` and this
-    branch had no common ancestor at all. Merging the branch *into* `main` would have reverted the
-    refactor, so the merge takes `main`'s tree wholesale (unrelated histories, `--allow-unrelated-histories`)
-    and re-applies the sheet's look on top of the new modules. Anything merged into `main` is wiped by
-    the next sync: a real art change has to reach the verified build too.
-56. **No sash, no bands, no flaps.** The sheet's pencil is one plain barrel and its eraser one plain
-    slab. The diagonal teal sash on Tilly, the horizontal teal band on Mo and the folded corner flaps
-    all come off — every customiser colour still reaches the cast, because the eraser's *cap* is the
-    sleeve and the pencil's *finish* is its barrel.
-57. **The face is eyes and a mouth, nothing else.** The sheet draws no catchlight and no eyebrows, so
-    neither do we: `brow()` is kept for the wardrobe but is no longer called from `face()`, and the
-    eye is solid ink. The expressions are unchanged — `^ ^`, `> <`, the wink, the `o` of surprise and
-    the wipe pose all still read.

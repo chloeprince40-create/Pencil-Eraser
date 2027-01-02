@@ -149,7 +149,7 @@ export function dancePose(style, t = 0) {
     case 'tap': {
       const phase = t * 9;
       return {
-        expression: 'cheer', mouth: 'grin', lean: Math.sin(phase * 0.5) * 4,
+        expression: 'cheer', mouth: 'grin', lean: Math.sin(phase * 0.5) * 0.1,
         footL: Math.max(0, Math.sin(phase)) * 6, footR: Math.max(0, Math.sin(phase + Math.PI)) * 6,
         armLift: 0.3 + 0.1 * beat, bodyY: -Math.abs(Math.sin(phase)) * 3, stepPhase: phase, walk: 0.2,
       };
@@ -157,7 +157,7 @@ export function dancePose(style, t = 0) {
     case 'conga': {
       const phase = t * 5;
       return {
-        expression: 'cheer', mouth: 'smile', lean: Math.sin(phase) * 6,
+        expression: 'cheer', mouth: 'smile', lean: Math.sin(phase) * 0.16,
         handRx: 30 + Math.sin(phase) * 8, handRy: -40 + Math.cos(phase) * 6,
         handLx: -26, handLy: -8, bodyY: -Math.abs(Math.sin(phase * 2)) * 4,
         footL: Math.max(0, Math.sin(phase * 2)) * 5, footR: Math.max(0, -Math.sin(phase * 2)) * 5,
@@ -168,7 +168,7 @@ export function dancePose(style, t = 0) {
       const up = phase < 0.45 ? phase / 0.45 : Math.max(0, 1 - (phase - 0.45) / 0.55);
       return {
         expression: 'cheer', mouth: 'o', armLift: 0.35 + up * 0.65, bodyY: -up * 8,
-        lean: -up * 4, handRx: 26 + up * 6, handRy: -46 - up * 26,
+        lean: -up * 0.08, handRx: 26 + up * 6, handRy: -46 - up * 26,
       };
     }
     case 'bow': {
@@ -183,7 +183,7 @@ export function dancePose(style, t = 0) {
       // The high five: both hands up on the beat, a hop underneath.
       return {
         expression: 'cheer', mouth: 'grin', armLift: 0.55 + Math.max(0, beat) * 0.45,
-        bodyY: -Math.max(0, beat) * 9, lean: -Math.max(0, beat) * 4,
+        bodyY: -Math.max(0, beat) * 9, lean: -Math.max(0, beat) * 0.06,
         handLx: -24 - Math.max(0, beat) * 6, handLy: -42 - Math.max(0, beat) * 14,
         handRx: 24 + Math.max(0, beat) * 6, handRy: -42 - Math.max(0, beat) * 14,
       };

@@ -8,10 +8,9 @@ export const COLORS = Object.freeze({
   paper: '#FFFFFF',
   paperShade: '#DDE3EE',
   paperMuted: '#6B748C',
-  pencil: '#FCC018', pencilHi: '#FDD24F', pencilLo: '#E8890A',
-  eraser: '#FC8484', eraserHi: '#FC9C9C', eraserLo: '#F0606C',
-  cap: '#FC8484',
-  action: '#3AAFA9', actionLo: '#27908B',
+  pencil: '#FFC62E', pencilHi: '#FFDA6B', pencilLo: '#D99A00',
+  eraser: '#FF8FA3', eraserHi: '#FFB8C4', eraserLo: '#E8677F',
+  action: '#2F5BEA', actionLo: '#1F3FB0',
   go: '#1E8A5A',
   alert: '#D63B3B',
   mat: '#2C7A6B',
@@ -70,7 +69,7 @@ export const TOOL_ANCHORS = Object.freeze(['face', 'crown', 'decal', 'armL', 'ar
 // IDs are unchanged so saved looks stay valid. Values are the new Long Desk colours.
 // Each finish has hi (left facet), mid (front), lo (right facet and thickness edge).
 export const PENCIL_FINISH = Object.freeze({
-  honey: Object.freeze({ hi: '#FDD24F', mid: COLORS.pencil, lo: '#E8890A' }),
+  honey: Object.freeze({ hi: '#FFDA6B', mid: '#FFC62E', lo: '#D99A00' }),
   vermilion: Object.freeze({ hi: '#FF8A6B', mid: '#F2603B', lo: '#C24123' }),
   pine: Object.freeze({ hi: '#74C08C', mid: '#3C9A5F', lo: '#267345' }),
   midnight: Object.freeze({ hi: '#5A6FA8', mid: '#2E3F7A', lo: '#1D2A57' }),
@@ -82,7 +81,7 @@ export const PENCIL_FINISH = Object.freeze({
 
 // The sleeve is the paper wrap on the lower part of an eraser. The rubber stays pink.
 export const ERASER_SLEEVE = Object.freeze({
-  pearl: Object.freeze({ hi: '#FC9C9C', mid: COLORS.cap, lo: '#F0606C' }),
+  pearl: Object.freeze({ hi: '#5C7FF2', mid: '#2F5BEA', lo: '#1F3FB0' }),
   vinyl: Object.freeze({ hi: '#4CC9C3', mid: '#19A7A0', lo: '#107F7A' }),
   monolith: Object.freeze({ hi: '#5A5F7A', mid: '#3B3F55', lo: '#282B3C' }),
   sage: Object.freeze({ hi: '#A3D291', mid: '#7DB36A', lo: '#5C8A4C' }),
@@ -95,39 +94,39 @@ export const ERASER_SLEEVE = Object.freeze({
 // Six places on the desk. Each one has its own material, play sheet tint and light.
 export const REGIONS = Object.freeze([
   Object.freeze({
-    id: 1, chapter: 'I', name: 'Cutting Mat', surface: '#2C7A6B', sheet: '#F8F0DD',
+    id: 1, chapter: 'I', name: 'Cutting Mat', surface: '#2C7A6B', sheet: '#F1F8F4',
     material: 'mat', grid: true, light: '#FFF6D8', shadow: '#1E5A4F',
-    feeling: 'discovery', accent: '#2C7A6B',     paper: '#F8F0DD', shade: '#E7D9BC',
+    feeling: 'discovery', accent: '#2C7A6B', paper: '#F1F8F4', shade: '#D6E9E0',
     density: 0.28, motion: 0.45, marks: 'cut', props: ['offcut', 'ruler', 'glue'], ambient: 'offcut curls',
   }),
   Object.freeze({
-    id: 2, chapter: 'II', name: 'Pinboard', surface: '#C98F57', sheet: '#FAF0DA',
+    id: 2, chapter: 'II', name: 'Pinboard', surface: '#C98F57', sheet: '#FFF6E8',
     material: 'cork', grid: false, light: '#FFE9C4', shadow: '#9A6A3C',
-    feeling: 'curiosity', accent: '#C98F57',     paper: '#FAF0DA', shade: '#E7D6B8',
+    feeling: 'curiosity', accent: '#C98F57', paper: '#FFF6E8', shade: '#EAD6BC',
     density: 0.55, motion: 0.7, marks: 'notes', props: ['note', 'pin', 'corner'], ambient: 'note corner lifts',
   }),
   Object.freeze({
-    id: 3, chapter: 'III', name: 'Pop-up Theatre', surface: '#5B3A6E', sheet: '#F8EEDF',
+    id: 3, chapter: 'III', name: 'Pop-up Theatre', surface: '#5B3A6E', sheet: '#F4EEF9',
     material: 'plum', grid: false, light: '#FFE0C2', shadow: '#3E254D',
-    feeling: 'mystery', accent: '#5B3A6E',     paper: '#F8EEDF', shade: '#E4D4BE',
+    feeling: 'mystery', accent: '#5B3A6E', paper: '#F4EEF9', shade: '#DCCFE8',
     density: 0.62, motion: 0.85, marks: 'stage', props: ['curtain', 'flat', 'clock', 'envelope', 'cuckoo'], ambient: 'flats sway on hinges',
   }),
   Object.freeze({
-    id: 4, chapter: 'IV', name: 'Drafting Table', surface: '#1F4E9C', sheet: '#F6EEDB',
+    id: 4, chapter: 'IV', name: 'Drafting Table', surface: '#1F4E9C', sheet: '#EAF2FF',
     material: 'blueprint', grid: true, light: '#EAF2FF', shadow: '#15376E',
-    feeling: 'focus', accent: '#1F4E9C',     paper: '#F6EEDB', shade: '#E1D4B8',
+    feeling: 'focus', accent: '#1F4E9C', paper: '#EAF2FF', shade: '#CFE0F7',
     density: 0.7, motion: 0.8, marks: 'blueprint', props: ['setsquare', 'compass', 'tracing'], ambient: 'compass arm turns',
   }),
   Object.freeze({
-    id: 5, chapter: 'V', name: 'Junk Drawer', surface: '#B98A5A', sheet: '#FAF1DF',
+    id: 5, chapter: 'V', name: 'Junk Drawer', surface: '#B98A5A', sheet: '#FBF1E2',
     material: 'kraft', grid: false, light: '#FFE8C8', shadow: '#8A6338',
-    feeling: 'resource', accent: '#B98A5A',     paper: '#FAF1DF', shade: '#E5D5B9',
+    feeling: 'resource', accent: '#B98A5A', paper: '#FBF1E2', shade: '#E8D6BC',
     density: 0.85, motion: 1.0, marks: 'drawer', props: ['band', 'spool', 'stamp', 'tape'], ambient: 'a spool rolls slowly',
   }),
   Object.freeze({
-    id: 6, chapter: 'VI', name: 'Under the Lamp', surface: '#23264F', sheet: '#F7EEDC',
+    id: 6, chapter: 'VI', name: 'Under the Lamp', surface: '#23264F', sheet: '#ECECF8',
     material: 'indigo', grid: false, light: '#FFD978', shadow: '#151736',
-    feeling: 'home', accent: '#23264F',     paper: '#F7EEDC', shade: '#E3D5BC',
+    feeling: 'home', accent: '#23264F', paper: '#ECECF8', shade: '#D2D4EA',
     density: 0.4, motion: 0.9, marks: 'lamp', props: ['case', 'sketchbook'], ambient: 'lamp glow breathes',
   }),
 ]);
