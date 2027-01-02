@@ -57,7 +57,8 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   const hip = body.hip;
   const foot = body.foot;
   const leadBase = body.wood;
-  const leadW = Math.max(8, half * 0.6);
+  // The graphite wedge is the top part of one triangle: its base width matches the cone's taper.
+  const leadW = Math.max(6, (half + 0.6) * clamp((leadBase - crown) / (top - 1 - crown), 0.15, 0.8));
   const faceY = PENCIL_FACE;
   const lean = clamp(num(p.lean, 0), -30, 30);
   const hands = handPoints('pencil', p, lean, detail);
@@ -177,17 +178,19 @@ function drawTilly(c, look, body, p, detail, time, opts) {
     }
   }
 
-  // Big dark graphite tip.
+  // Graphite wedge: dark brown, hatched crayon, continuing the cone's taper to the point.
   const lead = leadBuild(leadW, leadBase, crown, 27);
-  c.beginPath(); lead(c);
-  c.fillStyle = GRAPHITE; c.fill();
+  const leadBox = [-leadW - 3, crown - 3, leadW * 2 + 6, leadBase - crown + 7];
+  crayonPatch(c, lead, GRAPHITE, leadBox, {
+    hatch: '#22160F', hatchAlpha: 0.55, hatchSpacing: 4.0, hatchSlope: -0.85, seed: 27, grainAlpha: 0.4,
+  });
   c.save();
   c.beginPath(); lead(c); c.clip();
   // Lighter crayon streak on the left of the lead.
   facet(c, (q) => {
     q.moveTo(-leadW * 0.82, leadBase);
-    q.lineTo(-2.2, crown + 3.4);
-    q.lineTo(-0.6, crown + 3.4);
+    q.lineTo(-1.6, crown + 3.0);
+    q.lineTo(-0.4, crown + 3.0);
     q.lineTo(-leadW * 0.18, leadBase);
     q.closePath();
   }, GRAPHITE_HI);
@@ -200,7 +203,13 @@ function drawTilly(c, look, body, p, detail, time, opts) {
     c.restore();
   }
   c.restore();
-  sketchStroke(c, lead, 4.6, INK);
+  // Outline only the two sloping sides and the point; the cone's base line is the divider.
+  sketchStroke(c, (q) => {
+    q.moveTo(-leadW, leadBase);
+    q.lineTo(-2.0, crown + 2.2);
+    q.quadraticCurveTo(0, crown, 2.0, crown + 2.2);
+    q.lineTo(leadW, leadBase);
+  }, 4.4, INK);
 
   if (!p.smear) {
     face(c, p, look, detail, faceY);
@@ -228,10 +237,6 @@ function drawMo(c, look, body, p, detail, time, opts) {
   const lean = clamp(num(p.lean, 0), -30, 30);
   const hands = handPoints('eraser', p, lean, detail);
   const feetPose = footPoints(p, foot, 14);
-
-  // Folded corner flaps sit behind the body so their bases tuck under the top edge.
-  moFlap(c, -1, half, top, body, detail);
-  moFlap(c, 1, half, top, body, detail);
 
   armTo(c, 'eraser', hands.left, -1, body, faceY, detail, gloves);
   legTo(c, hip, bottom - 2, feetPose.left, -1, detail, shoes, time, RUBBER_PINK);
@@ -295,6 +300,10 @@ function drawMo(c, look, body, p, detail, time, opts) {
 
   // Thick dark-brown body outline.
   sketchStroke(c, bodyBuild, OUTLINE, INK);
+
+  // Folded corner flaps sit over the top corners of the block, like the folded corners on paper.
+  moFlap(c, -1, half, top, body, detail);
+  moFlap(c, 1, half, top, body, detail);
 
   rubberMaterialDetails(c, half, detail, opts.rubs);
 
