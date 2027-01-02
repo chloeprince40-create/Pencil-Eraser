@@ -8,9 +8,10 @@ export const COLORS = Object.freeze({
   paper: '#FFFFFF',
   paperShade: '#DDE3EE',
   paperMuted: '#6B748C',
-  pencil: '#FFC62E', pencilHi: '#FFDA6B', pencilLo: '#D99A00',
+  pencil: '#E9A63C', pencilHi: '#F4C663', pencilLo: '#BF7E22',
   eraser: '#FF8FA3', eraserHi: '#FFB8C4', eraserLo: '#E8677F',
   action: '#2F5BEA', actionLo: '#1F3FB0',
+  band: '#3C8C86', bandHi: '#5AA8A0', bandLo: '#276A65',   // the sheet's teal sash and eraser band
   go: '#1E8A5A',
   alert: '#D63B3B',
   mat: '#2C7A6B',
@@ -69,7 +70,7 @@ export const TOOL_ANCHORS = Object.freeze(['face', 'crown', 'decal', 'armL', 'ar
 // IDs are unchanged so saved looks stay valid. Values are the new Long Desk colours.
 // Each finish has hi (left facet), mid (front), lo (right facet and thickness edge).
 export const PENCIL_FINISH = Object.freeze({
-  honey: Object.freeze({ hi: '#FFDA6B', mid: '#FFC62E', lo: '#D99A00' }),
+  honey: Object.freeze({ hi: '#F4C663', mid: '#E9A63C', lo: '#BF7E22' }),
   vermilion: Object.freeze({ hi: '#FF8A6B', mid: '#F2603B', lo: '#C24123' }),
   pine: Object.freeze({ hi: '#74C08C', mid: '#3C9A5F', lo: '#267345' }),
   midnight: Object.freeze({ hi: '#5A6FA8', mid: '#2E3F7A', lo: '#1D2A57' }),
@@ -81,7 +82,7 @@ export const PENCIL_FINISH = Object.freeze({
 
 // The sleeve is the paper wrap on the lower part of an eraser. The rubber stays pink.
 export const ERASER_SLEEVE = Object.freeze({
-  pearl: Object.freeze({ hi: '#5C7FF2', mid: '#2F5BEA', lo: '#1F3FB0' }),
+  pearl: Object.freeze({ hi: '#5AA8A0', mid: '#3C8C86', lo: '#276A65' }),
   vinyl: Object.freeze({ hi: '#4CC9C3', mid: '#19A7A0', lo: '#107F7A' }),
   monolith: Object.freeze({ hi: '#5A5F7A', mid: '#3B3F55', lo: '#282B3C' }),
   sage: Object.freeze({ hi: '#A3D291', mid: '#7DB36A', lo: '#5C8A4C' }),

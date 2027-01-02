@@ -1,117 +1,84 @@
 // character-outfits.js — gloves, boots and the extra eye styles.
-import { TAU, INK, OUTLINE, DETAIL_W, PAPER, BOOT, SOLE, highlight, facet, inked, detailLine } from './character-kit.js';
+import { TAU, INK, OUTLINE, DETAIL_W, PAPER, BOOT, SOLE, MITTEN, MITTEN_CUFF, MITTEN_FOLD, TEAL, highlight, facet, inked, detailLine, strokePath } from './character-kit.js';
 
 /* ------------------------------------------------------------------ mittens and shoes */
-// A cartoon glove: one silhouette traced round the palm, with three finger bumps, a thumb and a
-// flared cuff underneath. Drawing the hand as a single closed path is what keeps the outline clean —
-// a pile of separately-stroked circles reads as a fluffy blob at phone size.
-// A glove here is a mitten: one rounded dome on a palm, one thumb, one cuff. No fingers — the leads
-// are stationery, and three human fingers on a block of rubber read as a costume, not a character.
-// Each pose changes the dome (how high, how wide) so a clip still reads without drawing a hand.
+// The sheet's glove: one fat rounded pocket, a chunky thumb and a turned-back cuff. White, with the
+// cuff a shade warmer, and a single crease where the thumb folds in. No fingers — the leads are
+// stationery, and fingers read as a person in a costume.
+const PALM = { half: 13.6, bottom: 11.0 };
 const GLOVE_SHAPES = {
-  open: { r: 9.8, xs: [0.2], tops: [-12.6] },
-  splay: { r: 10.4, xs: [0.2], tops: [-10.8] },
-  fist: { r: 9.6, xs: [0.2], tops: [-4.4] },
-  grip: { r: 9.6, xs: [0.2], tops: [-5.2] },
-  point: { r: 4.6, xs: [7.2], tops: [-21.0] },
-  thumb: { r: 9.6, xs: [0.2], tops: [-4.4], thumbAt: { x: 11.6, y: -0.6, r: 5.8 } },
+  open: { dome: -14.0, w: 12.8, thumb: 1.0 },
+  splay: { dome: -12.2, w: 14.0, thumb: 1.1 },
+  fist: { dome: -6.0, w: 13.6, thumb: 0.92 },
+  grip: { dome: -6.8, w: 13.6, thumb: 0.92 },
+  point: { dome: -17.2, w: 8.6, thumb: 0.82 },
+  thumb: { dome: -6.2, w: 13.6, thumb: 1.3 },
 };
-const PALM = { half: 13.0, top: -6.6, bottom: 9.0 };
-const THUMB = { x: 12.0, y: 2.6, r: 5.4 };
 
-function fingersOf(shape) {
-  return shape.xs.map((x, i) => ({ x, top: shape.tops[i], r: shape.r }));
-}
-
-// Trace the hand as one closed silhouette: little-finger side, each fingertip as a real arc, a soft
-// valley between neighbours, the thumb bump and the heel of the palm.
-function glovePath(q, shape, fingers) {
-  const f0 = fingers[0];
-  const fN = fingers[fingers.length - 1];
-  q.moveTo(-PALM.half, PALM.bottom - 3.6);
-  q.quadraticCurveTo(-PALM.half - 1.8, f0.top + f0.r * 1.1, f0.x - f0.r, f0.top + f0.r);
-  for (let i = 0; i < fingers.length; i++) {
-    const f = fingers[i];
-    if (i > 0) {
-      const p = fingers[i - 1];
-      const ex = p.x + p.r;
-      const sx = f.x - f.r;
-      const valley = Math.max(p.top, f.top) + Math.max(p.r, f.r) * 1.22;
-      q.quadraticCurveTo((ex + sx) / 2, valley, sx, f.top + f.r);
-    }
-    q.arc(f.x, f.top + f.r, f.r, Math.PI, 0);
-  }
-  // The thumb: the curve has to land exactly where the arc starts, or the join reads as a hook.
-  const thumb = shape.thumbAt || THUMB;
-  const a0 = -Math.PI * 0.55;
-  const sx = thumb.x + Math.cos(a0) * thumb.r;
-  const sy = thumb.y + Math.sin(a0) * thumb.r;
-  q.quadraticCurveTo(thumb.x - thumb.r * 0.55, Math.min(fN.top + fN.r * 0.7, sy - thumb.r * 0.3), sx, sy);
-  q.arc(thumb.x, thumb.y, thumb.r, a0, Math.PI * 0.5);
-  q.quadraticCurveTo(PALM.half + 0.6, PALM.bottom - 4.6, PALM.half - 0.8, PALM.bottom - 0.6);
-  q.quadraticCurveTo(0, PALM.bottom + 2.6, -PALM.half * 0.92, PALM.bottom - 1.0);
+// One closed silhouette: up the little-finger side, a broad dome over the top, down the far side,
+// round the thumb and along the heel. Curves only, so no pose can pinch.
+function glovePath(q, shape) {
+  const w = shape.w;
+  const dome = shape.dome;
+  q.moveTo(-PALM.half * 0.88, PALM.bottom);
+  q.quadraticCurveTo(-PALM.half * 1.04, 1.0, -PALM.half * 0.96, -4.0);
+  q.quadraticCurveTo(-w * 0.92, dome * 0.72, -w * 0.5, dome + 1.4);
+  q.quadraticCurveTo(0, dome - 2.6, w * 0.5, dome + 1.4);
+  q.quadraticCurveTo(w * 0.92, dome * 0.72, PALM.half * 0.94, -4.0);
+  // The thumb: one bump on the far side, wider on the thumbs-up pose.
+  const t = shape.thumb;
+  q.quadraticCurveTo(PALM.half * (1.02 + 0.18 * t), 3.0 * t, PALM.half * 0.9, 6.0 * t);
+  q.quadraticCurveTo(PALM.half * 0.72, PALM.bottom - 0.6, PALM.half * 0.1, PALM.bottom + 0.4);
+  q.quadraticCurveTo(-PALM.half * 0.5, PALM.bottom + 1.8, -PALM.half * 0.88, PALM.bottom);
   q.closePath();
 }
 
 // §5 glove styles. Same hand underneath, so every pose still reads; only the material changes.
 export const GLOVE_STYLES = Object.freeze({
-  white: Object.freeze({ fill: '#FFE9C6', cuff: '#F3C286', fold: '#EFD0A4', knit: false }),
+  white: Object.freeze({ fill: MITTEN, cuff: MITTEN_CUFF, fold: MITTEN_FOLD, knit: false }),
   mitten: Object.freeze({ fill: '#E3C7AE', cuff: '#B6543F', fold: '#C9A78E', knit: true }),
   boxing: Object.freeze({ fill: '#C8453E', cuff: '#8E2B26', fold: '#A93830', knit: false }),
   magician: Object.freeze({ fill: '#F7F3E9', cuff: '#221C18', fold: '#DDD7C7', knit: false }),
   gold: Object.freeze({ fill: '#E9B84A', cuff: '#B4862A', fold: '#D2A03C', knit: false }),
 });
 
-// The glove: cuff, silhouette, then two knuckle marks and a shine. Everything else stays flat.
 export function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88, style = 'white') {
   if (style === 'boxing') { boxingGlove(c, x, y, angle, scale, detail); return; }
   if (style === 'mitten') { mittenGlove(c, x, y, angle, scale, detail); return; }
   const st = GLOVE_STYLES[style] || GLOVE_STYLES.white;
-  const data = GLOVE_SHAPES[shape] || GLOVE_SHAPES.open;
   c.save();
   c.translate(x, y);
   c.rotate(angle);
   c.scale(scale, scale);
-  drawGloveBody(c, data, st, detail, style);
+  drawGloveBody(c, GLOVE_SHAPES[shape] || GLOVE_SHAPES.open, st, detail, style);
   c.restore();
 }
 
-// The hand itself, in hand-local units: cuff, one traced silhouette, three creases and a shine.
+// The hand in hand-local units: cuff behind, one silhouette, a thumb crease and a shine.
 function drawGloveBody(c, shape, st, detail, style = 'white') {
-  const fingers = fingersOf(shape);
-  // The cuff peeks out under the hand: drawn first, so the palm covers its top edge.
-  inked(c, (q) => q.roundRect(-8.6, PALM.bottom - 3.2, 17.2, 7.4, 3.2), st.cuff || st.fill, OUTLINE * 0.34);
+  // The cuff peeks out under the pocket: drawn first, so the hand covers its top edge.
+  inked(c, (q) => q.roundRect(-9.0, PALM.bottom - 3.4, 18.0, 7.6, 3.4), st.cuff || st.fill, OUTLINE * 0.34);
   c.beginPath();
-  glovePath(c, shape, fingers);
+  glovePath(c, shape);
+  c.closePath();
   c.lineJoin = 'round';
   c.lineCap = 'round';
   c.fillStyle = st.fill;
   c.fill();
-  c.lineWidth = OUTLINE * 0.4;
+  c.lineWidth = OUTLINE * 0.42;
   c.strokeStyle = INK;
   c.stroke();
   if (detail >= 2) {
-    // Everything inside the hand is clipped to it: creases can never spill onto the arm.
     c.save();
     c.beginPath();
-    glovePath(c, shape, fingers);
+    glovePath(c, shape);
     c.clip();
-    // The fingers fold into the palm: a soft half-tone, never an ink line, so the hand stays light.
-    c.save();
-    c.globalAlpha *= 0.55;
-    const fold = st.fold || st.cuff || st.fill;
-    for (let i = 1; i < fingers.length; i++) {
-      const p = fingers[i - 1];
-      const f = fingers[i];
-      const nx = (p.x + f.x) / 2;
-      const ny = Math.max(p.top, f.top) + Math.max(p.r, f.r) * 1.06;
-      facet(c, (q) => q.ellipse(nx, ny, Math.min(p.r, f.r) * 0.72, Math.min(p.r, f.r) * 0.45, 0, 0, TAU), fold);
-    }
-    // One pad where the thumb joins, then a small shine on the back of the hand.
-    facet(c, (q) => q.ellipse(PALM.half - 4.2, -1.2, 2.7, 3.6, -0.25, 0, TAU), fold);
-    c.restore();
-    highlight(c, -PALM.half * 0.52, -PALM.half * 0.06, PALM.half * 0.24, PALM.half * 0.34,
-      st.fill === GLOVE_STYLES.gold.fill ? 0.5 : 0.32);
+    // One crease where the thumb folds into the pocket.
+    detailLine(c, (q) => {
+      q.moveTo(PALM.half * 0.5, 0.5);
+      q.quadraticCurveTo(PALM.half * 0.86, 3.4, PALM.half * 0.62, 7.2);
+    }, 1.9, INK, 0.22);
+    highlight(c, -PALM.half * 0.52, -5.0, PALM.half * 0.3, PALM.half * 0.42, 0.4);
     if (style === 'magician') facet(c, (q) => q.arc(1.4, -2.6, 1.4, 0, TAU), '#E9B84A');
     c.restore();
   }
@@ -185,52 +152,80 @@ function boxingGlove(c, x, y, angle, scale, detail) {
 // footprint so a walk cycle can swap them without the legs moving.
 export const SHOE_STYLES = Object.freeze(['classic', 'sneakers', 'galoshes', 'skates', 'clown']);
 
-// Bean boot: 34 units of leather on a 5-unit sole, toe pointing `dir`. The welt, the toe cap and the
-// ankle collar are flat shapes in two nearby browns, so the boot reads as leather at phone size.
-export function shoe(c, x, y, dir, colour = BOOT, detail = 3, style = 'classic', time = 0) {
+// The sheet's sneaker: a chunky teal upper, a thick cream sole that wraps up round the toe, a cream
+// ankle collar and one cream side stripe. 36 units long, 18 tall, toe pointing `dir`.
+export function shoe(c, x, y, dir, colour = TEAL, detail = 3, style = 'classic', time = 0, scale = 1) {
   if (style === 'sneakers') { sneaker(c, x, y, dir, detail); return; }
   if (style === 'galoshes') { galosh(c, x, y, dir, detail); return; }
   if (style === 'skates') { skate(c, x, y, dir, detail, time); return; }
   if (style === 'clown') { clownShoe(c, x, y, dir, detail); return; }
+  const upper = (q) => {
+    q.moveTo(-15.4, -6.2);
+    q.quadraticCurveTo(-16.6, -15.0, -13.0, -16.6);
+    q.quadraticCurveTo(-9.0, -18.2, -3.4, -17.2);
+    q.quadraticCurveTo(2.0, -16.2, 6.8, -13.4);
+    q.quadraticCurveTo(11.8, -10.8, 14.8, -9.2);
+    q.quadraticCurveTo(18.4, -7.4, 17.2, -4.8);
+    q.lineTo(16.4, -4.0);
+    q.lineTo(-15.4, -4.0);
+    q.closePath();
+  };
+  const sole = (q) => {
+    q.moveTo(-16.6, -5.4);
+    q.quadraticCurveTo(-18.6, -2.6, -15.8, -1.0);
+    q.quadraticCurveTo(0, 0.6, 16.2, -1.2);
+    q.quadraticCurveTo(19.0, -2.6, 17.0, -5.2);
+    q.closePath();
+  };
   c.save();
   c.translate(x, y);
-  c.scale(dir < 0 ? -1 : 1, 1);
-  inked(c, (q) => {
-    q.moveTo(-11.6, -10.8);
-    q.quadraticCurveTo(-14.8, -3.4, -6.2, -1.9);
-    q.lineTo(13.0, -1.9);
-    q.quadraticCurveTo(19.2, -3.4, 18.2, -8.4);
-    q.quadraticCurveTo(17.0, -13.0, 8.4, -12.8);
-    q.lineTo(2.2, -12.4);
-    q.quadraticCurveTo(-8.2, -12.6, -11.6, -10.8);
-    q.closePath();
-  }, colour);
-  // The sole sits on the ground line and carries the whole weight of the boot.
-  facet(c, (q) => q.roundRect(-12.4, -4.7, 33.0, 4.7, 2.3), SOLE);
+  c.scale((dir < 0 ? -1 : 1) * scale, scale);
+  inked(c, upper, colour, OUTLINE * 0.72);
   if (detail >= 2) {
-    // Toe cap.
+    c.save();
+    c.beginPath();
+    upper(c);
+    c.clip();
+    // A lit top face and a shadow under the instep: two facets, no gradients.
     facet(c, (q) => {
-      q.moveTo(9.2, -2.2);
-      q.quadraticCurveTo(18.8, -2.8, 18.2, -8.4);
-      q.quadraticCurveTo(17.0, -12.8, 10.2, -12.6);
-      q.quadraticCurveTo(13.4, -7.2, 9.2, -2.2);
+      q.moveTo(-15, -17);
+      q.lineTo(-2, -17.6);
+      q.lineTo(6, -14.6);
+      q.lineTo(-15, -11.0);
       q.closePath();
-    }, '#93603C');
-    // Ankle collar, with the leg disappearing into it.
-    facet(c, (q) => q.roundRect(-11.8, -12.2, 9.6, 4.0, 2.0), '#5E351F');
-    // The welt: one light stitch line where the leather meets the sole.
+    }, 'rgba(255,255,255,0.18)');
+    facet(c, (q) => {
+      q.moveTo(-15, -6);
+      q.lineTo(17, -6);
+      q.lineTo(17, -4);
+      q.lineTo(-15, -4);
+      q.closePath();
+    }, 'rgba(0,0,0,0.14)');
+    c.restore();
+  }
+  inked(c, sole, '#FFF7E6', OUTLINE * 0.72);
+  if (detail >= 2) {
+    // The ankle collar: a cream pad with its own edge, so the shoe reads as a sneaker at 40 px.
+    facet(c, (q) => {
+      q.moveTo(-14.2, -13.6);
+      q.quadraticCurveTo(-12.8, -18.6, -7.0, -18.0);
+      q.quadraticCurveTo(-4.4, -17.8, -3.4, -15.8);
+      q.quadraticCurveTo(-9.0, -12.4, -14.2, -13.6);
+      q.closePath();
+    }, '#FFF7E6');
     detailLine(c, (q) => {
-      q.moveTo(-10.4, -4.9);
-      q.lineTo(15.6, -4.9);
-    }, 1.6, '#B07A4E', 0.85);
-    // Two short laces on the instep.
+      q.moveTo(-14.2, -13.6);
+      q.quadraticCurveTo(-9.0, -12.4, -3.4, -15.8);
+    }, 1.6, INK, 0.5);
+    // One cream stripe along the side, and a single lace tick.
     detailLine(c, (q) => {
-      q.moveTo(2.2, -10.4);
-      q.lineTo(5.4, -7.6);
-      q.moveTo(4.4, -11.0);
-      q.lineTo(7.6, -8.2);
-    }, 1.7, '#FFF3DC', 0.9);
-    highlight(c, -9.2, -10.6, 6.2, 2.4, 0.28);
+      q.moveTo(-8.4, -10.6);
+      q.quadraticCurveTo(2.0, -12.4, 11.0, -8.2);
+    }, 2.6, '#FFF7E6', 0.92);
+    detailLine(c, (q) => {
+      q.moveTo(-4.6, -15.4);
+      q.lineTo(-1.0, -14.2);
+    }, 1.7, INK, 0.5);
   }
   c.restore();
 }

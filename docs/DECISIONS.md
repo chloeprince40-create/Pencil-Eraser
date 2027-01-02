@@ -201,3 +201,16 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     join card exactly as `app.js` draws it (two 180 × 260 portraits, `curious`), the 110/78/50/34 px
     ladder the detail thresholds follow, and every glove pose. A redesign that is only looked at
     at 4× is a redesign nobody has seen.
+55. **The reference sheet outranks every earlier description of the cast.** Where the prose art
+    pass and the sheet disagree — hands, tip, shoes, the eraser's cap — the sheet wins, and the
+    disagreements are listed in `docs/ART-PASS.md` rather than argued. The sheet's palette is now
+    literal constants in `character-kit.js` (`HOSE`, `MITTEN`, `TEAL`, `ROSE`, `COPY_CREAM`,
+    `SHEET_WOOD`, `SHEET_LEAD`) so no drawing code owns a hex value of its own.
+56. **The eraser's band is the sleeve.** The sheet draws Mo with a thick teal band across the
+    middle, and the customiser's seven sleeves have to stay visible, so the band *is* the sleeve
+    colour. That moves the default `pearl` sleeve from action blue to the sheet teal and adds
+    `COLORS.band`: the app's blue stays the button colour, the character's band is its own token.
+57. **The eraser stands on his feet, not on his body.** Every eraser body moved its `bottom` from
+    −20 to −27 so the hose legs and sneakers read under the block, as the sheet draws them. Nothing
+    else moved: the collision box, the anchors and the 90 physics digests are untouched, because
+    the body's silhouette is drawn inside the same envelope and only the floor gap changed.

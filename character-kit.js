@@ -11,6 +11,23 @@ export const GLOVE = MIDNIGHT.glove;
 export const BOOT = MIDNIGHT.boot;
 export const SOLE = '#3A2318';
 export const LIMB = '#FFE9C6';   // short arms and legs share the warm cream of the mitten hands
+// The painted sheet: dark rubber-hose limbs, white mittens, a teal sash and band, copy-paper cream
+// and a dusty rose rubber. These are the sheet's own colours, not the earlier pastel set.
+export const HOSE = '#2C2422';
+export const MITTEN = '#FFFBF0';
+export const MITTEN_CUFF = '#EFDFC1';
+export const MITTEN_FOLD = '#EFE2C8';
+export const TEAL = '#3C8C86';
+export const TEAL_LO = '#276A65';
+export const TEAL_HI = '#5AA8A0';
+export const COPY_CREAM = '#F7E8D2';
+export const COPY_CREAM_LO = '#E1CBA9';
+export const ROSE = '#F0A0AE';
+export const ROSE_LO = '#D67C8E';
+export const ROSE_HI = '#F8C2CB';
+export const SHEET_WOOD = '#EBD6B2';
+export const SHEET_WOOD_LO = '#D3B88C';
+export const SHEET_LEAD = '#33302E';
 export const WOOD = '#E8C39A';
 export const WOOD_LO = '#C2946A';
 export const GRAPHITE = '#3B3543';
