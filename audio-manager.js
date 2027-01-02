@@ -129,6 +129,25 @@ const TRACKS = {
 const DEFAULT_VOLUMES = { music: 0.88, sfx: 0.72, ui: 0.8 };
 const LOOP = 32;
 
+// Note lengths for one track, in seconds. One step is an eighth note, a bar is eight steps, and a
+// loop is four bars. The pad chord is held for one bar less a hair, so a new chord never rings on
+// top of the one before it and no note runs past the loop point (that pile-up was the menu bug).
+export function trackTiming(tr) {
+  const beat = 60 / tr.bpm;
+  const bar = beat * 4;
+  return {
+    beat,
+    bar,
+    loop: bar * 4,
+    step: beat / 2,
+    pad: bar * 0.92,
+    stab: beat * 0.9,
+    bass: (beat / 2) * 0.9,
+    mel: (beat / 2) * 1.7,
+    arp: (beat / 2) * 0.85,
+  };
+}
+
 const audio = (() => {
   let ctx = null;
   let master = null, comp = null, musicBus = null, musicGain = null, musicFilter = null, sfxBus = null, uiBus = null;
@@ -434,20 +453,22 @@ const audio = (() => {
     const bSection = mCycles % 2 === 1;
     const dest = musicGain;
     const loud = intensity;
-    // Chord comping: a sustained warm bed on bar 1 plus syncopated stabs on off-beats.
+    const tm = trackTiming(tr);
+    // Chord comping: a sustained warm bed on bar 1 plus syncopated stabs on off-beats. Every chord
+    // stops before the next one starts, so the harmony stays clean through the loop.
     if (step % 8 === 0) {
-      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 7.2, dest, tr.comp === 'warm' ? 0.12 : 0.14);
+      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, tm.pad, dest, tr.comp === 'warm' ? 0.12 : 0.14);
     }
     if (step % 8 === 3 || step % 8 === 6) {
-      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 1.2, dest, 0.11);
+      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, tm.stab, dest, 0.11);
     }
     const bassLine = (bSection && tr.bassB) ? tr.bassB : tr.bass;
     const b = bassLine ? bassLine[step] : (step % 4 === 0 ? tr.pads[bar][0] - 12 : 0);
-    if (b) bassNote(b, t, (60 / tr.bpm / 2) * 0.9, dest);
+    if (b) bassNote(b, t, tm.bass, dest);
     const melLine = (bSection && tr.melB) ? tr.melB : tr.mel;
     const m = melLine[step];
-    if (m) voiceNote(tr.lead || tr.voice, m, t, (60 / tr.bpm / 2) * 1.7, dest, 0.22 + 0.1 * loud);
-    if (tr.arp && tr.arp[step]) voiceNote(tr.voice, tr.arp[step], t, (60 / tr.bpm / 2) * 0.85, dest, 0.12);
+    if (m) voiceNote(tr.lead || tr.voice, m, t, tm.mel, dest, 0.22 + 0.1 * loud);
+    if (tr.arp && tr.arp[step]) voiceNote(tr.voice, tr.arp[step], t, tm.arp, dest, 0.12);
         // Layers come and go with the action: no hats on a still page, the arpeggio only once it is busy.
     if (tr.perc !== 'none' && (loud > 0.28 || step % 4 === 0)) percussion(tr.groove || tr.perc, step, t);
     if (loud > 0.55 && step % 2 === 1) hat(t, 0.025 + 0.03 * loud);
@@ -476,7 +497,7 @@ const audio = (() => {
       intensity += (intensityTarget - intensity) * 0.18;
       if (musicFilter) musicFilter.frequency.setTargetAtTime(track.lp * (0.65 + 0.55 * intensity), ctx.currentTime, 0.25);
     }
-    const stepS = 60 / track.bpm / 2;
+    const stepS = trackTiming(track).step;
     const swing = track.swing || 0;
     // The clock stands still while the context is suspended (the browser's autoplay gate, or a
     // backgrounded tab) but the scheduler keeps running. Without this the first thing the player
