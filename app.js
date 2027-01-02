@@ -1907,7 +1907,7 @@ function drawTv(now) {
   drawInk(V, ox, oy, t);
   // §7: the stage's actors sit on the board between the ink and the cast, so a staple reads as
   // passing in front of the wall it cannot enter.
-  drawInkwells(ctx, V, ox, oy, t);
+  drawInkwells(ctx, V, ox, oy, t, now);
   drawActors(ctx, V, ox, oy, t, { now, reduceMotion });
   drawWetStroke(ox, oy, t);
   drawLostFrame(ctx, V, ox, oy, t, now);

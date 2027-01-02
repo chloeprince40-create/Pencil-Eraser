@@ -716,20 +716,49 @@ export function drawActorDarkness(c, V, ox, oy, t, W, H) {
 }
 
 // The inkwell: a bottle on the floor at x=3 (and x=26 on a 48-wide stage), with its cooldown ring.
-export function drawInkwells(c, V, ox, oy, t) {
+// A dark bottle alone read as an unknown black lump, so the bottle now carries the one thing that
+// says what it is: a cream label with an ink drop on it, a brass cap, and a warm pool of light on
+// the floor. The pool breathes while the bottle is ready, so it also says "you can use this".
+export function drawInkwells(c, V, ox, oy, t, now = 0) {
   const dir = V && V.dir;
   if (!dir || !dir.wells || !dir.wells.length) return;
   for (const w of dir.wells) {
     const x = ox + (w.x + 0.5) * t, y = oy + 10.55 * t;
-    roundRect(c, x - 0.22 * t, y - 0.5 * t, 0.44 * t, 0.5 * t, 0.1 * t, MIDNIGHT.ink, INK, 2);
-    roundRect(c, x - 0.1 * t, y - 0.62 * t, 0.2 * t, 0.16 * t, 0.05 * t, MIDNIGHT.brass, INK, 2);
+    const ready = !(w.cd > 0);
+    // The pool of light it stands in.
+    c.save();
+    c.globalAlpha = ready ? 0.26 + 0.1 * Math.sin(now / 380) : 0.14;
+    c.fillStyle = MIDNIGHT.mustard;
+    c.beginPath();
+    c.ellipse(x, y - 0.02 * t, 0.54 * t, 0.14 * t, 0, 0, TAU);
+    c.fill();
+    c.restore();
+    // Neck and brass cap, drawn first so the body overlaps them.
+    roundRect(c, x - 0.13 * t, y - 0.8 * t, 0.26 * t, 0.24 * t, 0.06 * t, MIDNIGHT.ink, INK, 2);
+    roundRect(c, x - 0.18 * t, y - 0.93 * t, 0.36 * t, 0.17 * t, 0.06 * t, MIDNIGHT.brass, INK, 2);
+    // The body: dark glass with a glint down its left side.
+    roundRect(c, x - 0.29 * t, y - 0.6 * t, 0.58 * t, 0.62 * t, 0.14 * t, MIDNIGHT.ink, INK, 2);
+    c.save();
+    c.globalAlpha = 0.35;
+    c.fillStyle = MIDNIGHT.cream;
+    c.fillRect(x - 0.21 * t, y - 0.52 * t, Math.max(1, 0.06 * t), 0.36 * t);
+    c.restore();
+    // The label with its ink drop: the shape that names the prop.
+    roundRect(c, x - 0.22 * t, y - 0.49 * t, 0.44 * t, 0.32 * t, 0.05 * t, MIDNIGHT.cream, null);
+    const dy = y - 0.4 * t;
+    c.beginPath();
+    c.moveTo(x, dy - 0.09 * t);
+    c.quadraticCurveTo(x + 0.09 * t, dy + 0.02 * t, x, dy + 0.085 * t);
+    c.quadraticCurveTo(x - 0.09 * t, dy + 0.02 * t, x, dy - 0.09 * t);
+    c.fillStyle = INK;
+    c.fill();
     if (w.cd > 0) {
       c.save();
       c.globalAlpha = 0.5;
       c.strokeStyle = MIDNIGHT.brass;
       c.lineWidth = Math.max(1.5, t * 0.05);
       c.beginPath();
-      c.arc(x, y - 0.25 * t, 0.34 * t, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - w.cd / 10));
+      c.arc(x, y - 0.26 * t, 0.34 * t, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - w.cd / 10));
       c.stroke();
       c.restore();
     }
