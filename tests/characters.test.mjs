@@ -81,7 +81,7 @@ test("every face extra draws, including glasses", async () => {
   }
 });
 
-test("faces are flat ink oval eyes with a catchlight, and the hands are paper-white gloves", () => {
+test("faces are flat ink oval eyes with a glint, and the hands are warm cream mitten paws", () => {
   const cv = createCanvas(240, 260);
   const c = cv.getContext("2d");
   c.save();
@@ -100,11 +100,10 @@ test("faces are flat ink oval eyes with a catchlight, and the hands are paper-wh
     if (r > 240 && g > 215 && g < 250 && b > 150 && b < 220) cream++;
     if (r > 225 && r < 245 && g > 215 && g < 242 && b > 200 && b < 232) cuff++;
   }
-  assert.ok(white > 5, "each eye keeps a round catchlight");
-  assert.ok(white > 400, "the hands and arms are paper-white gloves");
+  assert.ok(white > 2, "each eye keeps a small glint");
+  assert.ok(cream > 400, "the hands are warm cream mitten paws, not white");
   assert.ok(ink > 50, "the ink outline and ink oval eyes are drawn");
   assert.ok(honey > 200, "the honey barrel is drawn");
-  assert.ok(cream < 300, "no cream skin-tone hands are left, only soft edges");
   assert.ok(cuff > 8, "the glove cuff is a second paper tone under the hand");
   // The hands are one traced silhouette with fingers, not a pile of stroked circles.
   assert.match(OUTFITS, /function glovePath/, "the hand is traced as one closed path");
