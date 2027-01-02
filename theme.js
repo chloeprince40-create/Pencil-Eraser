@@ -1,2 +1,252 @@
-Ly8gdGhlbWUuanMg4oCUIHRoZSBzaW5nbGUgc291cmNlIG9mIHRydXRoIGZvciBUaGUgTG9uZyBEZXNrOiBwYWxldHRlcywgcmVnaW9uIGxvb2tzLCBzaXplcywgdHlwZSBhbmQKLy8gbW90aW9uLiBUaGUgVFYsIHRoZSBwaG9uZSBhbmQgdGhlIHByZXZpZXcgc2NyaXB0cyBhbGwgcmVhZCB0aGVzZSB2YWx1ZXMsIGFuZCBzdHlsZXMuY3NzIG1pcnJvcnMKLy8gdGhlIGNvbG91ciBhbmQgZm9udCB0b2tlbnMgYXMgQ1NTIHZhcmlhYmxlcy4gU2VlIGRvY3MvVEhFTUUubWQgYW5kIHNwZWMgwqc4LCDCpzExLgoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSBjb3JlIHBhbGV0dGUgKHNwZWMgwqcxMS4xKSAqLwpleHBvcnQgY29uc3QgQ09MT1JTID0gT2JqZWN0LmZyZWV6ZSh7CiAgZ3JhcGhpdGU6ICcjMjUzMDRBJywKICBwYXBlcjogJyNGRkZGRkYnLAogIHBhcGVyU2hhZGU6ICcjRERFM0VFJywKICBwYXBlck11dGVkOiAnIzZCNzQ4QycsCiAgcGVuY2lsOiAnI0ZFQkIxQycsIHBlbmNpbEhpOiAnI0ZFQzkyQScsIHBlbmNpbExvOiAnI0YwOTgwRScsCiAgZXJhc2VyOiAnI0ZFODE4MicsIGVyYXNlckhpOiAnI0ZEOUI5QycsIGVyYXNlckxvOiAnI0ZENzc3OScsCiAgYWN0aW9uOiAnIzJGNUJFQScsIGFjdGlvbkxvOiAnIzFGM0ZCMCcsCiAgZ286ICcjMUU4QTVBJywKICBhbGVydDogJyNENjNCM0InLAogIG1hdDogJyMyQzdBNkInLAogIGxhbXA6ICcjRkZEOTc4JywKICAvLyBjb250YWN0IHNoYWRvdyBhbmQgY2FyZCBncmFpbiAoc3BlYyDCpzUuMSkKICBzaGFkb3c6ICdyZ2JhKDI4LDM2LDY0LC4yMiknLAogIGdyYWluOiAncmdiYSgyOCwzNiw2NCwuMDUpJywKICB3b29kOiAnI0YyQzlBMCcsCiAgZm9pbDogJyNBRUJCQ0QnLAp9KTsKCi8qIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0gdHlwZSAoc3BlYyDCpzExLjIpICovCmV4cG9ydCBjb25zdCBGT05UUyA9IE9iamVjdC5mcmVlemUoewogIGRpc3BsYXk6ICciQnJpY29sYWdlIEdyb3Rlc3F1ZSIsICJUcmVidWNoZXQgTVMiLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWYnLAogIGJvZHk6ICciQXRraW5zb24gSHlwZXJsZWdpYmxlIiwgIlRyZWJ1Y2hldCBNUyIsIHN5c3RlbS11aSwgc2Fucy1zZXJpZicsCn0pOwoKZXhwb3J0IGNvbnN0IFRZUEUgPSBPYmplY3QuZnJlZXplKHsKICB0djogT2JqZWN0LmZyZWV6ZShbMjQsIDMyLCA0NCwgNjAsIDk2LCAxNDBdKSwKICBwaG9uZTogT2JqZWN0LmZyZWV6ZShbMTQsIDE2LCAyMCwgMjgsIDQwXSksCiAgbGluZUhlaWdodDogT2JqZWN0LmZyZWV6ZSh7IGhlYWRpbmc6IDEuMjUsIGJvZHk6IDEuNDUgfSksCn0pOwoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSBzaGFwZSBhbmQgbW90aW9uIChzcGVjIMKnMTAsIMKnMTEuMykgKi8KZXhwb3J0IGNvbnN0IFNIQVBFID0gT2JqZWN0LmZyZWV6ZSh7CiAgcmFkaXVzOiBPYmplY3QuZnJlZXplKHsgcGFuZWw6IDIwLCBidXR0b246IDE0LCB0YWc6IDgsIGZvbGQ6IDI0IH0pLAogIGVkZ2U6IE9iamVjdC5mcmVlemUoeyB0djogNiwgcGhvbmU6IDQgfSksCiAgdGhpY2tuZXNzOiAwLjA0LCAgIC8vIHBhcnQgb2YgYSB0aWxlOiB0aGUgZGFya2VyIGVkZ2UgdW5kZXIgZWFjaCBjYXJkIHNoYXBlCiAgc2hhZG93OiBPYmplY3QuZnJlZXplKHsgeDogMC4wNiwgeTogMC4wOSB9KSwgICAvLyBwYXJ0IG9mIGEgdGlsZTogY29udGFjdCBzaGFkb3cgb2Zmc2V0CiAgc3BhY2luZzogT2JqZWN0LmZyZWV6ZShbNCwgOCwgMTIsIDE2LCAyNCwgMzIsIDQ4LCA2NF0pLAp9KTsKCmV4cG9ydCBjb25zdCBNT1RJT04gPSBPYmplY3QuZnJlZXplKHsKICBwcmVzczogODAsCiAgcXVpY2s6IDE2MCwKICBwbGFjZTogMjYwLAogIHRyYXZlbDogNDIwLAogIGVhc2U6IE9iamVjdC5mcmVlemUoewogICAgcXVpY2s6ICdjdWJpYy1iZXppZXIoLjIsLjgsLjIsMSknLAogICAgcGxhY2U6ICdjdWJpYy1iZXppZXIoLjIsMS4yNSwuNCwxKScsCiAgfSksCn0pOwoKLyogLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSBjaGFyYWN0ZXIgc2l6ZXMgKHNwZWMgwqc2LjIsIMKnNi4zLCDCpzEyLjMpICovCi8vIERyYXduIGhlaWdodCBpbiB0aWxlcy4gVGhlIGNvbGxpc2lvbiBib3ggc3RheXMgMC44OSB0YWxsIGZvciBib3RoLiAxNDAgbG9jYWwgdW5pdHMgPSAxIHRpbGUuCmV4cG9ydCBjb25zdCBDSEFSX1NDQUxFID0gMTQwOwpleHBvcnQgY29uc3QgQ0hBUl9USUxFUyA9IE9iamVjdC5mcmVlemUoeyBwZW5jaWw6IDEuMjAsIGVyYXNlcjogMC44NiB9KTsKZXhwb3J0IGNvbnN0IENIQVJfV0lEVEhfVElMRVMgPSBPYmplY3QuZnJlZXplKHsgcGVuY2lsOiAwLjU0LCBlcmFzZXI6IDAuNzIgfSk7CmV4cG9ydCBjb25zdCBDSEFSX0hFSUdIVCA9IE9iamVjdC5mcmVlemUoewogIHBlbmNpbDogQ0hBUl9USUxFUy5wZW5jaWwgKiBDSEFSX1NDQUxFLCAgIC8vIDE2OAogIGVyYXNlcjogQ0hBUl9USUxFUy5lcmFzZXIgKiBDSEFSX1NDQUxFLCAgIC8vIDEyMC40Cn0pOwpleHBvcnQgY29uc3QgVE9PTF9BTkNIT1JTID0gT2JqZWN0LmZyZWV6ZShbJ2ZhY2UnLCAnY3Jvd24nLCAnZGVjYWwnLCAnYXJtTCcsICdhcm1SJywgJ2ZlZXQnXSk7CgovKiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIGZpbmlzaGVzIGFuZCBzbGVldmVzIChzcGVjIMKnMTEuMSkgKi8KLy8gSURzIGFyZSB1bmNoYW5nZWQgc28gc2F2ZWQgbG9va3Mgc3RheSB2YWxpZC4gVmFsdWVzIGFyZSB0aGUgbmV3IExvbmcgRGVzayBjb2xvdXJzLgovLyBFYWNoIGZpbmlzaCBoYXMgaGkgKGxlZnQgZmFjZXQpLCBtaWQgKGZyb250KSwgbG8gKHJpZ2h0IGZhY2V0IGFuZCB0aGlja25lc3MgZWRnZSkuCmV4cG9ydCBjb25zdCBQRU5DSUxfRklOSVNIID0gT2JqZWN0LmZyZWV6ZSh7CiAgaG9uZXk6IE9iamVjdC5mcmVlemUoeyBoaTogJyNGRUM5MkEnLCBtaWQ6ICcjRkVCQjFDJywgbG86ICcjRkJBRTE2JyB9KSwKICB2ZXJtaWxpb246IE9iamVjdC5mcmVlemUoeyBoaTogJyNGRjhBNkInLCBtaWQ6ICcjRjI2MDNCJywgbG86ICcjQzI0MTIzJyB9KSwKICBwaW5lOiBPYmplY3QuZnJlZXplKHsgaGk6ICcjNzRDMDhDJywgbWlkOiAnIzNDOUE1RicsIGxvOiAnIzI2NzM0NScgfSksCiAgbWlkbmlnaHQ6IE9iamVjdC5mcmVlemUoeyBoaTogJyM1QTZGQTgnLCBtaWQ6ICcjMkUzRjdBJywgbG86ICcjMUQyQTU3JyB9KSwKICBlYm9ueTogT2JqZWN0LmZyZWV6ZSh7IGhpOiAnIzZCNzE4NicsIG1pZDogJyM0QTRGNjMnLCBsbzogJyMzMzM3NDknIH0pLAogIGNlZGFyOiBPYmplY3QuZnJlZXplKHsgaGk6ICcjRURDMTk0JywgbWlkOiAnI0Q0OUE2MicsIGxvOiAnI0E5NzM0MCcgfSksCiAgY29iYWx0OiBPYmplY3QuZnJlZXplKHsgaGk6ICcjNUU5QkVGJywgbWlkOiAnIzJGNkZENicsIGxvOiAnIzFFNEZBNicgfSksCiAgYnVyZ3VuZHk6IE9iamVjdC5mcmVlemUoeyBoaTogJyNDNzY4OEMnLCBtaWQ6ICcjOUMzRDYyJywgbG86ICcjNzIyQTQ3JyB9KSwKfSk7CgovLyBUaGUgc2xlZXZlIGlzIHRoZSBwYXBlciB3cmFwIG9uIHRoZSBsb3dlciBwYXJ0IG9mIGFuIGVyYXNlci4gVGhlIHJ1YmJlciBzdGF5cyBwaW5rLgpleHBvcnQgY29uc3QgRVJBU0VSX1NMRUVWRSA9IE9iamVjdC5mcmVlemUoewogIHBlYXJsOiBPYmplY3QuZnJlZXplKHsgaGk6ICcjRkQ5QjlDJywgbWlkOiAnI0ZFODE4MicsIGxvOiAnI0ZENzc3OScgfSksCiAgdmlueWw6IE9iamVjdC5mcmVlemUoeyBoaTogJyM0Q0M5QzMnLCBtaWQ6ICcjMTlBN0EwJywgbG86ICcjMTA3RjdBJyB9KSwKICBtb25vbGl0aDogT2JqZWN0LmZyZWV6ZSh7IGhpOiAnIzVBNUY3QScsIG1pZDogJyMzQjNGNTUnLCBsbzogJyMyODJCM0MnIH0pLAogIHNhZ2U6IE9iamVjdC5mcmVlemUoeyBoaTogJyNBM0QyOTEnLCBtaWQ6ICcjN0RCMzZBJywgbG86ICcjNUM4QTRDJyB9KSwKICBjcmVhbTogT2JqZWN0LmZyZWV6ZSh7IGhpOiAnI0ZGRjhERicsIG1pZDogJyNGRkYwQzInLCBsbzogJyNEOUM2OEUnIH0pLAogIGNoYXJjb2FsOiBPYmplY3QuZnJlZXplKHsgaGk6ICcjNzY3QzkwJywgbWlkOiAnIzU1NUE2QicsIGxvOiAnIzNDNDA0RCcgfSksCiAga3JhZnQ6IE9iamVjdC5mcmVlemUoeyBoaTogJyNEM0FDODAnLCBtaWQ6ICcjQjk4QTVBJywgbG86ICcjOEU2NzNGJyB9KSwKfSk7CgovKiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIHJlZ2lvbnMgKHNwZWMgwqc4LjEsIMKnOC4yKSAqLwovLyBTaXggcGxhY2VzIG9uIHRoZSBkZXNrLiBFYWNoIG9uZSBoYXMgaXRzIG93biBtYXRlcmlhbCwgcGxheSBzaGVldCB0aW50IGFuZCBsaWdodC4KZXhwb3J0IGNvbnN0IFJFR0lPTlMgPSBPYmplY3QuZnJlZXplKFsKICBPYmplY3QuZnJlZXplKHsKICAgIGlkOiAxLCBjaGFwdGVyOiAnSScsIG5hbWU6ICdDdXR0aW5nIE1hdCcsIHN1cmZhY2U6ICcjMkM3QTZCJywgc2hlZXQ6ICcjRjFGOEY0JywKICAgIG1hdGVyaWFsOiAnbWF0JywgZ3JpZDogdHJ1ZSwgbGlnaHQ6ICcjRkZGNkQ4Jywgc2hhZG93OiAnIzFFNUE0RicsCiAgICBmZWVsaW5nOiAnZGlzY292ZXJ5JywgYWNjZW50OiAnIzJDN0E2QicsIHBhcGVyOiAnI0YxRjhGNCcsIHNoYWRlOiAnI0Q2RTlFMCcsCiAgICBkZW5zaXR5OiAwLjI4LCBtb3Rpb246IDAuNDUsIG1hcmtzOiAnY3V0JywgcHJvcHM6IFsnb2ZmY3V0JywgJ3J1bGVyJywgJ2dsdWUnXSwgYW1iaWVudDogJ29mZmN1dCBjdXJscycsCiAgfSksCiAgT2JqZWN0LmZyZWV6ZSh7CiAgICBpZDogMiwgY2hhcHRlcjogJ0lJJywgbmFtZTogJ1BpbmJvYXJkJywgc3VyZmFjZTogJyNDOThGNTcnLCBzaGVldDogJyNGRkY2RTgnLAogICAgbWF0ZXJpYWw6ICdjb3JrJywgZ3JpZDogZmFsc2UsIGxpZ2h0OiAnI0ZGRTlDNCcsIHNoYWRvdzogJyM5QTZBM0MnLAogICAgZmVlbGluZzogJ2N1cmlvc2l0eScsIGFjY2VudDogJyNDOThGNTcnLCBwYXBlcjogJyNGRkY2RTgnLCBzaGFkZTogJyNFQUQ2QkMnLAogICAgZGVuc2l0eTogMC41NSwgbW90aW9uOiAwLjcsIG1hcmtzOiAnbm90ZXMnLCBwcm9wczogWydub3RlJywgJ3BpbicsICdjb3JuZXInXSwgYW1iaWVudDogJ25vdGUgY29ybmVyIGxpZnRzJywKICB9KSwKICBPYmplY3QuZnJlZXplKHsKICAgIGlkOiAzLCBjaGFwdGVyOiAnSUlJJywgbmFtZTogJ1BvcC11cCBUaGVhdHJlJywgc3VyZmFjZTogJyM1QjNBNkUnLCBzaGVldDogJyNGNEVFRjknLAogICAgbWF0ZXJpYWw6ICdwbHVtJywgZ3JpZDogZmFsc2UsIGxpZ2h0OiAnI0ZGRTBDMicsIHNoYWRvdzogJyMzRTI1NEQnLAogICAgZmVlbGluZzogJ215c3RlcnknLCBhY2NlbnQ6ICcjNUIzQTZFJywgcGFwZXI6ICcjRjRFRUY5Jywgc2hhZGU6ICcjRENDRkU4JywKICAgIGRlbnNpdHk6IDAuNjIsIG1vdGlvbjogMC44NSwgbWFya3M6ICdzdGFnZScsIHByb3BzOiBbJ2N1cnRhaW4nLCAnZmxhdCcsICdjbG9jaycsICdlbnZlbG9wZScsICdjdWNrb28nXSwgYW1iaWVudDogJ2ZsYXRzIHN3YXkgb24gaGluZ2VzJywKICB9KSwKICBPYmplY3QuZnJlZXplKHsKICAgIGlkOiA0LCBjaGFwdGVyOiAnSVYnLCBuYW1lOiAnRHJhZnRpbmcgVGFibGUnLCBzdXJmYWNlOiAnIzFGNEU5QycsIHNoZWV0OiAnI0VBRjJGRicsCiAgICBtYXRlcmlhbDogJ2JsdWVwcmludCcsIGdyaWQ6IHRydWUsIGxpZ2h0OiAnI0VBRjJGRicsIHNoYWRvdzogJyMxNTM3NkUnLAogICAgZmVlbGluZzogJ2ZvY3VzJywgYWNjZW50OiAnIzFGNEU5QycsIHBhcGVyOiAnI0VBRjJGRicsIHNoYWRlOiAnI0NGRTBGNycsCiAgICBkZW5zaXR5OiAwLjcsIG1vdGlvbjogMC44LCBtYXJrczogJ2JsdWVwcmludCcsIHByb3BzOiBbJ3NldHNxdWFyZScsICdjb21wYXNzJywgJ3RyYWNpbmcnXSwgYW1iaWVudDogJ2NvbXBhc3MgYXJtIHR1cm5zJywKICB9KSwKICBPYmplY3QuZnJlZXplKHsKICAgIGlkOiA1LCBjaGFwdGVyOiAnVicsIG5hbWU6ICdKdW5rIERyYXdlcicsIHN1cmZhY2U6ICcjQjk4QTVBJywgc2hlZXQ6ICcjRkJGMUUyJywKICAgIG1hdGVyaWFsOiAna3JhZnQnLCBncmlkOiBmYWxzZSwgbGlnaHQ6ICcjRkZFOEM4Jywgc2hhZG93OiAnIzhBNjMzOCcsCiAgICBmZWVsaW5nOiAncmVzb3VyY2UnLCBhY2NlbnQ6ICcjQjk4QTVBJywgcGFwZXI6ICcjRkJGMUUyJywgc2hhZGU6ICcjRThENkJDJywKICAgIGRlbnNpdHk6IDAuODUsIG1vdGlvbjogMS4wLCBtYXJrczogJ2RyYXdlcicsIHByb3BzOiBbJ2JhbmQnLCAnc3Bvb2wnLCAnc3RhbXAnLCAndGFwZSddLCBhbWJpZW50OiAnYSBzcG9vbCByb2xscyBzbG93bHknLAogIH0pLAogIE9iamVjdC5mcmVlemUoewogICAgaWQ6IDYsIGNoYXB0ZXI6ICdWSScsIG5hbWU6ICdVbmRlciB0aGUgTGFtcCcsIHN1cmZhY2U6ICcjMjMyNjRGJywgc2hlZXQ6ICcjRUNFQ0Y4JywKICAgIG1hdGVyaWFsOiAnaW5kaWdvJywgZ3JpZDogZmFsc2UsIGxpZ2h0OiAnI0ZGRDk3OCcsIHNoYWRvdzogJyMxNTE3MzYnLAogICAgZmVlbGluZzogJ2hvbWUnLCBhY2NlbnQ6ICcjMjMyNjRGJywgcGFwZXI6ICcjRUNFQ0Y4Jywgc2hhZGU6ICcjRDJENEVBJywKICAgIGRlbnNpdHk6IDAuNCwgbW90aW9uOiAwLjksIG1hcmtzOiAnbGFtcCcsIHByb3BzOiBbJ2Nhc2UnLCAnc2tldGNoYm9vayddLCBhbWJpZW50OiAnbGFtcCBnbG93IGJyZWF0aGVzJywKICB9KSwKXSk7CgovLyBBIHJlZ2lvbiBsb29rIGJ5IGNoYXB0ZXIgbnVtYmVyICgxLi42KSwgbWF0Y2hpbmcgdGhlIGZpZWxkcyB0aGUgb2xkIENIQVBURVJfTE9PSyBjYXJyaWVkLgpleHBvcnQgY29uc3QgQ0hBUFRFUl9MT09LID0gT2JqZWN0LmZyZWV6ZShPYmplY3QuZnJvbUVudHJpZXMoUkVHSU9OUy5tYXAoKHIpID0+IFtyLmlkLCBPYmplY3QuZnJlZXplKHsKICBmZWVsaW5nOiByLmZlZWxpbmcsIGFjY2VudDogci5hY2NlbnQsIHBhcGVyOiByLnBhcGVyLCBzaGFkZTogci5zaGFkZSwKICBkZW5zaXR5OiByLmRlbnNpdHksIG1vdGlvbjogci5tb3Rpb24sIG1hcmtzOiByLm1hcmtzLAogIG5hbWU6IHIubmFtZSwgc3VyZmFjZTogci5zdXJmYWNlLCBzaGVldDogci5zaGVldCwgbWF0ZXJpYWw6IHIubWF0ZXJpYWwsIGxpZ2h0OiByLmxpZ2h0LCBzaGFkb3c6IHIuc2hhZG93LAp9KV0pKSk7CgpleHBvcnQgZnVuY3Rpb24gcmVnaW9uRm9yKGNoYXB0ZXIpIHsKICByZXR1cm4gUkVHSU9OUy5maW5kKChyKSA9PiByLmlkID09PSBjaGFwdGVyKSB8fCBSRUdJT05TWzBdOwp9CgpleHBvcnQgZnVuY3Rpb24gY2hhcHRlckxvb2soY2hhcHRlcikgewogIHJldHVybiBDSEFQVEVSX0xPT0tbY2hhcHRlcl0gfHwgQ0hBUFRFUl9MT09LWzFdOwp9CgovKiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIGJvYXJkIHNpemluZyAqLwpleHBvcnQgY29uc3QgQk9BUkQgPSBPYmplY3QuZnJlZXplKHsKICAvLyBBdCAxMjgweDcyMCBhIDE2eDkgbGV2ZWwgZ2l2ZXMgdGlsZXMgb2Ygcm91Z2hseSA3MyBweC4KICByZWZlcmVuY2VUaWxlOiA3MywKICBwcmludEdyaWRPcGFjaXR5OiAwLjE2LCAgIC8vIHByaW50ZWQgZ3JpZHMgc3RheSB1bmRlciAyMCUgKHNwZWMgwqc1LjIpCn0pOwoKCi8qIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0gcmVib290IGlkZW50aXR5IHRva2VucyAqLwovKioKICogVGhlIExvbmcgRGVzayByZWJvb3Qga2VlcHMgdGhlIGV4aXN0aW5nIHJvbGUgYW5kIHJlZ2lvbiBJRHMgc3RhYmxlIHNvIHNhdmVkIGxvb2tzLAogKiBsZXZlbCBkYXRhIGFuZCBuZXR3b3JrIG1lc3NhZ2VzIHJlbWFpbiBjb21wYXRpYmxlLiBUaGVzZSB0b2tlbnMgYXJlIGFkZGl0aXZlOiBsZWdhY3kKICogcmVuZGVyZXJzIG1heSBjb250aW51ZSByZWFkaW5nIENPTE9SUywgUkVHSU9OUyBhbmQgU0hBUEUgd2hpbGUgbmV3IHByZXNlbnRhdGlvbiB3b3JrCiAqIGFkb3B0cyB0aGUgcmljaGVyIG1hdGVyaWFsIGFuZCBsaWdodGluZyB2b2NhYnVsYXJ5IGJlbG93LgogKi8KZXhwb3J0IGNvbnN0IFJFQk9PVF9QQUxFVFRFID0gT2JqZWN0LmZyZWV6ZSh7CiAgaW5rOiAnIzI0MjgzRCcsCiAgcGFwZXI6ICcjRjVFOUQxJywKICBwYXBlckxpZ2h0OiAnI0ZGRjhFQScsCiAgZ3JhcGhpdGU6ICcjNTU1NDVCJywKICBwZW5jaWxZZWxsb3c6ICcjRjZDODVGJywKICBwZW5jaWxTaGFkb3c6ICcjQzg4QTMyJywKICBlcmFzZXJQaW5rOiAnI0YxOENBNScsCiAgZXJhc2VyU2hhZG93OiAnI0M4NUQ3QicsCiAgcG9wcHk6ICcjRTg1RDRBJywKICB0ZWFsOiAnIzI4NkQ2OCcsCiAgbGF2ZW5kZXI6ICcjOUM4M0M3JywKICBicmFzczogJyNDNjlCNTUnLAogIG5pZ2h0OiAnIzIwMjQzRicsCiAgbGFtcDogJyNGRkQ5OEEnLAp9KTsKCmV4cG9ydCBjb25zdCBNQVRFUklBTFMgPSBPYmplY3QuZnJlZXplKHsKICBncmFwaGl0ZTogT2JqZWN0LmZyZWV6ZSh7CiAgICBiYXNlOiAnIzU1NTQ1QicsIGhpZ2hsaWdodDogJyM4NTgzOEEnLCBzaGFkb3c6ICcjMzAyRjM1JywKICAgIHJvdWdobmVzczogMC44OCwgZ3JhaW46IDAuMzQsIHBhcnRpY2xlOiAnIzc3NzQ3QicsCiAgfSksCiAgcnViYmVyOiBPYmplY3QuZnJlZXplKHsKICAgIGJhc2U6ICcjRjE4Q0E1JywgaGlnaGxpZ2h0OiAnI0ZGQzBDQycsIHNoYWRvdzogJyNDODVEN0InLAogICAgcm91Z2huZXNzOiAwLjcyLCBncmFpbjogMC4xOCwgcGFydGljbGU6ICcjRTdBMEFGJywKICB9KSwKICBwYXBlcjogT2JqZWN0LmZyZWV6ZSh7CiAgICBiYXNlOiAnI0Y1RTlEMScsIGhpZ2hsaWdodDogJyNGRkY4RUEnLCBzaGFkb3c6ICcjRDVDNEE1JywKICAgIHJvdWdobmVzczogMC45NCwgZ3JhaW46IDAuMjgsIHBhcnRpY2xlOiAnI0U4RENDNScsCiAgfSksCiAgY29yazogT2JqZWN0LmZyZWV6ZSh7CiAgICBiYXNlOiAnI0I3N0I0QicsIGhpZ2hsaWdodDogJyNENDlCNjknLCBzaGFkb3c6ICcjNzk1MDJGJywKICAgIHJvdWdobmVzczogMSwgZ3JhaW46IDAuNTIsIHBhcnRpY2xlOiAnI0MxOEE1QicsCiAgfSksCiAgd29vZDogT2JqZWN0LmZyZWV6ZSh7CiAgICBiYXNlOiAnI0E5NkY0NScsIGhpZ2hsaWdodDogJyNENTlDNkMnLCBzaGFkb3c6ICcjNzA0NTJGJywKICAgIHJvdWdobmVzczogMC44MiwgZ3JhaW46IDAuNCwgcGFydGljbGU6ICcjQzE4QTVCJywKICB9KSwKICBtZXRhbDogT2JqZWN0LmZyZWV6ZSh7CiAgICBiYXNlOiAnIzg5OTVBNycsIGhpZ2hsaWdodDogJyNENURDRTUnLCBzaGFkb3c6ICcjNEM1ODZCJywKICAgIHJvdWdobmVzczogMC4zMiwgZ3JhaW46IDAuMDgsIHBhcnRpY2xlOiAnI0M0Q0JENScsCiAgfSksCiAgaW5rOiBPYmplY3QuZnJlZXplKHsKICAgIGJhc2U6ICcjMjkzMjRDJywgaGlnaGxpZ2h0OiAnIzU2NjI3RCcsIHNoYWRvdzogJyMxNzFEMzAnLAogICAgcm91Z2huZXNzOiAwLjM4LCBncmFpbjogMC4xMiwgcGFydGljbGU6ICcjNEM1ODcyJywKICB9KSwKfSk7CgpleHBvcnQgY29uc3QgV09STERfQVJUX0RJUkVDVElPTiA9IE9iamVjdC5mcmVlemUoWwogIE9iamVjdC5mcmVlemUoeyBpZDogMSwgdGl0bGU6ICdUaGUgQ3V0dGluZyBNYXQnLCBwYWxldHRlOiBbJyMyODZENjgnLCAnI0Y1RTlEMScsICcjRjZDODVGJ10sIGtleVByb3A6ICdydWxlciBicmlkZ2UnLCBhbWJpZW50OiAnY3VybGluZyBwYXBlciBvZmZjdXRzJywgbGlnaHQ6ICd3YXJtIGJyb2FkIHN0dWRpbyBsaWdodCcgfSksCiAgT2JqZWN0LmZyZWV6ZSh7IGlkOiAyLCB0aXRsZTogJ1RoZSBQaW5ib2FyZCcsIHBhbGV0dGU6IFsnI0I3N0I0QicsICcjRjE4Q0E1JywgJyNGNUU5RDEnXSwga2V5UHJvcDogJ3Bpbm5lZCBub3RlIHBsYXRmb3JtcycsIGFtYmllbnQ6ICdsaWZ0aW5nIG5vdGUgY29ybmVycyBhbmQgZWxhc3RpYyBzd2F5JywgbGlnaHQ6ICdzb2Z0IGFmdGVybm9vbiBzaWRlIGxpZ2h0JyB9KSwKICBPYmplY3QuZnJlZXplKHsgaWQ6IDMsIHRpdGxlOiAnVGhlIFBvcC11cCBUaGVhdHJlJywgcGFsZXR0ZTogWycjNDkzMjUyJywgJyM5QzgzQzcnLCAnI0U4NUQ0QSddLCBrZXlQcm9wOiAnZm9sZGluZyBjYXJkYm9hcmQgc3RhZ2UnLCBhbWJpZW50OiAnY3VydGFpbiBhbmQgc2NlbmVyeSBtb3ZlbWVudCcsIGxpZ2h0OiAnd2FybSB0aGVhdHJpY2FsIHNwb3RsaWdodHMnIH0pLAogIE9iamVjdC5mcmVlemUoeyBpZDogNCwgdGl0bGU6ICdUaGUgRHJhZnRpbmcgVGFibGUnLCBwYWxldHRlOiBbJyMyOTRCNzgnLCAnI0Q5RTdGNScsICcjQzY5QjU1J10sIGtleVByb3A6ICdyb3RhdGluZyBzZXQtc3F1YXJlJywgYW1iaWVudDogJ2NvbXBhc3MgYXJtcyB0dXJuaW5nJywgbGlnaHQ6ICdjb29sIHByZWNpc2UgdGFzayBsaWdodGluZycgfSksCiAgT2JqZWN0LmZyZWV6ZSh7IGlkOiA1LCB0aXRsZTogJ1RoZSBKdW5rIERyYXdlcicsIHBhbGV0dGU6IFsnIzc2NTAzOScsICcjRTlCNzdEJywgJyNFODVENEEnXSwga2V5UHJvcDogJ3J1YmJlci1iYW5kIHRyYW1wb2xpbmUnLCBhbWJpZW50OiAncm9sbGluZyBzcG9vbHMgYW5kIHJhdHRsaW5nIGJ1dHRvbnMnLCBsaWdodDogJ3dhcm0gZW5jbG9zZWQgYm91bmNlIGxpZ2h0JyB9KSwKICBPYmplY3QuZnJlZXplKHsgaWQ6IDYsIHRpdGxlOiAnVW5kZXIgdGhlIExhbXAnLCBwYWxldHRlOiBbJyMyMDI0M0YnLCAnI0ZGRDk4QScsICcjOUM4M0M3J10sIGtleVByb3A6ICdvcGVuIHBlbmNpbCBjYXNlJywgYW1iaWVudDogJ2R1c3QgbW90ZXMgaW4gYSBicmVhdGhpbmcgbGFtcCBiZWFtJywgbGlnaHQ6ICdzaW5nbGUgd2FybSBwb29sIGFnYWluc3QgZGVlcCBpbmRpZ28nIH0pLApdKTsKCi8vIFRoZSBNaWRuaWdodCBSZWVsIChzcGVjIMKnMi4xLCDCpzQpLiBJbmsgYW5kIHBhaW50LCBhbmQgdGhlIGRyYXdpbmcgcmF0ZSB0aGUgY2xpcHMgYXJlIGF1dGhvcmVkIG9uLgpleHBvcnQgY29uc3QgTUlETklHSFQgPSBPYmplY3QuZnJlZXplKHsKICBpbms6ICcjMUIxNDEwJywKICBjcmVhbTogJyNGM0UzQkMnLAogIHRvbWF0bzogJyNDODQzMkYnLAogIG11c3RhcmQ6ICcjRTNBNzJGJywKICB0ZWFsOiAnIzJGN0Q3MicsCiAgZHVzdHlCbHVlOiAnIzRGNkY5NicsCiAgcGx1bTogJyM1RTNBNjMnLAogIHJvc2U6ICcjRTU4QzhBJywKICBvdXRs
-aW5lOiBPYmplY3QuZnJlZXplKHsgY2hhcmFjdGVyOiA1LCBkZXRhaWw6IDMsIHByb3A6IDAuMDM1IH0pLAogIGdsb3ZlOiAnI0ZGRkZGRicsCiAgYm9vdDogJyM3QTRBMkInLAogIGJyYXNzOiAnI0M5QTIyNycsCn0pOwoKLy8gQ2hhcmFjdGVyIGRyYXdpbmdzIGhvbGQgZm9yIDEvMTIgczsgcGh5c2ljcyBrZWVwcyBydW5uaW5nIGF0IDYwIEh6IChzcGVjIMKnNCkuCmV4cG9ydCBjb25zdCBDTElQX0ZQUyA9IDEyOwoKZXhwb3J0IGNvbnN0IFJFQk9PVF9NT1RJT04gPSBPYmplY3QuZnJlZXplKHsKICBpZGxlQnJlYXRoU2Vjb25kczogMi44LAogIGJsaW5rU2Vjb25kczogMC4xMywKICB3YWxrQ3ljbGVTZWNvbmRzOiAwLjUsCiAgcnVuQ3ljbGVTZWNvbmRzOiAwLjM0LAogIGp1bXBBbnRpY2lwYXRpb25TZWNvbmRzOiAwLjEsCiAgbGFuZGluZ0NvbXByZXNzU2Vjb25kczogMC4xMiwKICBsYW5kaW5nUmVjb3ZlclNlY29uZHM6IDAuMjUsCiAgZHJhd0FudGljaXBhdGlvblNlY29uZHM6IDAuMSwKICBkZWF0aFNlY29uZHM6IDAuNiwKICB2aWN0b3J5U2Vjb25kczogMS4yNSwKICByZWR1Y2VkTW90aW9uU2NhbGU6IDAuMzUsCn0pOwo=
+// theme.js — the single source of truth for The Long Desk: palettes, region looks, sizes, type and
+// motion. The TV, the phone and the preview scripts all read these values, and styles.css mirrors
+// the colour and font tokens as CSS variables. See docs/THEME.md and spec §8, §11.
+
+/* ---------------------------------------------------------------- core palette (spec §11.1) */
+export const COLORS = Object.freeze({
+  graphite: '#25304A',
+  paper: '#FFFFFF',
+  paperShade: '#DDE3EE',
+  paperMuted: '#6B748C',
+  pencil: '#FEBB1C', pencilHi: '#FEC92A', pencilLo: '#F0980E',
+  eraser: '#FE8182', eraserHi: '#FD9B9C', eraserLo: '#FD7779',
+  action: '#2F5BEA', actionLo: '#1F3FB0',
+  go: '#1E8A5A',
+  alert: '#D63B3B',
+  mat: '#2C7A6B',
+  lamp: '#FFD978',
+  // contact shadow and card grain (spec §5.1)
+  shadow: 'rgba(28,36,64,.22)',
+  grain: 'rgba(28,36,64,.05)',
+  wood: '#F2C9A0',
+  foil: '#AEBBCD',
+});
+
+/* ---------------------------------------------------------------- type (spec §11.2) */
+export const FONTS = Object.freeze({
+  display: '"Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif',
+  body: '"Atkinson Hyperlegible", "Trebuchet MS", system-ui, sans-serif',
+});
+
+export const TYPE = Object.freeze({
+  tv: Object.freeze([24, 32, 44, 60, 96, 140]),
+  phone: Object.freeze([14, 16, 20, 28, 40]),
+  lineHeight: Object.freeze({ heading: 1.25, body: 1.45 }),
+});
+
+/* ---------------------------------------------------------------- shape and motion (spec §10, §11.3) */
+export const SHAPE = Object.freeze({
+  radius: Object.freeze({ panel: 20, button: 14, tag: 8, fold: 24 }),
+  edge: Object.freeze({ tv: 6, phone: 4 }),
+  thickness: 0.04,   // part of a tile: the darker edge under each card shape
+  shadow: Object.freeze({ x: 0.06, y: 0.09 }),   // part of a tile: contact shadow offset
+  spacing: Object.freeze([4, 8, 12, 16, 24, 32, 48, 64]),
+});
+
+export const MOTION = Object.freeze({
+  press: 80,
+  quick: 160,
+  place: 260,
+  travel: 420,
+  ease: Object.freeze({
+    quick: 'cubic-bezier(.2,.8,.2,1)',
+    place: 'cubic-bezier(.2,1.25,.4,1)',
+  }),
+});
+
+/* ---------------------------------------------------------------- character sizes (spec §6.2, §6.3, §12.3) */
+// Drawn height in tiles. The collision box stays 0.89 tall for both. 140 local units = 1 tile.
+export const CHAR_SCALE = 140;
+export const CHAR_TILES = Object.freeze({ pencil: 1.20, eraser: 0.86 });
+export const CHAR_WIDTH_TILES = Object.freeze({ pencil: 0.54, eraser: 0.72 });
+export const CHAR_HEIGHT = Object.freeze({
+  pencil: CHAR_TILES.pencil * CHAR_SCALE,   // 168
+  eraser: CHAR_TILES.eraser * CHAR_SCALE,   // 120.4
+});
+export const TOOL_ANCHORS = Object.freeze(['face', 'crown', 'decal', 'armL', 'armR', 'feet']);
+
+/* ---------------------------------------------------------------- finishes and sleeves (spec §11.1) */
+// IDs are unchanged so saved looks stay valid. Values are the new Long Desk colours.
+// Each finish has hi (left facet), mid (front), lo (right facet and thickness edge).
+export const PENCIL_FINISH = Object.freeze({
+  honey: Object.freeze({ hi: '#FEC92A', mid: '#FEBB1C', lo: '#FBAE16' }),
+  vermilion: Object.freeze({ hi: '#FF8A6B', mid: '#F2603B', lo: '#C24123' }),
+  pine: Object.freeze({ hi: '#74C08C', mid: '#3C9A5F', lo: '#267345' }),
+  midnight: Object.freeze({ hi: '#5A6FA8', mid: '#2E3F7A', lo: '#1D2A57' }),
+  ebony: Object.freeze({ hi: '#6B7186', mid: '#4A4F63', lo: '#333749' }),
+  cedar: Object.freeze({ hi: '#EDC194', mid: '#D49A62', lo: '#A97340' }),
+  cobalt: Object.freeze({ hi: '#5E9BEF', mid: '#2F6FD6', lo: '#1E4FA6' }),
+  burgundy: Object.freeze({ hi: '#C7688C', mid: '#9C3D62', lo: '#722A47' }),
+});
+
+// The sleeve is the paper wrap on the lower part of an eraser. The rubber stays pink.
+export const ERASER_SLEEVE = Object.freeze({
+  pearl: Object.freeze({ hi: '#FD9B9C', mid: '#FE8182', lo: '#FD7779' }),
+  vinyl: Object.freeze({ hi: '#4CC9C3', mid: '#19A7A0', lo: '#107F7A' }),
+  monolith: Object.freeze({ hi: '#5A5F7A', mid: '#3B3F55', lo: '#282B3C' }),
+  sage: Object.freeze({ hi: '#A3D291', mid: '#7DB36A', lo: '#5C8A4C' }),
+  cream: Object.freeze({ hi: '#FFF8DF', mid: '#FFF0C2', lo: '#D9C68E' }),
+  charcoal: Object.freeze({ hi: '#767C90', mid: '#555A6B', lo: '#3C404D' }),
+  kraft: Object.freeze({ hi: '#D3AC80', mid: '#B98A5A', lo: '#8E673F' }),
+});
+
+/* ---------------------------------------------------------------- regions (spec §8.1, §8.2) */
+// Six places on the desk. Each one has its own material, play sheet tint and light.
+export const REGIONS = Object.freeze([
+  Object.freeze({
+    id: 1, chapter: 'I', name: 'Cutting Mat', surface: '#2C7A6B', sheet: '#F1F8F4',
+    material: 'mat', grid: true, light: '#FFF6D8', shadow: '#1E5A4F',
+    feeling: 'discovery', accent: '#2C7A6B', paper: '#F1F8F4', shade: '#D6E9E0',
+    density: 0.28, motion: 0.45, marks: 'cut', props: ['offcut', 'ruler', 'glue'], ambient: 'offcut curls',
+  }),
+  Object.freeze({
+    id: 2, chapter: 'II', name: 'Pinboard', surface: '#C98F57', sheet: '#FFF6E8',
+    material: 'cork', grid: false, light: '#FFE9C4', shadow: '#9A6A3C',
+    feeling: 'curiosity', accent: '#C98F57', paper: '#FFF6E8', shade: '#EAD6BC',
+    density: 0.55, motion: 0.7, marks: 'notes', props: ['note', 'pin', 'corner'], ambient: 'note corner lifts',
+  }),
+  Object.freeze({
+    id: 3, chapter: 'III', name: 'Pop-up Theatre', surface: '#5B3A6E', sheet: '#F4EEF9',
+    material: 'plum', grid: false, light: '#FFE0C2', shadow: '#3E254D',
+    feeling: 'mystery', accent: '#5B3A6E', paper: '#F4EEF9', shade: '#DCCFE8',
+    density: 0.62, motion: 0.85, marks: 'stage', props: ['curtain', 'flat', 'clock', 'envelope', 'cuckoo'], ambient: 'flats sway on hinges',
+  }),
+  Object.freeze({
+    id: 4, chapter: 'IV', name: 'Drafting Table', surface: '#1F4E9C', sheet: '#EAF2FF',
+    material: 'blueprint', grid: true, light: '#EAF2FF', shadow: '#15376E',
+    feeling: 'focus', accent: '#1F4E9C', paper: '#EAF2FF', shade: '#CFE0F7',
+    density: 0.7, motion: 0.8, marks: 'blueprint', props: ['setsquare', 'compass', 'tracing'], ambient: 'compass arm turns',
+  }),
+  Object.freeze({
+    id: 5, chapter: 'V', name: 'Junk Drawer', surface: '#B98A5A', sheet: '#FBF1E2',
+    material: 'kraft', grid: false, light: '#FFE8C8', shadow: '#8A6338',
+    feeling: 'resource', accent: '#B98A5A', paper: '#FBF1E2', shade: '#E8D6BC',
+    density: 0.85, motion: 1.0, marks: 'drawer', props: ['band', 'spool', 'stamp', 'tape'], ambient: 'a spool rolls slowly',
+  }),
+  Object.freeze({
+    id: 6, chapter: 'VI', name: 'Under the Lamp', surface: '#23264F', sheet: '#ECECF8',
+    material: 'indigo', grid: false, light: '#FFD978', shadow: '#151736',
+    feeling: 'home', accent: '#23264F', paper: '#ECECF8', shade: '#D2D4EA',
+    density: 0.4, motion: 0.9, marks: 'lamp', props: ['case', 'sketchbook'], ambient: 'lamp glow breathes',
+  }),
+]);
+
+// A region look by chapter number (1..6), matching the fields the old CHAPTER_LOOK carried.
+export const CHAPTER_LOOK = Object.freeze(Object.fromEntries(REGIONS.map((r) => [r.id, Object.freeze({
+  feeling: r.feeling, accent: r.accent, paper: r.paper, shade: r.shade,
+  density: r.density, motion: r.motion, marks: r.marks,
+  name: r.name, surface: r.surface, sheet: r.sheet, material: r.material, light: r.light, shadow: r.shadow,
+})])));
+
+export function regionFor(chapter) {
+  return REGIONS.find((r) => r.id === chapter) || REGIONS[0];
+}
+
+export function chapterLook(chapter) {
+  return CHAPTER_LOOK[chapter] || CHAPTER_LOOK[1];
+}
+
+/* ---------------------------------------------------------------- board sizing */
+export const BOARD = Object.freeze({
+  // At 1280x720 a 16x9 level gives tiles of roughly 73 px.
+  referenceTile: 73,
+  printGridOpacity: 0.16,   // printed grids stay under 20% (spec §5.2)
+});
+
+
+/* ---------------------------------------------------------------- reboot identity tokens */
+/**
+ * The Long Desk reboot keeps the existing role and region IDs stable so saved looks,
+ * level data and network messages remain compatible. These tokens are additive: legacy
+ * renderers may continue reading COLORS, REGIONS and SHAPE while new presentation work
+ * adopts the richer material and lighting vocabulary below.
+ */
+export const REBOOT_PALETTE = Object.freeze({
+  ink: '#24283D',
+  paper: '#F5E9D1',
+  paperLight: '#FFF8EA',
+  graphite: '#55545B',
+  pencilYellow: '#F6C85F',
+  pencilShadow: '#C88A32',
+  eraserPink: '#F18CA5',
+  eraserShadow: '#C85D7B',
+  poppy: '#E85D4A',
+  teal: '#286D68',
+  lavender: '#9C83C7',
+  brass: '#C69B55',
+  night: '#20243F',
+  lamp: '#FFD98A',
+});
+
+export const MATERIALS = Object.freeze({
+  graphite: Object.freeze({
+    base: '#55545B', highlight: '#85838A', shadow: '#302F35',
+    roughness: 0.88, grain: 0.34, particle: '#77747B',
+  }),
+  rubber: Object.freeze({
+    base: '#F18CA5', highlight: '#FFC0CC', shadow: '#C85D7B',
+    roughness: 0.72, grain: 0.18, particle: '#E7A0AF',
+  }),
+  paper: Object.freeze({
+    base: '#F5E9D1', highlight: '#FFF8EA', shadow: '#D5C4A5',
+    roughness: 0.94, grain: 0.28, particle: '#E8DCC5',
+  }),
+  cork: Object.freeze({
+    base: '#B77B4B', highlight: '#D49B69', shadow: '#79502F',
+    roughness: 1, grain: 0.52, particle: '#C18A5B',
+  }),
+  wood: Object.freeze({
+    base: '#A96F45', highlight: '#D59C6C', shadow: '#70452F',
+    roughness: 0.82, grain: 0.4, particle: '#C18A5B',
+  }),
+  metal: Object.freeze({
+    base: '#8995A7', highlight: '#D5DCE5', shadow: '#4C586B',
+    roughness: 0.32, grain: 0.08, particle: '#C4CBD5',
+  }),
+  ink: Object.freeze({
+    base: '#29324C', highlight: '#56627D', shadow: '#171D30',
+    roughness: 0.38, grain: 0.12, particle: '#4C5872',
+  }),
+});
+
+export const WORLD_ART_DIRECTION = Object.freeze([
+  Object.freeze({ id: 1, title: 'The Cutting Mat', palette: ['#286D68', '#F5E9D1', '#F6C85F'], keyProp: 'ruler bridge', ambient: 'curling paper offcuts', light: 'warm broad studio light' }),
+  Object.freeze({ id: 2, title: 'The Pinboard', palette: ['#B77B4B', '#F18CA5', '#F5E9D1'], keyProp: 'pinned note platforms', ambient: 'lifting note corners and elastic sway', light: 'soft afternoon side light' }),
+  Object.freeze({ id: 3, title: 'The Pop-up Theatre', palette: ['#493252', '#9C83C7', '#E85D4A'], keyProp: 'folding cardboard stage', ambient: 'curtain and scenery movement', light: 'warm theatrical spotlights' }),
+  Object.freeze({ id: 4, title: 'The Drafting Table', palette: ['#294B78', '#D9E7F5', '#C69B55'], keyProp: 'rotating set-square', ambient: 'compass arms turning', light: 'cool precise task lighting' }),
+  Object.freeze({ id: 5, title: 'The Junk Drawer', palette: ['#765039', '#E9B77D', '#E85D4A'], keyProp: 'rubber-band trampoline', ambient: 'rolling spools and rattling buttons', light: 'warm enclosed bounce light' }),
+  Object.freeze({ id: 6, title: 'Under the Lamp', palette: ['#20243F', '#FFD98A', '#9C83C7'], keyProp: 'open pencil case', ambient: 'dust motes in a breathing lamp beam', light: 'single warm pool against deep indigo' }),
+]);
+
+// The Midnight Reel (spec §2.1, §4). Ink and paint, and the drawing rate the clips are authored on.
+export const MIDNIGHT = Object.freeze({
+  ink: '#1B1410',
+  cream: '#F3E3BC',
+  tomato: '#C8432F',
+  mustard: '#E3A72F',
+  teal: '#2F7D72',
+  dustyBlue: '#4F6F96',
+  plum: '#5E3A63',
+  rose: '#E58C8A',
+  outline: Object.freeze({ character: 5, detail: 3, prop: 0.035 }),
+  glove: '#FFFFFF',
+  boot: '#7A4A2B',
+  brass: '#C9A227',
+});
+
+// Character drawings hold for 1/12 s; physics keeps running at 60 Hz (spec §4).
+export const CLIP_FPS = 12;
+
+export const REBOOT_MOTION = Object.freeze({
+  idleBreathSeconds: 2.8,
+  blinkSeconds: 0.13,
+  walkCycleSeconds: 0.5,
+  runCycleSeconds: 0.34,
+  jumpAnticipationSeconds: 0.1,
+  landingCompressSeconds: 0.12,
+  landingRecoverSeconds: 0.25,
+  drawAnticipationSeconds: 0.1,
+  deathSeconds: 0.6,
+  victorySeconds: 1.25,
+  reducedMotionScale: 0.35,
+});
