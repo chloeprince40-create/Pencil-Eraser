@@ -20,7 +20,7 @@ const CLIP_REST = { x: 56, y: -56 };
 // Each body has its own silhouette. Values are local units, feet at y = 0, up the negative y axis.
 // `crown` is the top of the paint / pink section, `top` the paint top, `wood` the lead base.
 const PENCIL_BODIES = {
-  hb: { label: 'Hex', half: 34, width: 34, crown: -185, top: -136, wood: -165, decal: -80, hip: 12, foot: 22, bottom: -40, halfBottom: 31 },
+  hb: { label: 'Hex', half: 34, width: 34, crown: -185, top: -136, wood: -164, decal: -80, hip: 12, foot: 22, bottom: -40, halfBottom: 31 },
   mech: { label: 'Clicker', half: 24, width: 24, crown: -176, top: -132, wood: -154, decal: -78, hip: 11, foot: 20, bottom: -38, halfBottom: 22, clip: true },
   carpenter: { label: 'Flat', half: 31, width: 31, crown: -182, top: -134, wood: -158, decal: -79, hip: 13, foot: 24, bottom: -40, halfBottom: 29, flat: true },
   colour: { label: 'Crayon', half: 30, width: 30, crown: -168, top: -128, wood: -146, decal: -81, hip: 12, foot: 23, bottom: -40, halfBottom: 28, blunt: true },
@@ -163,18 +163,18 @@ function moBodyPts(b) {
   ];
 }
 
-// Two wide, short folded corner flaps over the top corners of the block: a cream folded triangle
-// whose long inner edge (about 40% of the head width) runs up the corner from the pink top, with the
-// tip pointing up and out at 45 degrees. A soft pink hatched sliver runs along the inner edge, and a
-// fold line runs along that diagonal.
+// Two thick folded corner flaps over the top corners of the block: a cream folded triangle whose
+// base sits on the top edge (about 40% of the head width, tucked in so the outline joins the block),
+// nearly as tall as it is wide, with the apex pointing up and out at 45 degrees. A soft pink hatched
+// sliver runs along the inner edge, and a fold line runs along that diagonal.
 function moFlap(c, side, half, top, b, detail) {
   const e = b.ear ?? 1;
   const seed = 31 + (side > 0 ? 7 : 0);
   const s = side;
-  const C = [s * (half + 2 * e), top + 9 * e];      // lower end of the fold, over the pink top corner
-  const A = [s * (half - 22 * e), top - 18 * e];    // upper end of the fold, up and in
-  const B = [s * (half + 18 * e), top - 9 * e];     // outer point, up and out at 45 degrees
-  const pts = wobblePts([C, B, A], 0.9, seed);
+  const C = [s * (half - 32), top + 4];             // inner base corner, on the top edge of the head
+  const D = [s * (half + 2), top + 4];              // outer base corner, tucked into the head corner
+  const B = [s * (half + 6 * e), top - 28 * e];     // apex, up and out at 45 degrees
+  const pts = wobblePts([C, D, B], 0.9, seed);
   const xs = pts.map((pt) => pt[0]);
   const ys = pts.map((pt) => pt[1]);
   const minX = Math.min(...xs), minY = Math.min(...ys);
@@ -185,11 +185,11 @@ function moFlap(c, side, half, top, b, detail) {
     smooth: false, sharp: true, weight: 4.0, hi: RUBBER_HI, lo: '#D9C6A2', hatch: '#C9A77E',
     bbox: box, seed, grainAlpha: 0.34, hatchAlpha: 0.2, hatchSpacing: 8,
   });
-  // Soft pink hatched sliver along the inner edge (C toward A), inside the triangle.
-  const ex = A[0] - C[0], ey = A[1] - C[1];
+  // Soft pink hatched sliver along the inner edge (C toward B), inside the triangle.
+  const ex = B[0] - C[0], ey = B[1] - C[1];
   const el = Math.hypot(ex, ey) || 1;
   let nx = -ey / el, ny = ex / el;
-  if ((B[0] - C[0]) * nx + (B[1] - C[1]) * ny < 0) { nx = -nx; ny = -ny; }
+  if ((D[0] - C[0]) * nx + (D[1] - C[1]) * ny < 0) { nx = -nx; ny = -ny; }
   const along = (t, off) => [C[0] + ex * t + nx * off, C[1] + ey * t + ny * off];
   const sliver = [along(0.14, 1.0), along(0.78, 1.0), along(0.7, 5.6), along(0.2, 4.8)];
   c.save();
