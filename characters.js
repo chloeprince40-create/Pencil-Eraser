@@ -386,7 +386,7 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   c.clip();
   facet(c, (q) => {
     q.moveTo(-gx * 0.96, gy - 1);
-    q.lineTo(-half * 0.09, crown + 5.4);
+    q.lineTo(-half * 0.09, crown + 6);
     q.lineTo(-half * 0.03, crown + 5.4);
     q.lineTo(-gx * 0.34, gy - 2);
     q.closePath();
