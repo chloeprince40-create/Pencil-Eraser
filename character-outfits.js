@@ -17,35 +17,34 @@ const GLOVE_SHAPES = {
   point: { r: 5.0, xs: [-8.8, 0, 9.0], tops: [-22.4, -8.0, -7.2] },
   thumb: { r: 5.4, xs: [-8.6, 0, 8.6], tops: [-7.2, -8.2, -7.4], up: true },
 };
-const PALM = { half: 13.8, top: -7.2, bottom: 9.6 };
-const THUMB = { x: 11.8, y: 1.6, r: 5.4 };
+const PALM = { half: 13.8, top: -7.2, bottom: 10.4 };
 
 function fingersOf(shape) {
   return shape.xs.map((x, i) => ({ x, top: shape.tops[i], r: shape.r }));
 }
 
-// Trace the hand as one closed silhouette: soft mitten paws, not human hands. One rounded paw
-// outline with a thumb bump, built from quadratic curves (no separate finger arcs).
+// Trace the hand as one closed silhouette: soft mitten paws, not human hands. One big rounded paw
+// with a thumb lump on the outer side, built from quadratic curves (no separate finger arcs).
 function glovePath(q, shape, fingers) {
   const top = Math.min(...fingers.map((f) => f.top));
   const w = PALM.half;
-  const t = Math.max(-19.5, Math.min(-7.0, top));
-  q.moveTo(-w * 0.82, PALM.bottom - 0.8);
-  q.quadraticCurveTo(-w - 2.2, PALM.bottom - 6.5, -w + 0.2, -1.0);
-  q.quadraticCurveTo(-w + 0.4, t + 6.0, -w + 3.4, t + 1.4);
-  q.quadraticCurveTo(-w * 0.35, t - 1.2, 0, t - 1.6);
-  q.quadraticCurveTo(w * 0.42, t - 1.0, w - 3.0, t + 2.2);
-  q.quadraticCurveTo(w + 0.4, t + 8.0, w - 1.2, 1.8);
-  // The thumb bump sits on the outer side, then the heel of the palm curves back.
-  q.quadraticCurveTo(THUMB.x + THUMB.r * 0.9, THUMB.y - THUMB.r * 1.1, THUMB.x + THUMB.r * 0.2, THUMB.y + THUMB.r * 0.5);
-  q.quadraticCurveTo(w + 0.8, PALM.bottom - 4.4, w - 2.0, PALM.bottom - 0.4);
-  q.quadraticCurveTo(0, PALM.bottom + 2.8, -w * 0.82, PALM.bottom - 0.8);
+  const tall = top < -13;
+  const crownY = tall ? -w - 4.6 : -w - 0.4;
+  q.moveTo(-w * 0.9, PALM.bottom);
+  q.quadraticCurveTo(-w - 2.2, PALM.bottom - 6.0, -w - 0.8, 0.6);
+  q.quadraticCurveTo(-w + 0.2, -w + 1.2, -w * 0.4, crownY);
+  q.quadraticCurveTo(w * 0.25, crownY - 1.6, w * 0.72, -w - 0.4);
+  q.quadraticCurveTo(w + 1.4, -w + 4.8, w + 0.4, -1.6);
+  // Thumb lump on the outer side, then the heel of the paw curves back in.
+  q.quadraticCurveTo(w + 6.2, 0.2, w + 4.4, 5.0);
+  q.quadraticCurveTo(w + 2.4, 8.6, w - 2.0, PALM.bottom - 0.4);
+  q.quadraticCurveTo(0, PALM.bottom + 2.6, -w * 0.9, PALM.bottom);
   q.closePath();
 }
 
 // §5 glove styles. Same hand underneath, so every pose still reads; only the material changes.
 export const GLOVE_STYLES = Object.freeze({
-  white: Object.freeze({ fill: '#FFFDF6', cuff: '#E8DCC2', fold: '#EFE6D4', knit: false }),
+  white: Object.freeze({ fill: '#FFFBF2', cuff: '#E8DECC', fold: '#EFE6D4', knit: false }),
   mitten: Object.freeze({ fill: '#E3C7AE', cuff: '#B6543F', fold: '#C9A78E', knit: true }),
   boxing: Object.freeze({ fill: '#C8453E', cuff: '#8E2B26', fold: '#A93830', knit: false }),
   magician: Object.freeze({ fill: '#F9F4E6', cuff: '#221C18', fold: '#DDD7C7', knit: false }),
@@ -69,13 +68,13 @@ export function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88, 
 
 function drawGloveBody(c, shape, st, detail, style = 'white') {
   const fingers = fingersOf(shape);
-  // The cuff peeks out under the hand: drawn first, so the palm covers its top edge.
+  // A small cuff peeks out under the paw: drawn first, so the paw covers its top edge.
   c.save();
   c.beginPath();
-  rrectPath(c, -8.8, PALM.bottom - 3.2, 17.6, 7.4, 3.4);
+  rrectPath(c, -8.4, PALM.bottom - 2.6, 16.8, 6.2, 3.0);
   c.fillStyle = st.cuff || st.fill;
   c.fill();
-  sketchStroke(c, (q) => rrectPath(q, -8.8, PALM.bottom - 3.2, 17.6, 7.4, 3.4), OUTLINE * 0.42, INK);
+  sketchStroke(c, (q) => rrectPath(q, -8.4, PALM.bottom - 2.6, 16.8, 6.2, 3.0), OUTLINE * 0.42, INK);
   c.restore();
 
   const base = c.globalAlpha;
@@ -84,35 +83,23 @@ function drawGloveBody(c, shape, st, detail, style = 'white') {
   build(c);
   c.fillStyle = st.fill;
   c.fill();
-  // Grain + soft shading clipped inside the hand.
+  // Grain and a flat shade clipped inside the paw.
   c.save();
   c.beginPath();
   build(c);
   c.clip();
   c.globalAlpha = base * 0.34;
   c.fillStyle = st.fold || st.cuff || st.fill;
-  c.fillRect(4, -24, 18, 36);
-  if (detail >= 2) {
-    for (let i = 1; i < fingers.length; i++) {
-      const p = fingers[i - 1];
-      const f = fingers[i];
-      const nx = (p.x + f.x) / 2;
-      const ny = Math.max(p.top, f.top) + Math.max(p.r, f.r) * 1.0;
-      c.globalAlpha = base * 0.5;
-      facet(c, (q) => q.ellipse(nx, ny, Math.min(p.r, f.r) * 0.62, Math.min(p.r, f.r) * 0.4, 0, 0, TAU), st.fold || st.cuff || st.fill);
-    }
-  }
+  c.fillRect(5, -24, 17, 38);
   c.restore();
-  sketchStroke(c, build, OUTLINE * 0.62, INK);
+  sketchStroke(c, build, OUTLINE * 0.66, INK);
   if (detail >= 2) {
-    // Two short knuckle ticks; the hand stays light and readable.
+    // One small curved crease across the palm, plus a light patch.
     detailLine(c, (q) => {
-      q.moveTo(-4.6, 1.4);
-      q.quadraticCurveTo(-3.4, 4.2, -4.2, 6.2);
-      q.moveTo(2.4, 0.4);
-      q.quadraticCurveTo(3.6, 3.4, 2.8, 5.6);
-    }, 1.5, INK, 0.55);
-    highlight(c, -PALM.half * 0.4, -PALM.half * 0.2, PALM.half * 0.3, PALM.half * 0.4, 0.35);
+      q.moveTo(0.6, -5.2);
+      q.quadraticCurveTo(-4.4, -1.8, -2.4, 4.6);
+    }, 1.5, INK, 0.45);
+    highlight(c, -PALM.half * 0.46, -PALM.half * 0.36, PALM.half * 0.34, PALM.half * 0.52, 0.3);
     if (style === 'magician') facet(c, (q) => q.arc(1.4, -2.6, 1.4, 0, TAU), '#E9B84A');
   }
   if (shape.up) {
@@ -178,37 +165,37 @@ export function shoe(c, x, y, dir, colour = BOOT, detail = 3, style = 'classic',
 // Canvas sneaker: coloured upper, cream toe cap and a thick cream sole, sketch ink outline.
 function sneaker(c, x, y, dir, detail, colour) {
   const col = colour || BOOT;
-  const dark = mix(col, '#2A1B12', 0.32);
+  const dark = mix(col, '#2A1B12', 0.34);
+  const lite = mix(col, '#FFFFFF', 0.3);
   c.save();
   c.translate(x, y);
   c.scale(dir < 0 ? -1 : 1, 1);
   // Thick cream rubber sole, slightly larger than the upper (reference: chunky sole).
-  const sole = [[-14, -6], [20.5, -6], [21.5, -2.6], [20, 0], [-12.5, 0], [-15, -2.8]];
+  const sole = [[-15.6, -8.2], [-13.4, -9.2], [21.8, -9.2], [25.2, -6.8], [26.4, -3.6], [24.0, 0], [-13.6, 0], [-16.8, -3.8], [-17.0, -6.4]];
   c.beginPath(); pathSmooth(c, sole, true);
-  crayonShape(c, sole, SOLE, { smooth: true, weight: 3.4, hi: '#FFF9EC', lo: '#D9C6A2', bbox: [-15, -6, 37, 7], seed: 71, hatch: '#BFA680', grainAlpha: 0.45 });
+  crayonShape(c, sole, SOLE, { smooth: true, weight: 4.2, hi: '#FFF9EC', lo: '#D9C6A2', bbox: [-18, -11, 45, 12], seed: 71, hatch: '#BFA680', hatchAlpha: 0.18, grainAlpha: 0.4 });
   // Toe bumper line on the sole.
-  detailLine(c, (q) => { q.moveTo(-12, -3.1); q.lineTo(19, -3.1); }, 1.4, INK, 0.35);
+  detailLine(c, (q) => { q.moveTo(-14, -5.0); q.quadraticCurveTo(4, -6.0, 24.6, -5.0); }, 1.6, INK, 0.4);
 
-  // Canvas upper.
-  const upper = [[-12.5, -14.5], [-3.5, -14.2], [4.5, -13.4], [12, -12], [18, -10], [20.5, -6.8], [15, -5.6], [-12.5, -5.6], [-14, -9], [-13.2, -12.6]];
-  crayonShape(c, upper, col, { smooth: true, weight: 3.6, hi: mix(col, '#FFFFFF', 0.28), lo: dark, bbox: [-15, -16, 37, 12], seed: 72, hatch: dark, grainAlpha: 0.55 });
-  // Cream toe cap.
-  const cap = [[10, -12.4], [16.4, -11.4], [20.2, -7.2], [18.2, -5.9], [10.6, -5.9], [9.6, -9.2]];
-  c.beginPath(); pathSmooth(c, cap, true);
-  crayonPatch(c, (q) => pathSmooth(q, cap, true), SOLE, [-16, -16, 38, 13], { hi: '#FFF9EC', lo: '#D9C6A2', seed: 73, grainAlpha: 0.45 });
-  sketchStroke(c, (q) => { q.moveTo(10, -12.2); q.quadraticCurveTo(8.8, -8.6, 10.8, -5.9); }, 2.2, INK);
-  // Cream ankle collar.
-  const collar = [[-12.4, -14.6], [-4.4, -14.6], [-4.8, -11.6], [-12.6, -11.4]];
+  // Canvas upper: high rounded ankle at the back, lower at the toe.
+  const upper = [[-15.2, -20.2], [-6.2, -21.2], [2.4, -20.0], [9.6, -17.6], [16.2, -14.4], [21.6, -11.6], [24.4, -8.6], [15.0, -8.0], [-15.8, -8.0], [-17.0, -11.8], [-16.6, -17.2]];
+  crayonShape(c, upper, col, { smooth: true, weight: 4.4, hi: lite, lo: dark, bbox: [-18, -22, 43, 15], seed: 72, hatch: dark, hatchAlpha: 0.32, grainAlpha: 0.5 });
+  // Cream toe cap over the front.
+  const cap = [[13.2, -16.4], [18.2, -14.2], [23.4, -11.2], [24.4, -8.9], [14.0, -8.4], [12.0, -12.6]];
+  crayonPatch(c, (q) => pathSmooth(q, cap, true), SOLE, [-19, -22, 46, 15], { hatch: '#BFA680', hatchAlpha: 0.18, seed: 73, grainAlpha: 0.4 });
+  sketchStroke(c, (q) => { q.moveTo(13.2, -16.2); q.quadraticCurveTo(11.2, -12.4, 14.0, -8.6); }, 2.4, INK);
+  // Cream ankle collar fold.
+  const collar = [[-15.2, -20.4], [-5.8, -21.2], [-5.0, -17.2], [-15.6, -16.6]];
   c.beginPath(); pathSmooth(c, collar, true);
-  inked(c, (q) => pathSmooth(q, collar, true), mix(col, '#FFFFFF', 0.5), 2.2);
+  inked(c, (q) => pathSmooth(q, collar, true), mix(col, '#FFFFFF', 0.55), 2.4);
   if (detail >= 2) {
-    // Two cream laces across the instep.
-    for (const dx of [0, 4.2]) {
-      sketchStroke(c, (q) => { q.moveTo(dx - 2.4, -12.6); q.lineTo(dx + 2.2, -9.2); }, 2.0, INK, 0.9);
-      detailLine(c, (q) => { q.moveTo(dx - 2.2, -12.8); q.lineTo(dx + 2.0, -9.4); }, 1.1, '#FFF9EC', 0.95);
+    // Three cream lace bars across the instep.
+    for (const dx of [-8.2, -3.8, 0.6]) {
+      sketchStroke(c, (q) => { q.moveTo(dx - 0.8, -17.8); q.lineTo(dx + 4.2, -12.2); }, 2.4, INK, 0.95);
+      detailLine(c, (q) => { q.moveTo(dx - 0.6, -18.0); q.lineTo(dx + 4.0, -12.4); }, 1.3, '#FFF9EC', 0.95);
     }
     // Side stitch tick.
-    detailLine(c, (q) => { q.moveTo(-8, -9.2); q.lineTo(-1, -8.4); }, 1.3, '#FFF9EC', 0.55);
+    detailLine(c, (q) => { q.moveTo(-13.0, -12.0); q.lineTo(-6.0, -11.2); }, 1.5, '#FFF9EC', 0.55);
   }
   c.restore();
 }
