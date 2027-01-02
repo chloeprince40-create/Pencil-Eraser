@@ -1,24 +1,25 @@
 /* Pencil & Eraser — the cast, drawn in crayon and coloured pencil on warm cream paper.
  *
- * Tilly is a tall yellow hex pencil: hand-cut irregular body, sharpened wood cone with a scalloped
- * paint edge, big dark graphite tip, and a wide teal band that wraps diagonally from low left up to
- * mid right. Mo is a short wide cream block eraser: pink top section, two folded triangular corner
- * flaps sticking up from the top (cream outside, pink inside), and a wide teal band across the
- * middle. Both have thin dark-brown crayon limbs, big cream-white cartoon gloves and canvas sneakers
- * (teal for Tilly, pink for Mo) with cream toe caps and thick cream soles.
+ * Tilly is a tall warm orange-yellow pencil: three vertical facet panels with thin edge lines and
+ * light vertical grain, a wide wood cone with straight tapering sides and a scalloped paint edge, a
+ * bold dark graphite tip, thick dark-brown limbs with bent elbows, big cream mitten paws and canvas
+ * sneakers (teal), with a wide deep-teal band running diagonally from lower left up to the right.
+ * Mo is a cream block eraser that is taller than wide with a fairly flat bottom: a pink top third
+ * with a straight edge and crayon hatch, two large folded corner flaps (cream outside, pink inner
+ * triangle, fold line), a wide straight horizontal teal band, big cream mitten paws and pink canvas
+ * sneakers with cream toe caps and soles.
  *
- * Every fill has pencil grain, diagonal hatch strokes, a lighter stripe on the left and a soft shade
- * on the right. Outlines are dark brown-black sketchy lines that wobble slightly and vary in
- * weight. There are no gradients, no blurs and no per-frame random: the wobble uses a seeded hash
- * and the grain is one cached pattern canvas. The boil swaps three fixed offsets eight times a
- * second off the passed-in clock.
+ * Every fill has light pencil grain; bands and pink are hatched. Outlines are thick dark brown-black
+ * sketchy lines that wobble slightly. There are no gradients, no blurs and no per-frame random: the
+ * wobble uses a seeded hash and the grain is one cached pattern canvas. The boil swaps three fixed
+ * offsets eight times a second off the passed-in clock.
  *
  * The public API is unchanged: drawCharacter / drawPortrait paint a role at the origin (feet on y=0,
  * up the negative y axis) with CHAR_SCALE = 140 local units to a tile.
  */
 import {
   PENCIL_FINISH, ERASER_SLEEVE, CHAR_SCALE, CHAR_HEIGHT, CHAR_TILES, CHAR_WIDTH_TILES,
-  TOOL_ANCHORS, MIDNIGHT,
+  MIDNIGHT,
 } from './theme.js';
 import {
   TAU, INK, PAPER, OUTLINE, DETAIL_W, GLOVE, WOOD, WOOD_LO, WOOD_HI, GRAPHITE, GRAPHITE_HI,
@@ -26,318 +27,21 @@ import {
   PENCIL_ERASER, PENCIL_ERASER_LO, TEAL, TEAL_LO, TEAL_HI, CHEEK,
   clamp, num, inked, facet, detailLine, highlight, rrectPath, pathPoly, pathSmooth,
   crayonShape, crayonPatch, crayonLine, sketchStroke, wobblePts, limbArc, groundHatch,
-  grainPattern, hash01, setSketchFrame, sketchFrame,
+  grainPattern, hash01, setSketchFrame, sketchFrame, verticalGrain,
 } from './character-kit.js';
-import { sticker, topper, faceExtras } from './character-wardrobe.js';
-import { glove, shoe, starPupil, shades, monocle } from './character-outfits.js';
+import {
+  PENCIL_FACE, REST_HAND, bodyOf, eraserFaceY, eraserBandTop,
+  tillyBodyPts, coneBuild, leadBuild, moBodyPts, moFlap,
+  handPoints, footPoints, legTo, armTo, accessories, BODIES, CHAR_ANCHORS, ANCHOR_NAMES,
+} from './character-body.js';
+import { face, MOUTH_FOR, MOUTH_ALIAS, BROW_FOR, EYES_FOR } from './character-face.js';
 import { drawTrail, drawGhostSprite } from './character-extras.js';
 
 export { PENCIL_FINISH, ERASER_SLEEVE, CHAR_SCALE, CHAR_HEIGHT, CHAR_TILES, CHAR_WIDTH_TILES } from './theme.js';
 export { INK, PAPER, PAPER_HI, OUTLINE, INK_COLOUR } from './character-kit.js';
 export { GLOVE_STYLES, SHOE_STYLES } from './character-outfits.js';
 export { TRAIL_STYLES, DANCE_STYLES, drawTrail, drawGhostSprite, dancePose, drawSharp, drawDot } from './character-extras.js';
-
-/* ------------------------------------------------------------------ geometry: faces and bodies */
-const FACE_Y = { pencil: -104, eraser: -78 };
-const REST_HAND = {
-  pencil: { x: 42, y: -62 },
-  eraser: { x: 56, y: -50 },
-};
-const CLIP_REST = { x: 42, y: -62 };
-
-// Each body has its own silhouette. Values are local units, feet at y = 0, up the negative y axis.
-// `crown` is the top of the paint / pink section, `top` the paint top, `wood` the lead base.
-const PENCIL_BODIES = {
-  hb: { label: 'Hex', half: 26, width: 26, crown: -172, top: -122, wood: -154, decal: -82, hip: 11, foot: 16, bottom: -30, halfBottom: 21 },
-  mech: { label: 'Clicker', half: 23, width: 23, crown: -158, top: -116, wood: -142, decal: -78, hip: 10, foot: 15, bottom: -28, halfBottom: 19, clip: true },
-  carpenter: { label: 'Flat', half: 30, width: 30, crown: -166, top: -120, wood: -150, decal: -80, hip: 12, foot: 17, bottom: -28, halfBottom: 27, flat: true },
-  colour: { label: 'Crayon', half: 29, width: 29, crown: -152, top: -112, wood: -136, decal: -76, hip: 11, foot: 16, bottom: -30, halfBottom: 26, blunt: true },
-  charcoal: { label: 'Charcoal', half: 27, width: 27, crown: -158, top: -116, wood: -141, decal: -80, hip: 11, foot: 16, bottom: -30, halfBottom: 24, blunt: true },
-  redEditor: { label: 'Editor', half: 24, width: 24, crown: -170, top: -124, wood: -153, decal: -86, hip: 10, foot: 15, bottom: -30, halfBottom: 20 },
-  artist: { label: 'Artist', half: 22, width: 22, crown: -168, top: -130, wood: -151, decal: -90, hip: 10, foot: 15, bottom: -28, halfBottom: 18 },
-  gold: { label: 'Gold', half: 26, width: 26, crown: -172, top: -124, wood: -155, decal: -84, hip: 11, foot: 16, bottom: -30, halfBottom: 22 },
-};
-
-const ERASER_BODIES = {
-  school: { label: 'Block', half: 46, width: 46, crown: -110, bottom: -18, decal: -27, hip: 20, foot: 23, radius: 15, ear: 1 },
-  vinyl: { label: 'Snowslab', half: 50, width: 50, crown: -106, bottom: -16, decal: -26, hip: 21, foot: 24, radius: 12, ear: 0.85 },
-  kneaded: { label: 'Dough', half: 49, width: 49, crown: -106, bottom: -18, decal: -27, hip: 21, foot: 24, radius: 22, ear: 0.55 },
-  charcoal: { label: 'Night', half: 40, width: 40, crown: -116, bottom: -18, decal: -29, hip: 18, foot: 21, radius: 13, ear: 1.05 },
-  chalk: { label: 'Board', half: 54, width: 54, crown: -102, bottom: -16, decal: -25, hip: 22, foot: 25, radius: 14, ear: 0.9 },
-  ink: { label: 'Duo', half: 45, width: 45, crown: -112, bottom: -18, decal: -27, hip: 19, foot: 22, radius: 17, ear: 0.95 },
-};
-
-export const BODIES = Object.freeze({
-  pencil: Object.freeze(PENCIL_BODIES),
-  eraser: Object.freeze(ERASER_BODIES),
-});
-
-const PENCIL_FACE = FACE_Y.pencil;
-
-function eraserFaceY(body) { return body.crown + 32; }
-function eraserBandTop(body) { return eraserFaceY(body) + 24; }
-
-function bodyOf(kind, look) {
-  const set = kind === 'eraser' ? ERASER_BODIES : PENCIL_BODIES;
-  const key = look && look.model;
-  return set[key] || set[kind === 'eraser' ? 'school' : 'hb'];
-}
-
-export const CHAR_ANCHORS = Object.freeze({
-  pencil: Object.freeze(Object.fromEntries(Object.keys(PENCIL_BODIES).map((m) => [m, Object.freeze({
-    face: { x: 0, y: PENCIL_FACE },
-    crown: { x: 0, y: PENCIL_BODIES[m].crown },
-    decal: { x: 0, y: PENCIL_BODIES[m].decal },
-    armL: { x: -REST_HAND.pencil.x, y: REST_HAND.pencil.y },
-    armR: { x: REST_HAND.pencil.x, y: REST_HAND.pencil.y },
-    feet: { x: 0, y: 0 },
-  })]))),
-  eraser: Object.freeze(Object.fromEntries(Object.keys(ERASER_BODIES).map((m) => [m, Object.freeze({
-    face: { x: 0, y: eraserFaceY(ERASER_BODIES[m]) },
-    crown: { x: 0, y: ERASER_BODIES[m].crown },
-    decal: { x: 0, y: ERASER_BODIES[m].decal },
-    armL: { x: -REST_HAND.eraser.x, y: REST_HAND.eraser.y },
-    armR: { x: REST_HAND.eraser.x, y: REST_HAND.eraser.y },
-    feet: { x: 0, y: 0 },
-  })]))),
-});
-
-export const ANCHOR_NAMES = TOOL_ANCHORS;
-
-/* ------------------------------------------------------------------ faces: eyes, mouths, cheeks */
-// Simple dark rounded oval eyes with one small white highlight. No sclera, no rings, no lids.
-function eye(c, x, y, lookX, lookY, mode, detail, side, look) {
-  const ox = clamp(lookX, -1, 1) * 1.6;
-  const oy = clamp(lookY, -1, 1) * 2.2;
-  if (mode === 'closed' || mode === 'line') {
-    crayonLine(c, [[x - 5.6, y - 0.4], [x - 2.6, y + 2.0], [x + 2.6, y + 2.0], [x + 5.6, y - 0.4]], { width: 3.2, amp: 0.5, seed: 51 + side, smooth: true });
-    return;
-  }
-  if (mode === 'happy') {
-    // Closed-arc smiling eye: an upward crescent.
-    crayonLine(c, [[x - 5.8, y + 2.4], [x - 2.6, y - 1.8], [x + 2.6, y - 1.8], [x + 5.8, y + 2.4]], { width: 3.2, amp: 0.5, seed: 52 + side, smooth: true });
-    return;
-  }
-  if (mode === 'sleepy' || mode === 'sad') {
-    crayonLine(c, [[x - 5.8, y - 0.2], [x, y + 2.0], [x + 5.8, y - 0.2]], { width: 3.0, amp: 0.4, seed: 53 + side, smooth: true });
-    return;
-  }
-  if (mode === 'squint' || mode === 'angry') {
-    // > < eyes: the point faces inwards.
-    const ox2 = x + side * 5.0;
-    const tip = x - side * 4.6;
-    crayonLine(c, [[ox2, y - 6.2], [tip, y], [ox2, y + 6.2]], { width: 3.4, amp: 0.5, seed: 54 + side, smooth: false });
-    return;
-  }
-  if (mode === 'x') {
-    crayonLine(c, [[x - 5.4, y - 6.0], [x + 5.0, y + 5.6]], { width: 3.2, amp: 0.5, seed: 55 + side, smooth: false });
-    crayonLine(c, [[x + 5.4, y - 6.0], [x - 5.0, y + 5.6]], { width: 3.2, amp: 0.5, seed: 56 + side, smooth: false });
-    return;
-  }
-  const rx = 5.1, ry = 6.5;
-  const pts = [];
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * TAU;
-    pts.push([x + ox + Math.cos(a) * rx, y + oy + Math.sin(a) * ry]);
-  }
-  c.beginPath();
-  pathSmooth(c, pts, true);
-  c.fillStyle = INK;
-  c.fill();
-  if (mode === 'star') {
-    starPupil(c, x + ox, y + oy, 3.4);
-    return;
-  }
-  // One small white highlight, upper left.
-  facet(c, (q) => q.arc(x + ox - 1.7, y + oy - 2.4, detail >= 2 ? 1.7 : 1.4, 0, TAU), PAPER);
-}
-
-const BROW_ANGLE = { flat: 0, up: -0.16, down: 0.22, worried: -0.3, angry: 0.4 };
-
-function brow(c, x, y, mode, side, detail) {
-  if (detail < 2 || !mode || mode === 'none' || mode === 'flat') return;
-  const tilt = BROW_ANGLE[mode] ?? 0;
-  c.save();
-  c.translate(x, y);
-  c.rotate(side * tilt);
-  crayonLine(c, [[-5, 0], [0, -1.8], [5, 0]], { width: 2.8, amp: 0.4, seed: 58 + side, smooth: true });
-  c.restore();
-}
-
-function mouth(c, x, y, mode, detail) {
-  if (detail < 1) return;
-  c.save();
-  c.translate(x, y);
-  mouthShape(c, mode, detail);
-  c.restore();
-}
-
-function mouthShape(c, mode, detail) {
-  if (!mode) mode = 'grin';
-  if (mode === 'grin' || mode === 'smile' || mode === 'open') {
-    // Open happy smile: dark inside, small pink tongue.
-    const pts = wobblePts([[-8.6, -2.6], [0, -0.6], [8.6, -2.6], [7.2, 5.2], [0, 9.6], [-7.2, 5.2]], 0.55, 57);
-    const build = (q) => pathSmooth(q, pts, true);
-    c.beginPath(); build(c);
-    c.fillStyle = INK;
-    c.fill();
-    sketchStroke(c, build, 1.4, INK);
-    if (detail >= 2) {
-      c.save();
-      c.beginPath(); build(c); c.clip();
-      facet(c, (q) => q.ellipse(0, 7.4, 4.8, 3.0, 0, 0, Math.PI), '#E88490');
-      c.restore();
-    }
-    return;
-  }
-  if (mode === 'o') {
-    const pts = wobblePts([[0, -5.6], [3.2, -3.4], [4.2, 0.4], [2.6, 4.4], [0, 5.6], [-2.6, 4.4], [-4.2, 0.4], [-3.2, -3.4]], 0.4, 59);
-    c.beginPath(); pathSmooth(c, pts, true);
-    c.fillStyle = INK; c.fill();
-    if (detail >= 2) {
-      c.save();
-      c.beginPath(); pathSmooth(c, pts, true); c.clip();
-      facet(c, (q) => q.ellipse(0, 4.4, 2.5, 2.6, 0, 0, TAU), '#E88490');
-      c.restore();
-    }
-    return;
-  }
-  if (mode === 'grit') {
-    inked(c, (q) => rrectPath(q, -8.4, -3.0, 16.8, 7.8, 3.2), '#FFF6E4', DETAIL_W);
-    if (detail >= 2) {
-      detailLine(c, (q) => { q.moveTo(-2.8, -2); q.lineTo(-2.8, 4.4); q.moveTo(2.8, -2); q.lineTo(2.8, 4.4); }, 1.8, INK, 0.7);
-    }
-    return;
-  }
-  if (mode === 'wobble') {
-    crayonLine(c, [[-9, 1], [-4.5, -2.6], [0, 1.2], [4.6, 4.2], [9.4, 0]], { width: 3.0, amp: 0.5, seed: 60, smooth: true });
-    return;
-  }
-  if (mode === 'sly') {
-    crayonLine(c, [[-8.4, 2], [-1, 5.2], [6.6, 1.6], [9.6, -2]], { width: 3.0, amp: 0.4, seed: 61, smooth: true });
-    return;
-  }
-  if (mode === 'frown') {
-    crayonLine(c, [[-7.4, 3.6], [0, -3.4], [7.4, 3.6]], { width: 3.2, amp: 0.5, seed: 62, smooth: true });
-    return;
-  }
-  if (mode === 'x') {
-    crayonLine(c, [[-5.4, -2.6], [5.4, 4.4]], { width: 3.2, amp: 0.4, seed: 63, smooth: false });
-    crayonLine(c, [[5.4, -2.6], [-5.4, 4.4]], { width: 3.2, amp: 0.4, seed: 64, smooth: false });
-    return;
-  }
-  // 'line': a quiet closed smile.
-  crayonLine(c, [[-7.6, -0.6], [0, 4.4], [7.6, -0.6]], { width: 3.0, amp: 0.5, seed: 65, smooth: true });
-}
-
-const MOUTH_FOR = {
-  idle: 'grin', happy: 'grin', cheer: 'grin', curious: 'o', eager: 'grin', focus: 'line',
-  confused: 'wobble', startled: 'o', frustrated: 'frown', hurt: 'x', wink: 'grin', sad: 'frown', sleepy: 'line',
-};
-const MOUTH_ALIAS = {
-  neutral: null, smile: 'grin', grin: 'grin', open: 'grin', o: 'o', grit: 'grit',
-  wobble: 'wobble', sly: 'sly', x: 'x', hurt: 'x', tongue: 'grin', ooh: 'o', line: 'line', frown: 'frown',
-};
-const BROW_FOR = {
-  idle: null, happy: null, cheer: null, curious: null, eager: null, focus: null,
-  confused: null, startled: null, frustrated: null, hurt: null,
-};
-const EYES_FOR = {
-  happy: 'happy', frustrated: 'squint', angry: 'squint', hurt: 'x', wink: 'wink',
-  sad: 'sleepy', sleepy: 'sleepy',
-};
-
-function face(c, kind, p, look, detail, body) {
-  const y = kind === 'eraser' ? eraserFaceY(body) : PENCIL_FACE;
-  const gap = kind === 'eraser' ? 13 : 10.5;
-  const lookX = clamp(num(p.lookX, 0), -1, 1);
-  const lookY = clamp(num(p.lookY, 0) + (p.expression === 'startled' ? -0.7 : 0), -1, 1);
-  let mode = p.blink ? 'closed' : (p.eyes || 'dot');
-  if (p.wink) mode = 'wink';
-  if (look && look.face === 'sleepy' && mode === 'dot') mode = 'sleepy';
-  const style = (look && look.eyes) || 'pie';
-  if (style === 'shades') {
-    shades(c, gap, y, lookX, lookY, detail);
-  } else {
-    for (const side of [-1, 1]) {
-      let m = mode;
-      if (m === 'wink') m = side < 0 ? 'closed' : 'dot';
-      if (style === 'starstruck' && m === 'dot') m = 'star';
-      eye(c, side * gap, y, lookX * (side || 1), lookY, m, detail, side, look);
-    }
-    if (style === 'monocle') monocle(c, gap, y, detail);
-  }
-  brow(c, -gap, y - 15.5, p.brow || null, -1, detail);
-  brow(c, gap, y - 15.5, p.brow || null, 1, detail);
-  mouth(c, 0, y + (kind === 'eraser' ? 16 : 16), p.mouth || 'grin', detail);
-  // Small pink blush on both cheeks.
-  if (detail >= 2) {
-    const base = c.globalAlpha;
-    c.save();
-    c.globalAlpha = base * 0.72;
-    for (const side of [-1, 1]) {
-      const bx = side * (gap + 9.5), by = y + 9.5;
-      facet(c, (q) => q.ellipse(bx, by, 4.6, 2.7, side * 0.16, 0, TAU), CHEEK);
-      c.globalAlpha = base * 0.35;
-      facet(c, (q) => q.ellipse(bx + side * 1.2, by + 0.5, 2.4, 1.2, 0, 0, TAU), RUBBER_PINK_LO);
-    }
-    c.restore();
-  }
-  faceExtras(c, { x: 0, y }, look && look.face, detail);
-}
-
-/* ------------------------------------------------------------------ the two leads */
-function tillyBodyPts(b) {
-  const half = b.half, top = b.top, bottom = b.bottom;
-  const hb = b.halfBottom || half * 0.82;
-  return [
-    [-half, top + 10],
-    [-half - 1.2, top + 34],
-    [-half + 1.4, bottom - 14],
-    [-hb + 2.4, bottom - 2.4],
-    [-hb * 0.4, bottom + 1.4],
-    [hb * 0.4, bottom + 1.4],
-    [hb - 2.4, bottom - 2.4],
-    [half - 1.4, bottom - 14],
-    [half + 1.2, top + 34],
-    [half, top + 10],
-    [half - 8, top + 1],
-    [0, top],
-    [-half + 8, top + 1],
-  ];
-}
-
-function coneBuild(half, top, leadBase, leadW, seed) {
-  const f = sketchFrame();
-  const w = (i, k) => (hash01(i + k, seed, f) - 0.5) * 1.4;
-  return (q) => {
-    q.moveTo(-half + w(1, 0), top - 1);
-    q.quadraticCurveTo(-half * 0.62 + w(3, 2), (top + leadBase) / 2, -leadW + w(4, 4), leadBase);
-    q.lineTo(leadW + w(5, 4), leadBase);
-    q.quadraticCurveTo(half * 0.62 + w(6, 2), (top + leadBase) / 2, half + w(2, 0), top - 1);
-    const sc = 4;
-    for (let i = 0; i < sc; i++) {
-      const x1 = half - ((i + 1) / sc) * half * 2;
-      const xm = half - ((i + 0.5) / sc) * half * 2;
-      q.quadraticCurveTo(xm + w(i, 8), top + 8.4 + w(i, 9) * 1.8, x1, top - 1 + w(i, 10));
-    }
-    q.closePath();
-  };
-}
-
-function leadBuild(leadW, leadBase, crown, seed) {
-  const f = sketchFrame();
-  const w = (i, k) => (hash01(i + k, seed, f) - 0.5) * 1.2;
-  const midY = (leadBase + crown) / 2;
-  const tipY = crown;
-  return (q) => {
-    q.moveTo(-leadW + w(1, 0), leadBase + 1);
-    q.quadraticCurveTo(-leadW * 0.55 + w(2, 2), midY, -2.4 + w(3, 4), tipY + 3.6);
-    q.quadraticCurveTo(0, tipY, 2.4 + w(4, 4), tipY + 3.6);
-    q.quadraticCurveTo(leadW * 0.55 + w(5, 2), midY, leadW + w(6, 0), leadBase + 1);
-    q.closePath();
-  };
-}
+export { BODIES, CHAR_ANCHORS, ANCHOR_NAMES };
 
 // Tilly: tall yellow hex pencil with wood cone, big graphite tip and a diagonal teal band.
 function drawTilly(c, look, body, p, detail, time, opts) {
@@ -353,38 +57,49 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   const hip = body.hip;
   const foot = body.foot;
   const leadBase = body.wood;
-  const leadW = Math.max(5.5, half * 0.3);
+  const leadW = Math.max(8, half * 0.52);
   const faceY = PENCIL_FACE;
   const lean = clamp(num(p.lean, 0), -30, 30);
   const hands = handPoints('pencil', p, lean, detail);
-  const feetPose = footPoints(p, foot * 1.15, 16);
+  const feetPose = footPoints(p, foot, 16);
 
   // Back arm, then legs, then the body: the spec's draw order.
   armTo(c, 'pencil', hands.left, -1, body, faceY, detail, gloves);
   legTo(c, hip, bottom - 2, feetPose.left, -1, detail, shoes, time, TEAL);
   legTo(c, hip, bottom - 2, feetPose.right, 1, detail, shoes, time, TEAL);
 
-  // Paint body: hand-cut, slightly irregular, golden yellow with grain and hatch.
+  // Paint body: hand-cut, slightly irregular, warm orange-yellow with three vertical facet panels.
   const rawBody = tillyBodyPts(body);
   const bodyPts = wobblePts(rawBody, 1.2, 11);
   const bodyBuild = (q) => pathSmooth(q, bodyPts, true);
-  const bodyBox = [-half - 6, top - 3, half * 2 + 12, bottom - top + 9];
+  const bodyBox = [-half - 8, top - 4, half * 2 + 16, bottom - top + 10];
   crayonShape(c, bodyPts, finish.mid, {
-    smooth: true, weight: 0, hi: finish.hi, lo: finish.lo, hatch: finish.lo,
-    bbox: bodyBox, seed: 11, grainAlpha: 0.62, hatchAlpha: 0.3, hatchSpacing: 6.6,
+    smooth: true, weight: 0, bbox: bodyBox, seed: 11, grainAlpha: 0.32,
   });
-  // The gently tapered six-sided lacquer barrel: one faint facet shoulder line.
-  if (detail >= 2) {
-    detailLine(c, (q) => {
-      q.moveTo(half - 13, top + 2);
-      q.quadraticCurveTo(half, top + 5, half - 1, top + 16);
-    }, 1.6, INK, 0.18);
-  }
+  const panelX = half * 0.36;
+  c.save();
+  c.beginPath(); bodyBuild(c); c.clip();
+  // Three flat vertical facet panels: lit left, main front, shaded right.
+  const baseP = c.globalAlpha;
+  c.globalAlpha = baseP * 0.55; c.fillStyle = finish.hi;
+  c.fillRect(-half - 8, top - 4, half - panelX + 8, bottom - top + 10);
+  c.globalAlpha = baseP * 0.62; c.fillStyle = finish.lo;
+  c.fillRect(panelX, top - 4, half - panelX + 8, bottom - top + 10);
+  c.globalAlpha = baseP;
+  // Light pencil grain, mostly vertical, never a grey crosshatch.
+  verticalGrain(c, bodyBox, finish.lo, 0.3, 8.0, 11);
+  verticalGrain(c, bodyBox, '#8A5310', 0.16, 11.0, 12);
+  verticalGrain(c, bodyBox, finish.hi, 0.36, 14.0, 13);
+  // Thin edge lines between the three panels.
+  detailLine(c, (q) => { q.moveTo(-panelX, top + 4); q.lineTo(-panelX, bottom - 2); }, 2.0, INK, 0.55);
+  detailLine(c, (q) => { q.moveTo(panelX, top + 4); q.lineTo(panelX, bottom - 2); }, 2.0, INK, 0.55);
+  detailLine(c, (q) => { q.moveTo(-panelX + 1.8, top + 8); q.lineTo(-panelX + 1.8, bottom - 6); }, 1.1, finish.hi, 0.45);
+  c.restore();
 
-  // Wide teal band wrapping diagonally from low left up to mid right, clipped to the body.
-  const leftTop = bottom - 20;
-  const rightTop = bottom - 42;
-  const bandH = 17;
+  // Wide deep-teal band wrapping diagonally from lower left up to the right, clipped to the body.
+  const leftTop = bottom - 26;
+  const rightTop = bottom - 56;
+  const bandH = 28;
   const bandPts = wobblePts([
     [-half - 8, leftTop], [0, (leftTop + rightTop) / 2 - 1.5], [half + 8, rightTop],
     [half + 8, rightTop + bandH], [0, (leftTop + rightTop) / 2 + bandH - 1.0], [-half - 8, leftTop + bandH],
@@ -392,9 +107,11 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   c.save();
   c.beginPath(); bodyBuild(c); c.clip();
   const bandBuild = (q) => pathPoly(q, bandPts, true);
-  crayonPatch(c, bandBuild, bandCol, bodyBox, { hi: bandHi, lo: bandLo, hatch: bandLo, seed: 17, grainAlpha: 0.6 });
-  sketchStroke(c, (q) => { q.moveTo(-half - 8, leftTop); q.quadraticCurveTo(0, (leftTop + rightTop) / 2 - 1.5, half + 8, rightTop); }, 2.2, INK, 0.75);
-  sketchStroke(c, (q) => { q.moveTo(-half - 8, leftTop + bandH); q.quadraticCurveTo(0, (leftTop + rightTop) / 2 + bandH - 1.0, half + 8, rightTop + bandH); }, 2.2, INK, 0.75);
+  crayonPatch(c, bandBuild, bandCol, bodyBox, { hatch: bandLo, hatchAlpha: 0.52, hatchSpacing: 5.8, seed: 17, grainAlpha: 0.36 });
+  verticalGrain(c, bodyBox, bandLo, 0.18, 10.0, 19);
+  sketchStroke(c, (q) => { q.moveTo(-half - 8, leftTop); q.quadraticCurveTo(0, (leftTop + rightTop) / 2 - 1.5, half + 8, rightTop); }, 2.6, INK, 0.85);
+  sketchStroke(c, (q) => { q.moveTo(-half - 8, leftTop + bandH); q.quadraticCurveTo(0, (leftTop + rightTop) / 2 + bandH - 1.0, half + 8, rightTop + bandH); }, 2.6, INK, 0.85);
+  sketchStroke(c, (q) => { q.moveTo(-half - 8, leftTop + 1.6); q.quadraticCurveTo(0, (leftTop + rightTop) / 2, half + 8, rightTop + 1.6); }, 1.2, bandHi, 0.35);
   c.restore();
 
   // Body outline, sketchy and slightly darker at pressure points.
@@ -442,6 +159,8 @@ function drawTilly(c, look, body, p, detail, time, opts) {
     c.fillRect(coneBox[0], coneBox[1], coneBox[2], coneBox[3]);
     c.restore();
   }
+  verticalGrain(c, coneBox, WOOD_LO, 0.24, 9.0, 23);
+  verticalGrain(c, coneBox, WOOD_HI, 0.3, 13.0, 24);
   c.restore();
   sketchStroke(c, cone, OUTLINE, INK);
 
@@ -481,10 +200,10 @@ function drawTilly(c, look, body, p, detail, time, opts) {
     c.restore();
   }
   c.restore();
-  sketchStroke(c, lead, 4.2, INK);
+  sketchStroke(c, lead, 4.6, INK);
 
   if (!p.smear) {
-    face(c, 'pencil', p, look, detail, body);
+    face(c, p, look, detail, faceY);
     accessories(c, 'pencil', look, body, detail, time);
   }
 
@@ -492,51 +211,6 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   armTo(c, 'pencil', hands.right, 1, body, faceY, detail, gloves);
 }
 
-function moBodyPts(b) {
-  const half = b.half, top = b.crown, bottom = b.bottom;
-  const r = Math.min(b.radius || 14, half * 0.5, (bottom - top) * 0.3);
-  return [
-    [-half + r, top + 0.5],
-    [-half * 0.25, top - 1.4],
-    [half * 0.3, top + 0.4],
-    [half - r * 0.7, top + 2],
-    [half - 0.5, top + r * 0.72],
-    [half + 1.6, top + (bottom - top) * 0.46],
-    [half - 0.8, bottom - r * 0.7],
-    [half - r * 0.5, bottom - 1.5],
-    [half * 0.25, bottom + 1.2],
-    [-half * 0.3, bottom + 0.6],
-    [-half + r * 0.55, bottom - 1.8],
-    [-half + 0.2, bottom - r * 0.8],
-    [-half - 1.4, top + (bottom - top) * 0.5],
-    [-half + 0.6, top + r * 0.65],
-  ];
-}
-
-// Two folded triangular corner flaps sticking up from the top of the eraser: cream outside, pink
-// inside (like the cat-ear corners on the reference sheet).
-function moFlap(c, side, half, top, b, detail) {
-  const e = b.ear ?? 1;
-  const seed = 31 + (side > 0 ? 7 : 0);
-  const basePts = side < 0
-    ? [[-half + 14, top + 3], [-half + 1, top - 3], [-half - 3, top - 17 * e], [-half - 17 * e, top + 1], [-half - 3, top + 10]]
-    : [[half - 14, top + 3], [half - 1, top - 3], [half + 3, top - 17 * e], [half + 17 * e, top + 1], [half + 3, top + 10]];
-  const pts = wobblePts(basePts, 1.0, seed);
-  const box = [side < 0 ? -half - 19 * e : half - 15, top - 19 * e, 34 * e + 14, 28 * e + 10];
-  crayonShape(c, pts, RUBBER_HI, {
-    smooth: false, sharp: true, weight: 3.6, hi: '#FFF9EC', lo: '#D9C6A2', hatch: '#C9A77E',
-    bbox: box, seed, grainAlpha: 0.45, hatchAlpha: 0.22,
-  });
-  // Pink inside of the flap, a smaller triangle centred in the folded corner.
-  const cx = side * (half - 2);
-  const cy = top - 3;
-  const inner = pts.slice(0, 4).map((pt) => [cx + (pt[0] - cx) * 0.68, cy + (pt[1] - cy) * 0.68]);
-  c.beginPath(); pathPoly(c, inner, true);
-  c.fillStyle = RUBBER_PINK;
-  c.fill();
-  sketchStroke(c, (q) => pathPoly(q, inner, true), 1.8, INK, 0.6);
-  if (detail >= 2) detailLine(c, (q) => { q.moveTo(side * (half - 6), top - 2); q.lineTo(side * (half - 3), top - 9); }, 1.4, RUBBER_PINK_LO, 0.7);
-}
 
 // Mo: short wide cream block eraser with a pink top section and a horizontal teal band.
 function drawMo(c, look, body, p, detail, time, opts) {
@@ -550,10 +224,10 @@ function drawMo(c, look, body, p, detail, time, opts) {
   const foot = body.foot;
   const faceY = eraserFaceY(body);
   const bandTop = eraserBandTop(body);
-  const bandH = 19;
+  const bandH = 24;
   const lean = clamp(num(p.lean, 0), -30, 30);
   const hands = handPoints('eraser', p, lean, detail);
-  const feetPose = footPoints(p, foot * 1.16, 14);
+  const feetPose = footPoints(p, foot, 14);
 
   // Folded corner flaps sit behind the body so their bases tuck under the top edge.
   moFlap(c, -1, half, top, body, detail);
@@ -563,149 +237,75 @@ function drawMo(c, look, body, p, detail, time, opts) {
   legTo(c, hip, bottom - 2, feetPose.left, -1, detail, shoes, time, RUBBER_PINK);
   legTo(c, hip, bottom - 2, feetPose.right, 1, detail, shoes, time, RUBBER_PINK);
 
-  // Mo's signature soft, slightly lopsided rubber block.
-  const bodyPts = wobblePts(moBodyPts(body), 1.3, 23);
+  // Mo's signature rubber block: upright, flat side facets, fairly flat bottom.
+  const bodyPts = wobblePts(moBodyPts(body), 1.1, 23);
   const bodyBuild = (q) => pathSmooth(q, bodyPts, true);
-  const bodyBox = [-half - 6, top - 4, half * 2 + 12, bottom - top + 10];
+  const bodyBox = [-half - 8, top - 4, half * 2 + 16, bottom - top + 10];
   crayonShape(c, bodyPts, RUBBER, {
-    smooth: true, weight: 0, hi: RUBBER_HI, lo: RUBBER_LO, hatch: '#C9A77E',
-    bbox: bodyBox, seed: 23, grainAlpha: 0.6, hatchAlpha: 0.24, hatchSpacing: 6.8,
+    smooth: true, weight: 0, bbox: bodyBox, seed: 23, grainAlpha: 0.3,
   });
 
   c.save();
   c.beginPath(); bodyBuild(c); c.clip();
-
-  // Pink top section: the top quarter of the block, with a hand-coloured wavy lower edge.
-  const pinkBottom = top + 25;
-  const pinkPts = [[-half - 6, top - 6], [half + 6, top - 6], [half + 6, pinkBottom - 1]];
-  for (let i = 5; i >= 0; i--) {
-    const x = -half + (i / 5) * half * 2;
-    pinkPts.push([x, pinkBottom + (hash01(i, 37, 0) - 0.5) * 6]);
-  }
-  pinkPts.push([-half - 6, pinkBottom - 1]);
-  const pinkBuild = (q) => pathSmooth(q, wobblePts(pinkPts, 0.9, 37), true);
-  crayonPatch(c, pinkBuild, RUBBER_PINK, bodyBox, {
-    hi: RUBBER_PINK_HI, lo: RUBBER_PINK_LO, hatch: RUBBER_PINK_LO,
-    seed: 37, grainAlpha: 0.55,
-  });
-
-  // Wide horizontal teal band across the middle, wrapping edge to edge.
-  const bandPts = wobblePts([
-    [-half - 6, bandTop + 0.4], [-half * 0.3, bandTop - 1.2], [half * 0.3, bandTop + 1.0], [half + 6, bandTop - 0.4],
-    [half + 6, bandTop + bandH + 0.6], [half * 0.3, bandTop + bandH - 0.8], [-half * 0.3, bandTop + bandH + 1.0], [-half - 6, bandTop + bandH - 0.6],
-  ], 0.9, 43);
-  const bandBuild = (q) => pathSmooth(q, bandPts, true);
-  crayonPatch(c, bandBuild, sleeve.mid, bodyBox, {
-    hi: sleeve.hi, lo: sleeve.lo, hatch: sleeve.lo, seed: 43, grainAlpha: 0.6, hatchAlpha: 0.28,
-  });
-  sketchStroke(c, (q) => { q.moveTo(-half - 6, bandTop + 0.4); q.quadraticCurveTo(0, bandTop + 0.4, half + 6, bandTop - 0.4); }, 2.2, INK, 0.7);
-  sketchStroke(c, (q) => { q.moveTo(-half - 6, bandTop + bandH - 0.6); q.quadraticCurveTo(0, bandTop + bandH, half + 6, bandTop + bandH + 0.6); }, 2.2, INK, 0.7);
-
-  // Soft unified shading on the right, lighter stripe on the left.
+  // Flat side facets: a lit strip on the left and a shaded strip on the right.
   const base = c.globalAlpha;
-  c.globalAlpha = base * 0.16;
-  c.fillStyle = '#6B4A2E';
-  c.fillRect(half * 0.66, top - 4, half * 0.5 + 6, bottom - top + 10);
-  c.globalAlpha = base * 0.3;
-  c.fillStyle = '#FFF8E8';
-  c.fillRect(-half * 0.84, top + 5, half * 0.15, bottom - top - 26);
+  c.globalAlpha = base * 0.4;
+  c.fillStyle = RUBBER_HI;
+  c.fillRect(-half - 8, top - 4, half * 0.2 + 8, bottom - top + 10);
+  c.globalAlpha = base * 0.34;
+  c.fillStyle = '#D9BF97';
+  c.fillRect(half - half * 0.22, top - 4, half * 0.22 + 8, bottom - top + 10);
+  c.globalAlpha = base;
+  // Light pencil grain across the cream rubber.
+  verticalGrain(c, bodyBox, '#B99A6C', 0.2, 9.0, 24);
+  verticalGrain(c, bodyBox, '#FFF8E8', 0.28, 13.0, 25);
+  // Thin vertical facet edge lines on the sides.
+  const facetX = half * 0.76;
+  detailLine(c, (q) => { q.moveTo(-facetX, top + 6); q.lineTo(-facetX, bottom - 4); }, 1.6, INK, 0.3);
+  detailLine(c, (q) => { q.moveTo(facetX, top + 6); q.lineTo(facetX, bottom - 4); }, 1.6, INK, 0.3);
+
+  // Pink top third: a straight horizontal lower edge, crayon hatch, no blended gradient.
+  const pinkBottom = top + Math.min(33, (bottom - top) * 0.32);
+  const pinkPts = wobblePts([
+    [-half - 8, top - 8], [half + 8, top - 8],
+    [half + 8, pinkBottom], [half * 0.2, pinkBottom + 0.8], [-half * 0.2, pinkBottom - 0.6], [-half - 8, pinkBottom],
+  ], 0.7, 37);
+  const pinkBuild = (q) => pathPoly(q, pinkPts, true);
+  crayonPatch(c, pinkBuild, RUBBER_PINK, bodyBox, {
+    hatch: RUBBER_PINK_LO, hatchAlpha: 0.46, hatchSpacing: 6.4, hatchSlope: -0.9,
+    seed: 37, grainAlpha: 0.34,
+  });
+  verticalGrain(c, bodyBox, RUBBER_PINK_LO, 0.22, 9.0, 38);
+  sketchStroke(c, (q) => { q.moveTo(-half - 8, pinkBottom); q.lineTo(half + 8, pinkBottom); }, 1.6, RUBBER_PINK_LO, 0.55);
+
+  // Wide straight horizontal teal band across the lower middle, hatched, edge to edge.
+  const bandPts = wobblePts([
+    [-half - 8, bandTop + 0.4], [-half * 0.3, bandTop - 0.8], [half * 0.3, bandTop + 0.8], [half + 8, bandTop - 0.4],
+    [half + 8, bandTop + bandH + 0.6], [half * 0.3, bandTop + bandH - 0.6], [-half * 0.3, bandTop + bandH + 0.8], [-half - 8, bandTop + bandH - 0.6],
+  ], 0.8, 43);
+  const bandBuild = (q) => pathPoly(q, bandPts, true);
+  crayonPatch(c, bandBuild, sleeve.mid, bodyBox, {
+    hatch: sleeve.lo, hatchAlpha: 0.5, hatchSpacing: 5.8,
+    seed: 43, grainAlpha: 0.34,
+  });
+  verticalGrain(c, bodyBox, sleeve.lo, 0.18, 10.0, 44);
+  sketchStroke(c, (q) => { q.moveTo(-half - 8, bandTop + 0.4); q.quadraticCurveTo(0, bandTop + 0.4, half + 8, bandTop - 0.4); }, 2.6, INK, 0.85);
+  sketchStroke(c, (q) => { q.moveTo(-half - 8, bandTop + bandH - 0.6); q.quadraticCurveTo(0, bandTop + bandH, half + 8, bandTop + bandH + 0.6); }, 2.6, INK, 0.85);
   c.restore();
 
-  // Body outline, plus a shoulder sketch line for the soft top corner.
+  // Thick dark-brown body outline.
   sketchStroke(c, bodyBuild, OUTLINE, INK);
-  if (detail >= 2) {
-    // Mo's signature soft, slightly lopsided rubber block: a light shoulder crease at the top right.
-    detailLine(c, (q) => {
-      const qx = half - 20, qy = top + 2;
-      q.moveTo(qx, qy);
-      q.quadraticCurveTo(half - 7, top + 4, half, top + 25);
-    }, 1.5, INK, 0.16);
-  }
 
   rubberMaterialDetails(c, half, detail, opts.rubs);
 
   if (!p.smear) {
-    face(c, 'eraser', p, look, detail, body);
+    face(c, p, look, detail, faceY);
     accessories(c, 'eraser', look, body, detail, time);
   }
 
   armTo(c, 'eraser', hands.right, 1, body, faceY, detail, gloves);
 }
 
-/* ------------------------------------------------------------------ limbs, hands, feet */
-function shoulderOf(kind, body, faceY) {
-  return kind === 'eraser'
-    ? { x: body.half * 0.92, y: faceY + 26 }
-    : { x: body.half * 0.92, y: faceY + 32 };
-}
-
-function handPoints(kind, p, lean, detail) {
-  const rest = REST_HAND[kind];
-  const toPoint = (clipX, clipY, side) => {
-    const dx = num(clipX, side * CLIP_REST.x) - side * CLIP_REST.x;
-    const dy = num(clipY, CLIP_REST.y) - CLIP_REST.y;
-    return { x: side * rest.x + dx + lean * 0.5, y: rest.y + dy };
-  };
-  let left = kind === 'eraser'
-    ? { x: -rest.x + (num(p.handLx, -CLIP_REST.x) + CLIP_REST.x), y: rest.y + (num(p.handLy, CLIP_REST.y) - CLIP_REST.y) }
-    : toPoint(p.handLx, p.handLy, -1);
-  let right = kind === 'eraser'
-    ? { x: rest.x + (num(p.handRx, CLIP_REST.x) - CLIP_REST.x), y: rest.y + (num(p.handRy, CLIP_REST.y) - CLIP_REST.y) }
-    : toPoint(p.handRx, p.handRy, 1);
-  const lift = clamp(num(p.armLift, 0), -1, 1);
-  if (lift) {
-    left = { x: left.x - 4 * lift, y: left.y - 34 * lift };
-    right = { x: right.x + 4 * lift, y: right.y - 34 * lift };
-  }
-  const tool = clamp(num(p.tool, 0), 0, 1);
-  if (tool) right = { x: right.x + 14 * tool, y: right.y + 8 * tool };
-  return {
-    left: { ...left, shape: p.handL || 'fist' },
-    right: { ...right, shape: p.handR || 'fist' },
-  };
-}
-
-function footPoints(p, footX, stride) {
-  const walk = clamp(num(p.walk, 0), 0, 1);
-  const phase = num(p.stepPhase, 0);
-  const amp = walk * stride * 0.6;
-  const leftLift = Math.max(0, Math.sin(phase)) * amp;
-  const rightLift = Math.max(0, Math.sin(phase + Math.PI)) * amp;
-  const leftSwing = Math.cos(phase) * walk * 5;
-  const rightSwing = Math.cos(phase + Math.PI) * walk * 5;
-  return {
-    left: { x: -footX + leftSwing + num(p.footL, 0), y: -leftLift },
-    right: { x: footX + rightSwing + num(p.footR, 0), y: -rightLift },
-  };
-}
-
-// Thin dark-brown crayon legs ending in canvas sneakers.
-function legTo(c, hipX, hipY, foot, side, detail, style = 'classic', time = 0, colour) {
-  const x0 = side * hipX;
-  const y0 = hipY;
-  const x1 = foot.x;
-  const y1 = foot.y - 12.5;
-  const cx = (x0 + x1) / 2 - side * 3.2;
-  const cy = (y0 + y1) / 2 + (foot.y < -1 ? -3 : 0);
-  limbArc(c, x0, y0, cx, cy, x1, y1, 6.0, undefined, 7 + side);
-  shoe(c, foot.x, foot.y, side, colour, detail, style, time);
-}
-
-// Thin dark-brown crayon arms ending in big cream-white cartoon gloves.
-function armTo(c, kind, hand, side, body, faceY, detail, style = 'white') {
-  const shoulder = shoulderOf(kind, body, faceY);
-  const sx = side * shoulder.x;
-  const sy = shoulder.y;
-  const dx = hand.x - sx;
-  const dy = hand.y - sy;
-  const len = Math.hypot(dx, dy) || 1;
-  const bend = side * clamp(11 - len * 0.05, 3, 11);
-  const mx = (sx + hand.x) / 2 - (dy / len) * bend;
-  const my = (sy + hand.y) / 2 + (dx / len) * bend;
-  limbArc(c, sx, sy, mx, my, hand.x, hand.y, 6.2, undefined, 5 + side);
-  const angle = clamp(Math.atan2(dx, -dy) * 0.3, -0.45, 0.45);
-  glove(c, hand.x, hand.y, angle, hand.shape, detail, kind === 'eraser' ? 1.08 : 1.12, style);
-}
 
 /* ------------------------------------------------------------------ accents, tool doodles, bursts */
 // Three short yellow (Tilly) or pink (Mo) accent strokes beside the head on cheer / action frames.
@@ -764,13 +364,6 @@ function toolEffect(c, kind, body, p, detail, time) {
   }
 }
 
-/* ------------------------------------------------------------------ accessories (unchanged IDs) */
-function accessories(c, kind, look, body, detail, time) {
-  if (!look) return;
-  if (look.decal && look.decal !== 'none') sticker(c, look.decal, 0, body.decal, detail, null);
-  if (look.topper && look.topper !== 'none') topper(c, kind, look.topper, 0, body.crown, detail, time);
-}
-
 /* ------------------------------------------------------------------ material signatures */
 // Kept by name: tests and the phone preview look for these two signatures.
 function pencilMaterialDetails(c, half, detail, time, reduce) {
@@ -798,11 +391,11 @@ function rubberMaterialDetails(c, half, detail, rubs) {
   c.globalAlpha = 0.22 + Math.min(0.18, (rubs || 0) * 0.01);
   c.fillStyle = RUBBER_LO;
   c.beginPath();
-  c.ellipse(half * 0.72, -98, 4.6, 2.2, -0.5, 0, TAU);
+  c.ellipse(half * 0.5, -29.5, 4.4, 2.0, -0.5, 0, TAU);
   c.fill();
-  // A few rubber crumbs near the lower corner.
+  // A few rubber crumbs in the lower corner of the block.
   c.fillStyle = '#D8BF96';
-  for (let i = 0; i < 3; i++) c.fillRect(-half * 0.5 + i * 4.2, -22.4 - (i % 2) * 1.4, 1.8, 1.4);
+  for (let i = 0; i < 3; i++) c.fillRect(-half * 0.5 + i * 4.2, -30.6 - (i % 2) * 1.4, 1.8, 1.4);
   c.restore();
 }
 
@@ -924,13 +517,16 @@ function burstBits(c, kind, p, detail, time) {
 
 export function drawPortrait(ctx, kind, look, w, h, a = {}, opts = {}) {
   const body = bodyOf(kind, look);
-  const height = Math.abs(body.crown) + 18;
-  const halfW = Math.max(body.half, REST_HAND[kind].x) + 34;
-  const scale = Math.min((w - 12) / (halfW * 2), (h - 10) / height);
+  // Fit flap tips, toppers (18 above the crown) and the ground shadow inside the canvas, tight.
+  const topY = kind === 'eraser' ? body.crown - 24 : body.crown - 18;
+  const bottomY = 5;
+  const halfW = Math.max(body.half + 8, REST_HAND[kind].x + 26);
+  const height = bottomY - topY;
+  const scale = Math.min((w - 6) / (halfW * 2), (h - 4) / height);
+  const margin = 2.5;
   ctx.save();
-  ctx.translate(w / 2, (h + height * scale) / 2 - 4);
+  ctx.translate(w / 2, margin - topY * scale);
   ctx.scale(scale, scale);
-  ctx.translate(0, -2);
   drawCharacter(ctx, kind, look, { expression: a.expression || 'idle', ...a }, {
     ...opts,
     detail: opts.detail || 3,
