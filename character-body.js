@@ -163,17 +163,21 @@ function moBodyPts(b) {
   ];
 }
 
-// Two thick folded corner flaps over the top corners of the block: a cream folded triangle whose
-// base sits on the top edge (about 40% of the head width, tucked in so the outline joins the block),
-// nearly as tall as it is wide, with the apex pointing up and out at 45 degrees. A soft pink hatched
-// sliver runs along the inner edge, and a fold line runs along that diagonal.
+// Two thick folded corner flaps over the top corners of the block, traced from the reference sheet:
+// the base runs along the top edge (about 42% of the head width, from mid-head out to just past the
+// corner), the outer corner droops about 15% of the head width down the side, and the apex sits about
+// 34% of the head width above the top edge, inboard of the outer corner. All offsets scale with the
+// head, never in fixed pixels. A soft pink hatched sliver runs along the inner edge, and a fold line
+// runs along that diagonal.
 function moFlap(c, side, half, top, b, detail) {
   const e = b.ear ?? 1;
   const seed = 31 + (side > 0 ? 7 : 0);
   const s = side;
-  const C = [s * (half - 32), top + 4];             // inner base corner, on the top edge of the head
-  const D = [s * (half + 2), top + 4];              // outer base corner, tucked into the head corner
-  const B = [s * (half + 6 * e), top - 28 * e];     // apex, up and out at 45 degrees
+  // Traced from the reference sheet: a wide folded corner that leans outward, with the apex up
+  // and inboard of the outer corner, and the outer corner drooping over the side of the head.
+  const C = [s * half * 0.42, top];                     // inner base corner, against the head top edge
+  const D = [s * half * 1.26, top + half * 0.29 * e];   // outer droop corner, over the head side
+  const B = [s * half * 0.55, top - half * 0.337 * e];  // apex, up and inboard
   const pts = wobblePts([C, D, B], 0.9, seed);
   const xs = pts.map((pt) => pt[0]);
   const ys = pts.map((pt) => pt[1]);
