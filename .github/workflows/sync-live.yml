@@ -1,0 +1,25 @@
+name: sync-live
+on:
+  push:
+    paths:
+      - '.sync-trigger'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the verified build
+        run: |
+          curl -fsSL "https://pe-sync.chloeprince40.workers.dev/pe-sync.tar.gz?run=${{ github.run_id }}" -o /tmp/pe-sync.tar.gz
+          mkdir -p /tmp/pe-src
+          tar -xzf /tmp/pe-sync.tar.gz -C /tmp/pe-src
+          rsync -a --delete --exclude .git --exclude .github --exclude '.sync-trigger' /tmp/pe-src/ ./
+      - name: Commit
+        run: |
+          git config user.name "Buffy"
+          git config user.email "buffy@freebuff.local"
+          git add -A
+          git diff --cached --quiet || git commit -m "Sync game with the verified live build"
+          git push

@@ -38,7 +38,7 @@ test("finishes and sleeves keep their IDs with the new values", () => {
   assert.deepEqual(Object.keys(PENCIL_FINISH), ["honey", "vermilion", "pine", "midnight", "ebony", "cedar", "cobalt", "burgundy"]);
   assert.deepEqual(Object.keys(ERASER_SLEEVE), ["pearl", "vinyl", "monolith", "sage", "cream", "charcoal", "kraft"]);
   assert.equal(PENCIL_FINISH.honey.mid, COLORS.pencil);
-  assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.cap);
+  assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.action);
 });
 
 test("drawCharacter draws both roles in every expression without throwing", () => {
@@ -81,7 +81,7 @@ test("every face extra draws, including glasses", async () => {
   }
 });
 
-test("faces are flat ink oval eyes with a catchlight, and the gloves are traced cream mittens", () => {
+test("faces are flat ink oval eyes with a glint, and the hands are warm cream mitten paws", () => {
   const cv = createCanvas(240, 260);
   const c = cv.getContext("2d");
   c.save();
@@ -98,17 +98,16 @@ test("faces are flat ink oval eyes with a catchlight, and the gloves are traced 
     if (r < 45 && g < 35 && b < 32) ink++;
     if (r > 230 && g > 170 && g < 215 && b < 110) honey++;
     if (r > 240 && g > 215 && g < 250 && b > 150 && b < 220) cream++;
-    if (r > 232 && r < 252 && g > 216 && g < 238 && b > 190 && b < 216) cuff++;
+    if (r > 225 && r < 245 && g > 215 && g < 242 && b > 200 && b < 232) cuff++;
   }
-  assert.ok(white > 0, "the mittens are white against the ink");
+  assert.ok(white > 2, "each eye keeps a small glint");
+  assert.ok(cream > 400, "the hands are warm cream mitten paws, not white");
   assert.ok(ink > 50, "the ink outline and ink oval eyes are drawn");
   assert.ok(honey > 200, "the honey barrel is drawn");
-  assert.ok(cream > 60, "the white mittens are drawn");
-  assert.ok(cuff > 8, "the mitten cuff is a second cream tone under the hand");
-  // The hands are one traced mitten silhouette shared by every pose — no fingers, per the sheet.
+  assert.ok(cuff > 8, "the glove cuff is a second paper tone under the hand");
+  // The hands are one traced silhouette with fingers, not a pile of stroked circles.
   assert.match(OUTFITS, /function glovePath/, "the hand is traced as one closed path");
-  assert.match(OUTFITS, /const GLOVE_SHAPES/, "each pose is a set of proportions on one shared palm");
-  assert.ok(!/function fingersOf/.test(OUTFITS), "no finger geometry survives the sheet rewrite");
+  assert.match(OUTFITS, /function fingersOf/, "each pose is a set of fingers on one shared palm");
 });
 
 test("the reboot character renderer includes material signatures for lacquered wood and worn rubber", () => {

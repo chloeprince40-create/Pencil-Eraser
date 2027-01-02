@@ -179,10 +179,10 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 /* ---------- room screen ---------- */
 .homeStage{
   position:absolute;inset:0;display:grid;grid-template-columns:1fr minmax(360px,46vw) 1fr;align-items:end;
-  gap:2vw;padding:calc(var(--hud) + 12px) 5vw 4vh;pointer-events:none;
+  gap:2vw;padding:calc(var(--hud) + 12px) 5vw calc(4vh + 56px);pointer-events:none;
 }
 .homeStage > *{pointer-events:auto}
-.homeCenter{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;align-self:center}
+.homeCenter{display:flex;flex-direction:column;align-items:center;gap:11px;text-align:center;align-self:center}
 .homeKicker{font-size:16px;font-weight:700;color:rgba(255,255,255,.82)}
 .logo,.homeLogo{
   font-family:var(--display);font-weight:800;font-size:clamp(40px,5.4vw,86px);line-height:1.02;color:var(--paper);
@@ -190,19 +190,20 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 }
 .homeLogo .amp{color:var(--pencil)}
 .homeLogo .wordE{color:var(--eraser)}
-.homeTagline{color:rgba(255,255,255,.9);font-size:20px;margin:0}
-.homeCode{display:flex;flex-direction:column;gap:10px;align-items:center}
-.codeLabel{font-size:17px;font-weight:700;color:rgba(255,255,255,.92)}
+.homeTagline{color:#FFF7E2;font-size:19px;font-weight:600;margin:0}
+.homeCode{display:flex;flex-direction:column;gap:10px;align-items:center;padding:13px 24px 15px;border-radius:22px;
+  background:rgba(10,32,26,.34);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.codeLabel{font-size:17px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#FFF7E2}
 .codeTiles{display:flex;gap:12px}
 .codeTile{
-  width:86px;height:104px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-tag);
-  background:var(--paper);color:var(--graphite);font-family:var(--display);font-size:56px;font-weight:800;
-  box-shadow:0 8px 0 var(--shadow);animation:tilePlace 400ms var(--ease-place) both;
+  width:84px;height:94px;display:flex;align-items:center;justify-content:center;border-radius:16px;
+  background:#FFFFFF;color:#1E2A44;font-family:var(--display);font-size:52px;font-weight:800;
+  box-shadow:0 7px 0 var(--shadow),inset 0 0 0 2px rgba(30,42,68,.14);animation:tilePlace 400ms var(--ease-place) both;
   animation-delay:calc(var(--i) * 70ms + 90ms);
 }
-.joinUrl{font-size:19px;font-weight:700;color:rgba(255,255,255,.9);word-break:break-all}
+.joinUrl{font-size:18px;font-weight:700;color:#EAF6EC;word-break:break-all;max-width:min(100%,520px);margin:0 auto;padding:6px 14px;border-radius:12px;background:rgba(8,26,21,.42)}
 .homeBar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
-.homeBar .btn{min-height:60px;font-size:20px;padding:0 22px}
+.homeBar .btn{min-height:54px;font-size:19px;padding:0 20px}
 .homeCast{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-bottom:2vh}
 .homeCastE{align-items:flex-start}
 .castCard{
@@ -253,8 +254,29 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 .mapCard .btn{min-height:56px;font-size:20px;align-self:flex-start}
 
 /* ---------- clear, cover, pause, sound ---------- */
-.clearPanel{width:min(860px,92vw);padding-top:22px}
+/* ---------- pause ---------- */
+.pausePanel{width:min(660px,92vw);text-align:center;padding:26px clamp(16px,3vw,34px) 28px}
+.pausePanel h2{margin-bottom:4px}
+.pausePanel .dropBox{text-align:center}
+.pauseBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.pauseBtns .btn{min-height:58px;font-size:21px;padding:0 18px}
+.pauseBtns #resumeBtn{grid-column:1 / -1}
+@media (max-width:560px){
+  .pauseBtns{grid-template-columns:1fr}
+}
+.kicker{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-muted);margin:0 0 2px}
+.clearPanel{width:min(860px,92vw);max-height:88vh;overflow-y:auto;text-align:center;padding:20px 26px 22px}
+.clearStars{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 4px}
+#clearDot{width:92px;height:92px}
+.starsBig .mark{width:54px;height:54px}
 .clearPanel h1{font-size:clamp(44px,5.4vw,76px);color:var(--graphite);margin-bottom:2px}
+/* The clear panel is paper white, so a plain paper button would vanish into it: the second
+   buttons get their own tinted pill, and the unlock card stays a card instead of a full band. */
+.clearPanel .btn.secondary{background:var(--sheet);box-shadow:0 var(--edge) 0 var(--paper-shade)}
+.clearPanel .btn.secondary:active{box-shadow:0 2px 0 var(--paper-shade)}
+.clearPanel .pillRow .btn{min-width:190px}
+.clearPanel .unlockCard{max-width:560px;margin:12px auto 0}
+.clearPanel .resultRow{margin-bottom:0}
 .resultRow{display:flex;gap:16px;justify-content:center;margin:14px 0 2px}
 .resultBox{padding:10px 22px;border-radius:var(--radius-tag);background:var(--sheet);min-width:130px}
 .resultBox span{display:block;color:var(--paper-muted);font-size:15px;font-weight:700}
@@ -311,7 +333,9 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
   display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--paper);color:var(--graphite);
   box-shadow:0 6px 0 var(--shadow-soft);
 }
-#phoneTop .iconBtn{width:52px;height:52px;box-shadow:none;background:var(--paper-shade)}
+#phoneTop .iconBtn{width:56px;height:56px;border-radius:18px;background:var(--paper);border:2px solid rgba(37,48,74,.16);box-shadow:0 5px 0 var(--shadow);position:relative}
+#phoneTop #btnPause::after{content:"";position:absolute;top:-7px;left:50%;transform:translateX(-50%) rotate(-4deg);width:26px;height:9px;border-radius:2px;background:#F2D48A;box-shadow:0 1px 0 rgba(37,48,74,.18)}
+#phoneTop #btnPause svg{width:28px;height:28px}
 #phoneRole{flex:1;display:flex;flex-direction:column;line-height:1.15}
 .roleName{font-family:var(--display);font-size:24px;font-weight:800}
 .roleSub{font-size:16px;font-weight:700;color:var(--paper-muted)}
@@ -341,13 +365,13 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 .joinPanel .btn{min-height:56px;font-size:22px}
 
 .lookPage{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;width:100%;max-width:520px;margin:0 auto}
-.lookTitle{font-size:28px;color:#fff;text-align:center}
+.lookTitle{font-size:26px;color:#fff;text-align:center;margin:0}
 .lookStage{
-  position:relative;height:34vh;min-height:180px;border-radius:var(--radius-panel);background:var(--role);
+  position:relative;height:27vh;min-height:160px;border-radius:var(--radius-panel);background:var(--role);
   box-shadow:0 8px 0 var(--shadow);overflow:hidden;flex:none;
 }
 .lookStage::after{content:"";position:absolute;inset:auto 0 0;height:26%;background:rgba(255,255,255,.18)}
-#lookPreview{position:absolute;inset:0;width:100%;height:100%}
+#lookPreview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .lookTests{position:absolute;z-index:2;right:8px;bottom:8px;display:flex;gap:6px}
 .testBtn{
   min-height:44px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.92);color:var(--graphite);
@@ -362,27 +386,32 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 }
 .lookTab.on{background:var(--paper);color:var(--graphite);box-shadow:0 4px 0 var(--shadow)}
 .lookOpts{
-  flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow-y:auto;
-  align-content:start;padding:2px 2px 8px;
+  flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow-y:auto;
+  align-content:start;padding:2px 2px 12px;overscroll-behavior:contain;scroll-padding-bottom:12px;
 }
 .lookCard{
   position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  min-height:96px;aspect-ratio:1;padding:6px;border-radius:14px;background:rgba(255,255,255,.92);
+  min-height:0;height:clamp(126px,17vh,168px);aspect-ratio:auto;padding:6px 6px 4px;border-radius:16px;background:#FFFFFF;
   color:var(--graphite);box-shadow:0 4px 0 var(--shadow-soft);transition:transform var(--t-press) ease-out,box-shadow var(--t-press) ease-out;
 }
-.lookCard canvas{width:100%;height:70%;object-fit:contain}
-.lookCard span{font-size:14px;font-weight:700;line-height:1.15;text-align:center}
+.lookCard canvas{width:100%;height:66%;object-fit:contain}
+.lookCard span{font-size:15px;font-weight:800;line-height:1.15;text-align:center;color:#25304A}
 .lookCard.on{box-shadow:0 0 0 4px var(--action),0 8px 0 var(--shadow);transform:translateY(-4px)}
 .lookCard.on::after{
   content:"";position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--action);
   clip-path:polygon(14% 52%,0 66%,38% 100%,100% 26%,86% 12%,36% 70%);
 }
 .lookCard:active{transform:translateY(0);box-shadow:0 1px 0 var(--shadow-soft)}
-.lookCard.locked{background:rgba(255,255,255,.42);color:rgba(37,48,74,.75);box-shadow:none}
-.lookCard.locked canvas{opacity:.45;filter:grayscale(1)}
+.lookCard.locked{background:#F1ECE2;color:#5B647A;box-shadow:0 3px 0 var(--shadow-soft)}
+.lookCard.locked canvas{opacity:.6}
+@media (min-width:900px){
+  .lookOpts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .lookCard{height:180px}
+  .lookCard span{font-size:17px}
+}
 .lookCard .lockText{font-size:12px;font-weight:700;color:var(--graphite)}
 .lookCard.wiggle{animation:wiggle 260ms ease-in-out}
-.lookFooter{flex:none;display:flex;flex-direction:column;gap:6px;padding-top:2px}
+.lookFooter{flex:none;display:flex;flex-direction:column;gap:6px;padding-top:4px;background:transparent}
 .lookHint{min-height:20px;text-align:center;color:rgba(255,255,255,.92);font-size:15px;font-weight:700}
 .lookFooter .btn{min-height:56px;font-size:22px}
 
@@ -513,7 +542,6 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 
 
 /* ---------- Long Desk: mobile join lobby art direction ---------- */
-/* The join screen is a little stage set, not a floating login dialog. */
 #phone{
   background-color:#285E53;
   background-image:
@@ -733,89 +761,228 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 .frameUnlock{margin-top:8px}
 .surpriseBtn{flex:none;font-size:14px}
 
-/* ---------- Phone polish: the customiser is a grid that cannot collapse ---------- */
-/* The look page was a flex column whose options area carried `min-height:0`; on a real phone the
-   grid got whatever height was left over, which was often nothing, so the cells collapsed to a
-   sliver under the tabs. A grid with one explicit `minmax(0,1fr)` row, a floored stage and a
-   floor on the options row keeps whole cells on screen at every phone size. */
-.lookPage{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;min-height:0;max-width:560px}
-.lookTitle{font-size:clamp(19px,5.2vw,26px);margin:0;line-height:1.1}
+
+/* ---------- gameplay polish: pause and phone wardrobe ---------- */
+.pausePanel{
+  overflow:hidden;border:1px solid rgba(255,255,255,.7);
+  background:linear-gradient(145deg,#fff 0%,#F7F1E5 100%);
+  box-shadow:0 12px 0 rgba(28,36,64,.2),0 26px 70px rgba(8,24,28,.28);
+}
+.pausePanel::before{
+  content:"";display:block;width:76px;height:7px;margin:0 auto 15px;border-radius:8px;
+  background:linear-gradient(90deg,var(--pencil) 0 50%,var(--eraser) 50%);
+  box-shadow:0 2px 0 rgba(37,48,74,.12);
+}
+.pausePanel h2{font-size:clamp(34px,4vw,50px);letter-spacing:-.035em}
+.pausePanel .dropBox{
+  margin:16px auto;padding:16px;border-radius:16px;background:#F0E9DA;
+  border:1px solid rgba(37,48,74,.08);box-shadow:inset 0 2px 5px rgba(37,48,74,.05);
+}
+.pausePanel .dropBox h3{font-size:22px}
+.pausePanel .codeTiles{margin:14px auto}
+.pauseBtns .btn{border-radius:16px}
+.pauseBtns #resumeBtn{background:linear-gradient(180deg,#4775F0,#2F5BEA);box-shadow:0 5px 0 #1F3FB0}
+.phoneMain.look-mode{justify-content:stretch;overflow:hidden;padding:clamp(8px,2.4vw,16px)}
+.lookPage{height:100%;max-height:100%;min-height:0;gap:clamp(6px,1.3vh,10px)}
 .lookStage{
-  height:clamp(176px,25vh,286px);min-height:0;border-radius:18px;
-  box-shadow:0 6px 0 rgba(20,40,32,.22),0 14px 26px rgba(10,30,25,.18);
-}
-.lookStage::after{height:22%;background:rgba(255,255,255,.14)}
-.lookTabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;overflow:visible}
-.lookTab{
-  min-width:0;min-height:42px;padding:0 4px;border-radius:11px;
-  font-size:clamp(10px,2.9vw,14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.lookOpts{
-  grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;padding:2px 2px 10px;
-  align-content:start;min-height:0;overscroll-behavior:contain;
-}
-.lookCard{min-height:0;aspect-ratio:auto;padding:7px 5px 6px;gap:4px;border-radius:15px}
-.lookCard canvas{width:100%;height:auto;aspect-ratio:1}
-.lookCard span{font-size:12px;line-height:1.1}
-.lookCard.on{box-shadow:0 0 0 3px #2F5BEA,0 6px 0 rgba(20,40,32,.22)}
-.lookCard.locked{background:rgba(255,255,255,.5)}
-.lookFooter{gap:5px}
-.lookFooter .btn{min-height:50px;font-size:19px}
-.lookTests{gap:5px;right:7px;bottom:7px}
-.testBtn{min-height:38px;padding:0 10px;font-size:13px;border-radius:9px;box-shadow:0 3px 0 rgba(28,36,64,.2)}
-.testBtn.on{background:#25304A;color:#FFF6E2}
-@media(max-height:660px){
-  .lookStage{height:150px}
-  .lookCard span{font-size:11px}
-  .lookFooter .btn{min-height:44px;font-size:17px}
-}
-
-/* ---------- Join panel: fewer words, more contrast, and no folding corner ---------- */
-/* The room-code field pushed its own text sideways (letter-spacing with a left-only padding), and
-   the panel's painted corner read as a white smear over the button row. Both are gone. */
-.joinBrand::after{content:none}
-.joinPanel::after{content:none}
-.joinTag{font-size:14px;color:#5E5B50;margin:0}
-.joinTitle{
-  align-self:center;margin:0;font-size:12px;font-weight:800;letter-spacing:.16em;
-  text-transform:uppercase;color:#6C6859;
-}
-.codeInput{
-  height:clamp(58px,7.5vh,70px);padding:0;text-align:center;text-indent:.3em;
-  letter-spacing:.3em;font-variant-numeric:tabular-nums;
-  background:#FBF7EC;color:#23304A;border:2px solid rgba(35,48,74,.22);
-  box-shadow:inset 0 3px 0 rgba(35,48,74,.06),0 4px 0 #DCD3BE;
-}
-.codeInput::placeholder{color:#B7AF9B;letter-spacing:.3em}
-.joinPanel .btn{box-shadow:0 5px 0 #1B3AA8,0 10px 18px rgba(31,63,176,.2)}
-
-/* ---------- The pause button is a desk button, not a bare glyph ---------- */
-#phoneTop #btnPause{
-  position:relative;width:56px;height:56px;border-radius:50%;color:#25304A;
-  background:radial-gradient(circle at 50% 34%,#FFFDF5 0 58%,#EFE3C9 100%);
-  border:2px solid #25304A;box-shadow:0 4px 0 rgba(37,48,74,.3),inset 0 -3px 0 rgba(37,48,74,.1);
-}
-#phoneTop #btnPause::after{
-  content:"";position:absolute;inset:-5px;border-radius:50%;
-  border:2px dashed rgba(37,48,74,.3);pointer-events:none;
-}
-#phoneTop #btnPause:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(37,48,74,.3)}
-#phoneTop .iconBtn{width:50px;height:50px}
-
-/* ---------- The clear screen: a card the pair stands on ---------- */
-.clearPanel{
-  border-radius:26px 26px 20px 20px;
+  height:clamp(132px,21vh,210px);min-height:132px;
+  border:2px solid rgba(255,255,255,.42);
   background:
-    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.96),transparent 60%),
-    repeating-linear-gradient(0deg,rgba(57,63,76,.014) 0 1px,transparent 1px 5px),
-    #FFFDF6;
-  box-shadow:0 8px 0 rgba(26,42,37,.24),0 24px 54px rgba(9,30,25,.32);
-  padding-bottom:22px;
+    radial-gradient(ellipse at 50% 20%,rgba(255,255,255,.52),transparent 58%),
+    linear-gradient(145deg,var(--role-hi),var(--role));
+  box-shadow:0 5px 0 rgba(28,36,64,.2),0 12px 24px rgba(12,30,26,.14);
 }
-.clearPanel .kicker{color:#6C6859;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:800}
-#clearPair{width:min(420px,78vw);height:auto;display:block;margin:2px auto -6px}
-.clearPanel .clearStars{position:relative;display:flex;align-items:center;justify-content:center;min-height:96px}
-.clearPanel .clearStars #clearDot{position:absolute;left:50%;top:50%;width:min(150px,32vw);height:auto;transform:translate(-50%,-50%);opacity:.9}
-.clearPanel .starsBig{position:relative;gap:14px}
-.clearPanel .resultRow{gap:12px;flex-wrap:wrap}
-.clearPanel .pillRow{margin-top:14px}
+.lookStage::after{height:20%;background:linear-gradient(180deg,transparent,rgba(255,255,255,.2))}
+.lookTabs{gap:7px;padding:3px 2px 6px}
+.lookTab{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:48px;padding:0 15px;border:1px solid rgba(255,255,255,.22);
+  background:rgba(18,45,39,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+.lookTab::before{font-size:18px;line-height:1}
+.lookTab[data-layer="model"]::before{content:"◈";color:var(--pencil)}
+.lookTab[data-layer="finish"]::before,.lookTab[data-layer="sleeve"]::before{
+  content:"●";color:var(--role-hi);text-shadow:0 1px 0 rgba(37,48,74,.45)
+}
+.lookTab.on{border-color:rgba(255,255,255,.8);box-shadow:0 4px 0 var(--shadow),inset 0 0 0 1px rgba(255,255,255,.7)}
+.lookOpts{grid-auto-rows:minmax(142px,auto);gap:10px;padding:4px 3px 14px}
+.lookCard{
+  min-height:142px;height:clamp(142px,18vh,184px);padding:8px 8px 7px;
+  border:1px solid rgba(37,48,74,.08);border-radius:18px;
+  box-shadow:0 4px 0 rgba(37,48,74,.12),0 8px 18px rgba(37,48,74,.06);
+}
+.lookCard canvas{height:70%;width:100%}
+.lookCard span{font-size:clamp(14px,3.8vw,16px)}
+.lookCard-model{background:linear-gradient(180deg,#fff,#F8F5EE)}
+.lookCard-finish,.lookCard-sleeve{background:linear-gradient(180deg,#fff,#F1F4F8)}
+.lookCard.on{border-color:var(--action);box-shadow:0 0 0 3px var(--action),0 7px 0 rgba(37,48,74,.18)}
+.lookFooter{gap:7px;padding-top:2px}
+.lookFooter .btn{min-height:50px}
+.lookHint{min-height:18px;font-size:13px}
+@media (max-height:700px){
+  .lookStage{height:clamp(112px,18vh,150px);min-height:112px}
+  .lookCard{height:142px;min-height:142px}
+  .lookFooter .btn{min-height:46px}
+}
+@media (max-width:380px){
+  .lookOpts{gap:8px}
+  .lookCard{padding:5px;min-height:136px;height:136px}
+  .lookCard span{font-size:13px}
+  .lookTabs{gap:5px}
+  .lookTab{padding:0 11px;font-size:14px}
+}
+
+/* ---------- customiser clarity pass ---------- */
+.lookTabs{flex-wrap:wrap;overflow-x:visible;gap:6px;padding:2px 1px 4px}
+.lookTab{flex:1 1 auto;min-width:74px;min-height:42px;padding:0 10px;border-radius:13px;font-size:14px}
+.lookTab[data-layer="model"]{background:rgba(255,255,255,.34)}
+.lookTab[data-layer="finish"],.lookTab[data-layer="sleeve"]{background:rgba(255,214,102,.34)}
+.lookTab[data-layer="model"].on{background:#FFF6DC;color:#25304A;box-shadow:0 3px 0 var(--shadow)}
+.lookTab[data-layer="finish"].on,.lookTab[data-layer="sleeve"].on{background:#FFE08A;color:#25304A;box-shadow:0 3px 0 var(--shadow)}
+.lookCategory{
+  flex:none;display:flex;align-items:center;gap:8px;margin:0 1px;padding:8px 12px;border-radius:14px;
+  background:rgba(18,45,39,.28);border:1px solid rgba(255,255,255,.28);
+  color:#fff;font-size:15px;font-weight:800;letter-spacing:.01em;
+}
+.lookCategory[hidden]{display:none}
+.lookPage[data-group="colour"] .lookCategory{background:rgba(96,64,6,.34);border-color:rgba(255,224,138,.55)}
+.lookPage[data-group="model"] .lookCategoryIcon{background:#FFF6DC;color:#25304A}
+.lookPage[data-group="colour"] .lookCategoryIcon{background:#FFE08A;color:#5A4308}
+.lookPage[data-group="colour"] .lookOpts{background:rgba(255,224,138,.08);border-radius:18px}
+.lookPage[data-group="model"] .lookOpts{background:rgba(255,255,255,.06);border-radius:18px}
+.lookOpts{grid-auto-rows:minmax(154px,auto);padding:8px 6px 16px;scroll-padding-bottom:16px}
+.lookCard{min-height:154px;height:clamp(154px,20vh,200px);border-radius:20px;padding:9px 9px 8px;gap:5px}
+.lookCard canvas{height:72%}
+.lookCard span{font-size:clamp(15px,4.1vw,17px)}
+.lookCard-finish::before,.lookCard-sleeve::before{
+  content:"";position:absolute;left:12px;right:12px;top:8px;height:6px;border-radius:6px;
+  background:linear-gradient(90deg,#F0B429,#D8452F,#3B82C4,#3E9B5A);opacity:.75;
+}
+.lookCard-finish canvas,.lookCard-sleeve canvas{height:66%;margin-top:6px}
+.lookCard-model::before{
+  content:"";position:absolute;left:12px;right:12px;top:8px;height:6px;border-radius:6px;
+  background:repeating-linear-gradient(90deg,#25304A 0 8px,transparent 8px 14px);opacity:.45;
+}
+.lookCard-model canvas{height:66%;margin-top:6px}
+@media (max-height:720px){
+  .lookStage{height:clamp(104px,16vh,136px);min-height:104px}
+  .lookCard{height:140px;min-height:140px}
+  .lookOpts{grid-auto-rows:minmax(140px,auto)}
+  .lookCategory{padding:6px 10px;font-size:14px}
+  .lookTab{min-height:38px;font-size:13px;min-width:64px}
+}
+
+/* ---------- customiser rework: paper desk stage, one tab row, 3-up cards, compact footer ---------- */
+.phoneMain.look-mode{justify-content:flex-start;overflow:hidden;padding:clamp(6px,2vw,12px) clamp(8px,2.6vw,14px)}
+.phoneMain .lookPage{gap:8px;max-width:560px;height:100%}
+.phoneMain .lookHead{flex:none;display:flex;align-items:center;justify-content:center;gap:8px}
+.phoneMain .lookTitle{font-size:clamp(19px,5vw,24px);line-height:1.1;letter-spacing:-.01em;color:#FFF8EA;text-shadow:0 2px 0 rgba(12,30,26,.28)}
+.phoneMain .lookStage{
+  height:clamp(138px,22vh,200px);min-height:138px;flex:none;
+  border:2px solid rgba(255,255,255,.65);border-radius:24px;
+  background:
+    radial-gradient(rgba(160,120,40,.16) 1.5px,transparent 1.9px) 0 0/20px 20px,
+    linear-gradient(165deg,#FFFAEC 0%,#FFEFC8 56%,#F9DDA0 100%);
+  box-shadow:0 5px 0 rgba(28,36,64,.24),0 12px 22px rgba(12,30,26,.18);
+  overflow:hidden;
+}
+.phoneMain .lookStage::after{display:none}
+.phoneMain #lookPreview{position:absolute;inset:0;width:100%;height:100%}
+.phoneMain .lookTape{
+  position:absolute;top:-6px;z-index:2;width:48px;height:17px;border-radius:2px;
+  background:rgba(255,255,255,.78);border:1px solid rgba(160,120,40,.28);
+  box-shadow:0 2px 4px rgba(90,60,10,.14);
+}
+.phoneMain .lookTapeL{left:16px;transform:rotate(-7deg)}
+.phoneMain .lookTapeR{right:16px;transform:rotate(6deg);background:rgba(255,224,138,.86)}
+.phoneMain .lookTests{
+  position:static;flex:none;display:flex;align-items:center;gap:6px;margin:0;padding:0 2px;
+}
+.phoneMain .lookTryLabel{
+  flex:none;margin-right:2px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  color:rgba(255,255,255,.82);
+}
+.phoneMain .lookTests .testBtn{
+  flex:1;min-height:40px;padding:0 8px;border-radius:13px;border:1px solid rgba(37,48,74,.08);
+  background:rgba(255,255,255,.93);color:#25304A;font:800 14px/1 var(--display);
+  box-shadow:0 3px 0 rgba(28,36,64,.2);
+}
+.phoneMain .lookTests .testBtn.on{background:#25304A;color:#FFF8EA;transform:translateY(1px);box-shadow:0 1px 0 rgba(28,36,64,.2)}
+.phoneMain .lookTabs{
+  flex:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding:2px 2px 6px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.phoneMain .lookTabs::-webkit-scrollbar{display:none}
+.phoneMain .lookTab{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-width:0;min-height:40px;padding:0 13px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.25);background:rgba(18,45,39,.26);
+  color:#FFF8EA;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:none;
+}
+.phoneMain .lookTab::before{font-size:13px;line-height:1;color:#FFE08A}
+.phoneMain .lookTab[data-layer="model"]::before{content:"◈";color:#FFD666}
+.phoneMain .lookTab[data-layer="finish"]::before,.phoneMain .lookTab[data-layer="sleeve"]::before{content:"●"}
+.phoneMain .lookTab[data-layer="face"]::before{content:"☺"}
+.phoneMain .lookTab[data-layer="eyes"]::before{content:"◉"}
+.phoneMain .lookTab[data-layer="gloves"]::before{content:"❖"}
+.phoneMain .lookTab[data-layer="shoes"]::before{content:"▲"}
+.phoneMain .lookTab[data-layer="topper"]::before{content:"★"}
+.phoneMain .lookTab[data-layer="sticker"]::before{content:"✿"}
+.phoneMain .lookTab[data-layer="trail"]::before{content:"≋"}
+.phoneMain .lookTab[data-layer="ghost"]::before{content:"☁"}
+.phoneMain .lookTab[data-layer="dance"]::before{content:"♪"}
+.phoneMain .lookTab.on{background:#FFF6DC;color:#25304A;border-color:#fff;box-shadow:0 3px 0 rgba(28,36,64,.26)}
+.phoneMain .lookTab[data-layer="model"].on{background:#FFF6DC;color:#25304A}
+.phoneMain .lookTab[data-layer="finish"].on,.phoneMain .lookTab[data-layer="sleeve"].on{background:#FFE08A;color:#3A2A05}
+.phoneMain .lookCategory{padding:6px 11px;margin:0 1px;border-radius:12px;font-size:13px;gap:7px}
+.phoneMain .lookCategoryIcon{width:22px;height:22px;border-radius:7px;font-size:13px}
+.phoneMain .lookOpts{
+  flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-auto-rows:max-content;gap:8px;padding:3px 2px 12px;overflow-y:auto;align-content:start;
+  background:transparent!important;border-radius:0!important;overscroll-behavior:contain;
+}
+.phoneMain .lookCard{
+  height:clamp(112px,31vw,142px);min-height:0;aspect-ratio:auto;padding:8px 4px 5px;gap:1px;border-radius:18px;
+  border:2px solid rgba(37,48,74,.08);overflow:hidden;justify-content:flex-start;
+  background:linear-gradient(180deg,#FFFFFF,#F7F2E7);
+  box-shadow:0 3px 0 rgba(37,48,74,.14);
+}
+.phoneMain .lookCard canvas{flex:1 1 0;width:100%;height:0;min-height:0;max-height:none;margin-top:5px;display:block;object-fit:contain}
+.phoneMain .lookCard span{flex:none;font-size:clamp(11px,3vw,13px);line-height:1.12;font-weight:800;color:#25304A}
+.phoneMain .lookCard-model::before,.phoneMain .lookCard-finish::before,.phoneMain .lookCard-sleeve::before{
+  top:4px;left:10px;right:10px;height:4px;border-radius:4px;
+}
+.phoneMain .lookCard canvas{margin-top:4px}
+.phoneMain .lookCard.on{
+  border-color:var(--action);transform:translateY(-2px);
+  box-shadow:inset 0 0 0 2px var(--action),0 4px 0 rgba(37,48,74,.18);
+}
+.phoneMain .lookCard.on::after{top:4px;right:4px;width:19px;height:19px;box-shadow:0 0 0 2px #fff}
+.phoneMain .lookCard:active{transform:translateY(0);box-shadow:0 1px 0 rgba(37,48,74,.14)}
+.phoneMain .lookCard .lockText{font-size:10px;line-height:1.1}
+.phoneMain .lookSubHead{
+  grid-column:1/-1;justify-self:start;margin:4px 0 0;padding:4px 11px;border-radius:999px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+  color:#FFF8EA;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+}
+.phoneMain .lookFooter{flex:none;display:flex;flex-direction:column;gap:6px;padding:0;background:transparent}
+.phoneMain .lookHint{min-height:15px;font-size:12px;font-weight:800;letter-spacing:.02em;color:rgba(255,255,255,.92);text-align:center}
+.phoneMain .lookFootBtns{display:flex;gap:8px;align-items:stretch}
+.phoneMain .lookFootBtns .surpriseBtn{
+  flex:0 0 42%;min-height:48px;padding:0 10px;border-radius:16px;font-size:15px;font-weight:800;
+  background:rgba(255,255,255,.94);color:#25304A;box-shadow:0 4px 0 rgba(28,36,64,.22);
+}
+.phoneMain .lookFootBtns #lookDone{flex:1;min-height:48px;padding:0 12px;border-radius:16px;font-size:19px}
+@media (max-height:700px){
+  .phoneMain .lookStage{height:clamp(108px,16vh,140px);min-height:108px}
+  .phoneMain .lookCard{height:clamp(100px,27vw,124px)}
+  .phoneMain .lookFootBtns .surpriseBtn,.phoneMain .lookFootBtns #lookDone{min-height:44px}
+}
+
+/* Body cards show the whole character, so they get two wider columns; accessories stay three-up. */
+.phoneMain .lookPage[data-group="model"] .lookOpts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.phoneMain .lookPage[data-group="model"] .lookCard{height:clamp(146px,40vw,190px)}
+.phoneMain .lookPage[data-group="model"] .lookCard span{font-size:clamp(13px,3.4vw,15px)}
+@media (max-height:700px){
+  .phoneMain .lookPage[data-group="model"] .lookCard{height:clamp(124px,34vw,158px)}
+}

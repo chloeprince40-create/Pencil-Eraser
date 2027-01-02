@@ -35,6 +35,7 @@ import {
   unlockedParts, isUnlocked, costOf, nextStep, stepsCrossed, priceOf, frameStepsCrossed, FRAME_STEPS,
 } from './unlocks.js';
 import { SOLID, isSolid, MAT, chapterOf, drawBoard } from './board-renderer.js';
+import { createAutoZoom, stepAutoZoom } from './camera.js';
 
 const TAU = Math.PI * 2;
 const $ = (id) => document.getElementById(id);
@@ -210,9 +211,9 @@ function genCode() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; f
 function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* not supported */ } }
 // Phone vibration: one short pattern per kind of event (ms on, off, on, ...). Phones buzz; the TV cannot.
 const BUZZ = {
-  tap: 8, stroke: 12, ready: [18, 50, 18], join: [14, 40, 14], error: [60, 50, 60], menu: 15, pause: 20,
-  land: 7, hop: [10, 30, 16], bounce: [30, 25, 30], plate: 14, gate: [20, 40, 20], portal: [12, 30, 12, 30, 12],
-  pop: 18, empty: [40, 80, 40], death: [150, 80, 150], fall: [120, 60, 120], clear: [30, 50, 30, 50, 90, 60, 150],
+  tap: 16, stroke: 24, ready: [30, 70, 30], join: [24, 60, 24], error: [90, 70, 90], menu: 24, pause: 34,
+  land: 14, hop: [18, 40, 26], bounce: [50, 35, 50], plate: 26, gate: [32, 55, 32], portal: [20, 40, 20, 40, 20],
+  pop: 30, empty: [60, 110, 60], death: [220, 110, 220], fall: [180, 90, 180], clear: [45, 70, 45, 70, 140, 90, 220],
 };
 function buzz(kind) { if (BUZZ[kind] !== undefined) vibrate(BUZZ[kind]); }
 // TV side: tell every phone to play the pattern for an event that just happened in the level.
@@ -255,7 +256,7 @@ function setSound(on) {
 // The TV plays music whenever sound is on: on the room screen, the level select, and in play.
 // Browsers block audio until the first press, so the first press starts it.
 function ensureMusic() {
-  if (mode === 'tv' && soundOn) audio.startMusic(currentTrack());
+  if (mode === 'tv' && soundOn && !musicHold) audio.startMusic(currentTrack());
   refreshMusicHint();
 }
 // The TV shows a one-line prompt until the browser lets sound run: a press on the TV itself unlocks it.
@@ -269,7 +270,7 @@ function refreshMusicHint() {
 setInterval(() => {
   // Browsers silently block Web Audio until the first gesture on this page. As soon as the
   // context is running, start the score even if the first press happened before the TV was ready.
-  if (mode === 'tv' && soundOn && audio.running && !audio.playing) audio.startMusic(currentTrack());
+  if (mode === 'tv' && soundOn && !musicHold && audio.running && !audio.playing) audio.startMusic(currentTrack());
   refreshMusicHint();
 }, 600);
 function armAudio() {
@@ -296,7 +297,8 @@ let phoneSeq = 0;
 let phoneInputs = { 0: blankInput(), 1: blankInput() };
 let lastPhoneInput = { 0: null, 1: null };
 let lastPhoneInputTime = { 0: 0, 1: 0 };
-let pausedByUser = false, pausedByDrop = false, userPause = false;
+let pausedByUser = false, pausedByDrop = false, userPause = false, musicHold = false;
+let dropTimeAt = 0;   // the level clock when a player dropped, so the pause adds no time
 let overlayKind = '';
 let lastHudAt = 0, lastStepAt = 0, lastRubSfx = 0, lastEmptySfx = 0;
 let gameState = null;
@@ -367,14 +369,12 @@ function showRoomCode() {
     <div class="homeStage">
       <div class="homeCast homeCastP">${castCard('pencil', 0)}</div>
       <div class="homeCenter">
-        <div class="homeKicker">Two phones, one desk</div>
         <div class="logo homeLogo"><span class="wordP">Pencil</span> <span class="amp">&amp;</span> <span class="wordE">Eraser</span></div>
-        <p class="homeTagline">Tilly and Mo were left out of their case. Cross the desk and get home before the lamp clicks off.</p>
+        <p class="homeTagline">Get home before the lamp clicks off.</p>
         <section class="homeCode">
           <div class="codeLabel">${T('roomCode')}</div>
           <div class="codeTiles">${tiles}</div>
           <div class="joinUrl">${joinUrlText()}</div>
-          <p class="sub">${T('joinHint')}</p>
         </section>
         <div class="homeBar">
           <button class="btn primary" id="roomSelectBtn" type="button">${T('select')}</button>
@@ -382,7 +382,6 @@ function showRoomCode() {
           <button class="chip langChip ${lang === 'en' ? 'on' : ''}" id="langEnBtn" type="button">EN</button>
           <button class="chip langChip ${lang === 'fr' ? 'on' : ''}" id="langFrBtn" type="button">FR</button>
         </div>
-        <div class="homeStats">${stars} of ${LEVELS.length * 3} stars · ${done} of ${LEVELS.length} levels</div>
       </div>
       <div class="homeCast homeCastE">${castCard('eraser', 1)}</div>
     </div>`, 'room');
@@ -462,7 +461,6 @@ function showClear() {
     <div class="panel clearPanel">
       <div class="kicker">${L.finale ? T('theEnd') : L.name}</div>
       <h1>${L.finale ? T('beginning') : T('madeIt')}</h1>
-      <canvas id="clearPair" width="420" height="180" aria-hidden="true"></canvas>
       <div class="clearStars">
         <canvas id="clearDot" width="160" height="160" aria-hidden="true"></canvas>
         <div class="starsBig stars anim">${[0, 1, 2].map((i) => `<span class="mark ${i < st ? 'on' : ''}" style="animation-delay:${0.18 + i * 0.18}s"></span>`).join('')}</div>
@@ -486,8 +484,6 @@ function showClear() {
     </div>`, 'clear');
   const dc = $('clearDot');
   if (dc) drawDot(dc.getContext('2d'), dc.width / 2, dc.height * 0.42, dc.width * 0.9, {}, { time: performance.now() / 1000 });
-  const cp = $('clearPair');
-  if (cp) drawClearPair(cp.getContext('2d'), cp.width, cp.height, performance.now() / 1000);
   const uc = $('unlockCv');
   if (uc) {
     const shown = unlockPreview(crossed.length ? crossed[crossed.length - 1].stars : 0);
@@ -500,37 +496,6 @@ function showClear() {
   broadcast({ type: 'vibrate' });
   broadcastHud();
 }
-// The clear screen used to be a stack of text on a white card. The pair standing on it — cheering,
-// bobbing, with their own contact shadows — is what makes it read as the end of a stage rather than
-// a receipt. Pure drawing: no state, no timers, so the screen can be repainted at any moment.
-function drawClearPair(c, w, h, t) {
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.clearRect(0, 0, w, h);
-  // A pale desk line for them to stand on.
-  c.save();
-  c.globalAlpha = 0.5;
-  c.fillStyle = '#E6DDC9';
-  c.beginPath();
-  c.ellipse(w / 2, h - 10, w * 0.34, 7, 0, 0, Math.PI * 2);
-  c.fill();
-  c.restore();
-  const parts = [
-    { role: 'pencil', x: w * 0.33, scale: 0.74, phase: 0 },
-    { role: 'eraser', x: w * 0.67, scale: 0.86, phase: 1.7 },
-  ];
-  for (const part of parts) {
-    const bob = Math.max(0, Math.sin(t * 3.2 + part.phase));
-    c.save();
-    c.translate(part.x, h - 14);
-    c.scale(part.scale, part.scale);
-    drawCharacter(c, part.role, SKIN[part.role], {
-      expression: 'cheer', armLift: 0.82, handL: 'splay', handR: 'splay',
-      bodyY: -bob * 5, squash: bob * 0.12,
-    }, { time: t, detail: 3, reduceMotion });
-    c.restore();
-  }
-}
-
 // The drawing of whatever the last star step unlocked, for the clear screen (spec §9.9).
 function unlockPreview(stars) {
   const look = { ...cleanLook('pencil', SKIN.pencil) };
@@ -707,7 +672,8 @@ function showSound(back) {
   const rb = $('resumeBtn');
   if (rb) rb.onclick = () => {
     if (!canResume) return;
-    userPause = false; pausedByUser = false;
+    userPause = false; pausedByUser = false; musicHold = false;
+    if (soundOn) audio.startMusic(currentTrack());
     clearInputs('resume');
     broadcast({ type: 'paused', paused: false, user: false });
     hideOverlay();
@@ -750,17 +716,20 @@ function onMessage(msg, code) {
     else {
       slot = msg.slot; window.slot = slot;
       playerId = msg.playerId; localStorage.setItem('pe_pid', playerId); try { localStorage.setItem('pe_last_code', code); } catch (e) { /* storage off */ }
-      onPhoneWelcome(msg);
+      onPhoneWelcome(msg, code);
     }
     return;
   }
   if (mode === 'phone') { onPhoneSideMessage(msg, code); return; }
   // ----- TV side -----
-  if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(); }
+  if (msg.type === 'peer_join') { peerSlots.add(msg.slot); peerCount = peerSlots.size; onPeerJoin(msg.slot); }
   if (msg.type === 'peer_drop') {
     peerSlots.delete(msg.slot); readySlots.delete(msg.slot); peerCount = peerSlots.size;
     if (gameState && !clearScreen && !levelSelect) {
       pausedByDrop = true;
+      musicHold = true;
+      dropTimeAt = gameState.time;   // the clock held at the last frame both players were there
+      if (soundOn) audio.stopMusic();
       if (overlayKind !== 'clear' && overlayKind !== 'select' && overlayKind !== 'sound') showPaused();
     } else if (overlayKind === 'room') showRoomCode();
   }
@@ -768,12 +737,37 @@ function onMessage(msg, code) {
   if (pm) handlePhoneMsg(pm.msg, pm.slot);
   syncHooks();
 }
-function onPeerJoin() {
-  if (peerCount >= 2) { pausedByDrop = false; if (overlayKind === 'pause' && !pausedByUser) hideOverlay(); }
+function onPeerJoin(joinedSlot) {
+  if (peerCount >= 2) {
+    const wasDrop = pausedByDrop;
+    pausedByDrop = false;
+    if (wasDrop) musicHold = false;
+    if (wasDrop && soundOn) audio.startMusic(currentTrack());
+    // The pause must not cost the pair any level time: the clock goes back to where it stopped.
+    if (wasDrop && gameState && Number.isFinite(dropTimeAt) && gameState.time > dropTimeAt) {
+      gameState.time = dropTimeAt;
+      simClock.reset(); lastTime = performance.now();
+    }
+    if (overlayKind === 'pause' && !pausedByUser) hideOverlay();
+  }
   else if (pausedByDrop && overlayKind === 'pause') showPaused();
   if (!started) showRoomCode();
   broadcastLooks();
+  // Restore the live stage on a returning phone rather than leaving it on character selection.
+  if (gameState && started && (joinedSlot === 0 || joinedSlot === 1)) broadcastStage();
   maybeStartGame();
+}
+// Send the live stage to the phones: same level, same ink, same places. A rejoin uses this too.
+function broadcastStage() {
+  if (!gameState) return;
+  broadcastHud();
+  const L = LEVELS[currentLevel];
+  broadcast({
+    type: 'level', level: currentLevel + 1, name: L.name, lang,
+    inkStrokes: gameState.inkStrokes,
+    pencilPos: { x: gameState.players.pencil.x, y: gameState.players.pencil.y },
+    eraserPos: { x: gameState.players.eraser.x, y: gameState.players.eraser.y },
+  });
 }
 function maybeStartGame() {
   if (mode !== 'tv' || started || peerCount < 2 || readySlots.size < 2) return;
@@ -870,7 +864,14 @@ function handlePhoneMsg(msg, fromSlot) {
   if (!msg) return;
   const s = (typeof msg.slot === 'number') ? msg.slot : fromSlot;
   if (msg.type === 'skin') { applySkin(s, msg); return; }
-  if (msg.type === 'ready') { readySlots.add(s); broadcastLooks(); if (!started) showRoomCode(); maybeStartGame(); return; }
+  if (msg.type === 'ready') {
+    readySlots.add(s); broadcastLooks();
+    if (!started) showRoomCode();
+    // A player who rejoins mid-level taps Ready after the TV has already sent the stage: send it
+    // again so the phone leaves the look page and lands on its pad, on the same level.
+    else if (gameState) broadcastStage();
+    maybeStartGame(); return;
+  }
   if (msg.type === 'input') {
     lastPhoneInput[s] = msg;
     lastPhoneInputTime[s] = Date.now();
@@ -968,6 +969,7 @@ function startLevel(i) {
   levelSelect = false;
   pausedByUser = false;
   pausedByDrop = false;
+  musicHold = false;
   userPause = false;
   clearInputs('level-start');
   gateVis.clear(); plateVis.clear(); prevFallKeys = new Set();
@@ -1015,12 +1017,21 @@ const confCanvas = $('confetti');
 const confCtx = confCanvas.getContext('2d');
 let boardDirty = true;
 let dpr = 1;
+// The camera frames the pair on its own: closer when they are together on a step, wider when
+// they split or the stage is a big one. There is no manual zoom control any more.
+const autoZoom = createAutoZoom();
+let lastDrawAt = 0;
 
 function resizeCanvas() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const r = canvas.getBoundingClientRect();
-  canvas.width = Math.max(2, Math.floor(r.width * dpr));
-  canvas.height = Math.max(2, Math.floor(r.height * dpr));
+  // Cap the internal canvas resolution so 1080p+ TVs keep a steady 60 fps.
+  // CSS stretches the canvas to fill the screen, so the picture is the same.
+  const cssW = Math.max(2, r.width), cssH = Math.max(2, r.height);
+  const cap = Math.min(1, 1152 / (cssW * dpr), 648 / (cssH * dpr));
+  if (cap < 1) dpr *= cap;
+  canvas.width = Math.max(2, Math.floor(cssW * dpr));
+  canvas.height = Math.max(2, Math.floor(cssH * dpr));
   bgCanvas.width = canvas.width; bgCanvas.height = canvas.height;
   confCanvas.width = Math.floor(window.innerWidth * dpr);
   confCanvas.height = Math.floor(window.innerHeight * dpr);
@@ -1542,6 +1553,8 @@ function drawPlayer(kind, p, o, now, offX, dying = 0, rise = 1) {
   // Fail: fold flat like a card and drop out of view. Respawn unfolds from the start position.
   ctx.scale(a.face * k * pop * (1 - a.squash * 0.12), k * pop * (1 + a.squash * 0.16));
   drawCharacter(ctx, kind, SKIN[kind], { ...a, fold: dying, opacity: 1 - dying * 0.85 }, {
+    // Keep material and face details on the live cast, even when a wide level makes each sprite small.
+    detail: t < 32 ? 2 : 3,
     time: now / 1000, reduceMotion,
     // §5 trail: it streams behind a walking character; the free dust puff only shows in motion.
     trail: true, quiet: !(a && a.walk > 0.3),
@@ -1877,6 +1890,12 @@ function drawTv(now) {
   const LV = LEVELS[currentLevel];
   const cam = anim.camera;
   const W = LV.width, H = LV.height;
+  // Automatic zoom, one frame step: the level sets the default framing, the pair's position sets
+  // the rest, and the zoom always keeps both of them on screen.
+  const frameDt = lastDrawAt ? Math.min(0.1, Math.max(0, (now - lastDrawAt) / 1000)) : 0.016;
+  lastDrawAt = now;
+  stepAutoZoom(autoZoom, LV, V.players, frameDt);
+  const totalZoom = cam.zoom * autoZoom.zoom;
 
   // §47: shake only when something earned it, and never when reduced motion is asked for.
   const shake = reduceMotion ? 0 : FX.shakeNow();
@@ -1886,10 +1905,16 @@ function drawTv(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // The print weaves in the gate: the whole picture is a fraction of a pixel off (§2.2).
-  const weave = filmWeave(now / 1000, reduceMotion);
+  // The picture stays still: the gate weave is off, so the board never swims under the players.
   ctx.save();
-  ctx.translate(weave.x, weave.y);
+  // The whole scene zooms about the pair (automatic zoom), so the board and the cast stay locked.
+  if (Math.abs(totalZoom - 1) > 0.0001) {
+    const focusPx = ox + autoZoom.focusX * t;
+    const focusPy = oy + (H * t) / 2;
+    ctx.translate(focusPx, focusPy);
+    ctx.scale(totalZoom, totalZoom);
+    ctx.translate(-focusPx, -focusPy);
+  }
 
   // The reel behind play: sky/wall, far silhouettes, and the living mid props (§2.3).
   backdrop.drawBack({
@@ -1976,9 +2001,7 @@ function drawTv(now) {
       drawTitleCard(ctx, sceneTitle(LV, scene < 0 ? 0 : scene), sp.p, canvas.width, canvas.height, {
         titleFont: FONTS.display || 'Chango, serif',
       });
-    } else if (sp.phase === 'iris') {
-      // Only the iris phase draws the iris. It used to run for `pull` as well, with `p` restarting
-      // at 0, so the circle opened a second time over a board that was already visible.
+    } else {
       drawIris(ctx, sp.p, canvas.width, canvas.height);
     }
   }
@@ -2458,21 +2481,27 @@ let phoneInkStrokes = [];
 let phoneGrid = null;
 
 let phoneReady = false;
-function onPhoneWelcome(msg) {
+function onPhoneWelcome(msg, code) {
   phoneSlot = msg.slot;
   phoneChar = msg.character;
   $('phone').dataset.role = phoneChar;
   phoneLook = loadLook(phoneChar);
-  phoneReady = false;
+  const readyKey = 'pe_ready_' + code + '_' + playerId;
+  let wasReady = phoneReady;
+  try { wasReady = wasReady || localStorage.getItem(readyKey) === '1'; } catch (e) { /* storage off */ }
+  phoneReady = !!msg.resumed && wasReady;
   sendLook();
   $('joinPanel').hidden = true;
   refreshPhoneTexts();
-  showLookPage(true);
+  showLookPage(!phoneReady);
+  if (phoneReady) sendReady();
   showPhoneMsg('');
 }
 // The customize page is the main menu of the phone: the look is picked here, before the level, and Ready starts the wait.
 function showLookPage(on) {
   $('lookPage').hidden = !on;
+  const phoneMain = document.querySelector('.phoneMain');
+  if (phoneMain) phoneMain.classList.toggle('look-mode', !!on);
   $('padCard').hidden = on;
   $('controller').hidden = on;
   const top = $('phoneTop');
@@ -2490,6 +2519,7 @@ function showLookPage(on) {
   drawPadPreview(performance.now());
 }function pressReady() {
   phoneReady = true;
+  try { localStorage.setItem('pe_ready_' + (localStorage.getItem('pe_last_code') || '') + '_' + playerId, '1'); } catch (e) { /* storage off */ }
   buzz('ready');
   sendLook(); // the final look goes first, so the TV has it even if quick taps were rate-limited
   sendReady();
@@ -2618,23 +2648,13 @@ function scheduleLookSend() { clearTimeout(lookSendTimer); lookSendTimer = setTi
 let lookSwap = null;
 
 // The pose a test button holds for a moment (spec §7.5).
-let heldTest = null;
 function testPose() {
-  if (!lookTest && !heldTest) return null;
-  // A held button keeps the audition running; a tap runs it once for a moment.
-  if (heldTest) lookTest = { pose: heldTest, at: performance.now() };
+  if (!lookTest) return null;
   const age = (performance.now() - lookTest.at) / 1000;
-  if (!heldTest && age > 1.6) { lookTest = null; return null; }
-  if (lookTest.pose === 'walk') {
-    // A real walk cycle: the legs stride, the body bobs, and she looks where she is going.
-    return { walk: 1, stepPhase: age * 9.5, bodyY: -Math.abs(Math.sin(age * 9.5)) * 3, expression: 'happy', lookX: 0.5 };
-  }
-  if (lookTest.pose === 'tool') {
-    // Drawing: the front hand reaches out and moves, so the Draw button shows a stroke, not a pose.
-    return { tool: 0.55 + 0.4 * Math.sin(age * 5.2), lean: 0.1, handR: 'point', expression: 'focus', lookY: 0.5 };
-  }
-  // Cheer: both arms up, a little hop, and a grin.
-  return { armLift: 0.9, bodyY: -Math.abs(Math.sin(age * 6.4)) * 7, handL: 'splay', handR: 'splay', expression: 'cheer' };
+  if (age > 1.4) { lookTest = null; return null; }
+  if (lookTest.pose === 'walk') return { walk: 6 + age * 8, expression: 'happy' };
+  if (lookTest.pose === 'tool') return { tool: 1, lean: 0.12, expression: 'focus' };
+  return { cheer: 1, armLift: 0.9, expression: 'cheer' };
 }
 
 function candidateLook(role, layer, value) {
@@ -2688,11 +2708,26 @@ function renderLookPanel() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'lookTab' + (t.key === phoneLayer ? ' on' : '');
+      b.dataset.layer = t.key;
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(t.key === phoneLayer));
       b.textContent = tabLabel(role, t.key);
       b.onclick = () => { phoneLayer = t.key; audio.sfx('tap'); renderLookPanel(); };
       tabEl.appendChild(b);
+    }
+  }
+  const cat = $('lookCategory');
+  if (cat) {
+    const info = phoneLayer === 'model'
+      ? { icon: '◈', key: 'model', en: 'Body: pick the shape', fr: 'Corps : choisis la forme' }
+      : (phoneLayer === 'finish' || phoneLayer === 'sleeve')
+        ? { icon: '●', key: 'colour', en: 'Colour: pick the paint', fr: 'Couleur : choisis la teinte' }
+        : null;
+    cat.hidden = !info;
+    $('lookPage').dataset.group = info ? info.key : 'other';
+    if (info) {
+      setText($('lookCategoryIcon'), info.icon);
+      setText($('lookCategoryText'), lang === 'fr' ? info.fr : info.en);
     }
   }
   const opts = $('lookOpts');
@@ -2725,11 +2760,13 @@ function surpriseLook(role) {
     const options = LOOK_PARTS[role][layer].filter((v) => isUnlocked(role, layer, v, teamStars, teamFrames));
     return options.length ? options[Math.floor(Math.random() * options.length)] : DEFAULT_LOOK[role][layer];
   };
-  const next = { ...(phoneLook || DEFAULT_LOOK[role]) };
-  const layering = Object.keys(LOOK_PARTS[role]).filter((l) => l !== 'model');
-  // Three slots change per press: enough to look new, without losing the character's identity.
-  for (let i = 0; i < 3 && layering.length; i++) {
-    const layer = layering[Math.floor(Math.random() * layering.length)];
+  // Rebuild every slot from earned parts. This also replaces previously saved locked items,
+  // instead of accidentally carrying them into a "Surprise me" result.
+  const next = { ...DEFAULT_LOOK[role] };
+  next.model = pick('model');
+  Object.assign(next, modelPreset(role, next.model) || {});
+  for (const layer of Object.keys(LOOK_PARTS[role])) {
+    if (layer === 'model') continue;
     next[layer] = pick(layer);
   }
   return cleanLook(role, next);
@@ -2741,7 +2778,7 @@ function makeLookCard(role, layer, value) {
   const selected = phoneLook[layer] === value;
   const card = document.createElement('button');
   card.type = 'button';
-  card.className = 'lookCard' + (selected ? ' on' : '') + (unlocked ? '' : ' locked');
+  card.className = 'lookCard lookCard-' + layer + (selected ? ' on' : '') + (unlocked ? '' : ' locked');
   card.setAttribute('aria-pressed', String(selected));
   card.setAttribute('aria-label', `${labelOf(OPT_LABELS, value)}${unlocked ? '' : ', ' + priceText(price)}`);
   const cv = document.createElement('canvas');
@@ -2816,10 +2853,11 @@ function drawLookStage(c, w, h, time) {
   c.strokeStyle = '#3B3543';
   c.lineWidth = Math.max(2, h * 0.006);
   c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.stroke();
-  // Twelve sprocket marks going round: the stage is a reel, and the reel is turning.
+  // Twelve fixed sprocket marks keep the stage grounded; only the character idles and reacts.
+  // The old continuously rotating ring read as a loading glitch on small phone screens.
   c.globalAlpha = 0.35;
   for (let i = 0; i < 12; i++) {
-    const a = time * 0.9 + (i * Math.PI * 2) / 12;
+    const a = (i * Math.PI * 2) / 12;
     const x = cx + Math.cos(a) * rx * 0.82;
     const y = cy + Math.sin(a) * ry * 0.82;
     c.fillStyle = Math.sin(a) > 0 ? '#8B97A8' : '#C9D4E2';
@@ -2838,14 +2876,7 @@ function drawLookPreviewFrame(now) {
   const role = phoneChar || 'pencil';
   const t = now / 1000;
   drawLookStage(c, w, h, t);
-  const breathing = Math.sin(t * 1.9) * 0.5 + 0.5;
-  const idle = {
-    bodyY: -breathing * 1.8,
-    lookX: Math.sin(t * 0.62) * 0.45,
-    lookY: Math.sin(t * 0.41) * 0.2 - 0.1,
-    blink: (t % 3.6) < 0.11,
-  };
-  const pose = { ...idle, ...(testPose() || {}), ...(hopPose(now) || {}) };
+  const pose = { ...(testPose() || {}), ...(hopPose(now) || {}) };
   if (!lookSwap) {
     // §5: the three motion slots audition on the stage — the ghost floats, the dance loops, the
     // trail streams behind a short walk.
@@ -2866,20 +2897,18 @@ function drawLookPreviewFrame(now) {
   if (outU < 1) {
     c.save();
     c.globalAlpha = 1 - outU;
-    c.translate(0, 10 * outU);
-    c.translate(40 * outU, 0);
     drawPortrait(c, lookSwap.role, lookSwap.from, w, h, { expression: 'idle' }, { time: now / 1000, reduceMotion });
     c.restore();
   }
   if (age >= lookSwap.out) {
-    const e = easeOutBack(inU);
+    // A calm cross-fade: the new look settles in place with a small, even grow. No slide, no squash.
+    const e = 1 - Math.pow(1 - inU, 2);
     c.save();
-    c.globalAlpha = Math.min(1, inU * 1.8);
-    c.translate(0, (1 - e) * -h * 0.16);
-    const squash = inU < 1 ? 1 + Math.sin(inU * Math.PI) * 0.04 : 1;
-    c.translate(w / 2, h * 0.92);
-    c.scale(1 / squash, squash);
-    c.translate(-w / 2, -h * 0.92);
+    c.globalAlpha = Math.min(1, inU * 2.2);
+    const sc = 0.94 + 0.06 * e;
+    c.translate(w / 2, h * 0.9);
+    c.scale(sc, sc);
+    c.translate(-w / 2, -h * 0.9);
     drawPortrait(c, lookSwap.role, lookSwap.to, w, h, { expression: 'happy' }, { time: now / 1000, reduceMotion });
     c.restore();
   }
@@ -3262,23 +3291,12 @@ function initPhone() {
   });
   bindTap('nextBtn', () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'next' })); $('nextWrap').hidden = true; });
   document.querySelectorAll('.testBtn').forEach((b) => {
-    const start = (e) => {
-      if (e && e.cancelable) e.preventDefault();
-      heldTest = b.dataset.test;
-      lookTest = { pose: heldTest, at: performance.now() };
+    bindTap(b.id, () => {});
+    b.addEventListener('click', () => {
+      lookTest = { pose: b.dataset.test, at: performance.now() };
       document.querySelectorAll('.testBtn').forEach((o) => o.classList.toggle('on', o === b));
-      audio.sfx('tap');
-    };
-    const stop = () => {
-      if (heldTest === b.dataset.test) heldTest = null;
-      b.classList.remove('on');
-    };
-    b.addEventListener('pointerdown', start);
-    b.addEventListener('pointerup', stop);
-    b.addEventListener('pointercancel', stop);
-    b.addEventListener('pointerleave', stop);
-    b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') start(e); });
-    b.addEventListener('keyup', stop);
+      setTimeout(() => b.classList.remove('on'), 1400);
+    });
   });
   setInterval(sendPhoneInput, 80);
   setInterval(sendHeartbeat, 10000);
@@ -3352,7 +3370,9 @@ function initTv() {
   $('phone').hidden = true;
   $('tvSoundBtn').addEventListener('click', () => setSound(!soundOn));
   // A dev can watch the music chain at any time; nothing is hidden behind a console.
-  window.addEventListener('keydown', (e) => { if (e.key === 'a' || e.key === 'A') devAudio = !devAudio; });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'a' || e.key === 'A') devAudio = !devAudio;
+  });
   $('tvRetryBtn').addEventListener('click', () => retryLevel());
   $('tvMenuBtn').innerHTML = ICON.menu;
   $('tvMenuBtn').addEventListener('click', () => { buzzPhones('menu'); showLevelSelect(); });

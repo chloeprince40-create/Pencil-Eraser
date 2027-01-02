@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="paper-skin.css">
 <style>body[data-screen="room"] #tvTop{opacity:0;pointer-events:none}</style>
 </head>
 <body>
@@ -89,21 +90,29 @@
       </section>
 
       <section id="lookPage" class="lookPage" hidden>
-        <h2 id="lookTitle" class="lookTitle">Your look</h2>
+        <div class="lookHead">
+          <h2 id="lookTitle" class="lookTitle">Your look</h2>
+        </div>
         <div class="lookStage">
-          <canvas id="lookPreview" width="360" height="420" aria-label="Your character"></canvas>
-          <div class="lookTests">
-            <button class="testBtn" type="button" data-test="walk">Walk</button>
-            <button class="testBtn" type="button" data-test="tool">Draw</button>
-            <button class="testBtn" type="button" data-test="cheer">Cheer</button>
-          </div>
+          <canvas id="lookPreview" width="360" height="330" aria-label="Your character"></canvas>
+          <span class="lookTape lookTapeL" aria-hidden="true"></span>
+          <span class="lookTape lookTapeR" aria-hidden="true"></span>
+        </div>
+        <div class="lookTests" role="group" aria-label="Try a move">
+          <span class="lookTryLabel">Try it</span>
+          <button class="testBtn" type="button" data-test="walk">Walk</button>
+          <button class="testBtn" type="button" data-test="tool">Draw</button>
+          <button class="testBtn" type="button" data-test="cheer">Cheer</button>
         </div>
         <div id="lookTabs" class="lookTabs" role="tablist"></div>
+        <div id="lookCategory" class="lookCategory" hidden><span id="lookCategoryIcon" class="lookCategoryIcon"></span><span id="lookCategoryText"></span></div>
         <div id="lookOpts" class="lookOpts"></div>
         <div class="lookFooter">
           <span id="lookHint" class="lookHint"></span>
-          <button id="lookSurprise" class="btn ghost surpriseBtn" type="button">Surprise me</button>
-          <button id="lookDone" class="btn primary wide" type="button">Ready</button>
+          <div class="lookFootBtns">
+            <button id="lookSurprise" class="btn ghost surpriseBtn" type="button">Surprise me</button>
+            <button id="lookDone" class="btn primary wide" type="button">Ready</button>
+          </div>
         </div>
       </section>
 

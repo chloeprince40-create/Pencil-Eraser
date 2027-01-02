@@ -1,12 +1,16 @@
 // Human-like playtest: replays every level's intended plan with small, human timing slips between
 // steps, the way a pair actually plays (they never hit each action on the exact frame).
 // Prints rounds played, wins, and the levels that fail under tiny timing pressure.
-// Usage: node scripts/playtest.mjs [rounds]
+// Usage: node scripts/playtest.mjs [rounds] [levelId]
+//   node scripts/playtest.mjs 5 3   # five rounds of level 3 only
 import { LEVELS } from '../levels.js';
 import { runLevel } from '../tests/harness.mjs';
 import { PLANS } from '../tests/plans.mjs';
 
 const ROUNDS = Number(process.argv[2] || 2);
+const onlyLevel = process.argv[3] ? Number(process.argv[3]) : null;
+const testLevels = onlyLevel ? LEVELS.filter((l) => l.id === onlyLevel) : LEVELS;
+if (onlyLevel && !testLevels.length) { console.error(`no level ${onlyLevel}`); process.exit(1); }
 // Deterministic pseudo-random so a failure can be replayed and fixed.
 let seed = 123456789;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -21,7 +25,7 @@ function jitterPlan(plan, strength) {
 }
 
 const results = [];
-for (const L of LEVELS) {
+for (const L of testLevels) {
   const plan = PLANS[L.id] || [];
   for (let r = 0; r < ROUNDS; r++) {
     const strength = r === 0 ? 0.05 : 0.18;

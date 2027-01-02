@@ -96,7 +96,9 @@ export function createDirector(level) {
   const actors = defs.map((def) => makeActor(def, level));
   const wells = [];
   // Every stage with a jam or wet actor has an inkwell at x=3, and at x=26 when it is 48 wide.
-  if (actors.some((a) => a.jam || a.wet)) {
+  // A stage can opt out with `noWells: true` (level 3 Mug Stomp): its black ink bottle matches
+  // nothing a new player recognises, and the stage is winnable on its own ink budget.
+  if (!level.noWells && actors.some((a) => a.jam || a.wet)) {
     wells.push({ x: 3, cd: 0 });
     if ((level.width || 24) >= 48) wells.push({ x: 26, cd: 0 });
   }
@@ -218,10 +220,12 @@ function updateDrop(state, dir, a) {
   a.box = boxAround(x, bottom - 0.5, w / 2, 0.5);
   // A frozen actor is stuck, not swinging: it cannot hit anything until it comes free (§7).
   if (a.frozen > 0) return;
-  // Ink jams the drop mid-fall, which is how Tilly's umbrella saves Mo.
-  if (a.jam && a.frozen <= 0 && a.phase !== 'rise') {
+  // Ink jams the drop mid-fall, which is how Tilly's umbrella saves Mo. A drop that jams this
+  // frame is frozen before anything can be hit: re-jamming above a player used to kill them on
+  // the same frame the ink caught it.
+  if (a.jam && a.phase !== 'rise') {
     const q = inkContact(state, a.box);
-    if (q) { consumeInk(state, q.x, q.y); a.frozen = JAM_FREEZE; dir.events.push('jam'); }
+    if (q) { consumeInk(state, q.x, q.y); a.frozen = JAM_FREEZE; dir.events.push('jam'); return; }
   }
   hitPlayers(state, dir, a.box, 'drop');
 }

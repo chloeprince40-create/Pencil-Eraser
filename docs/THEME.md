@@ -171,15 +171,13 @@ same. Art overlaps ledges the body does not touch.
 - **Personality:** calm, patient fixer; sighs, then helps.
 - **Silhouette:** rounded slab with the top-right corner worn into a slant.
 - **Size:** 0.86 tile tall; the collision box is still 0.72 × 0.89.
-- **Geometry (local units):** one slab, 72 wide from −26 up to −126, 20-unit corners, with the two
-  short hose legs and salmon sneakers showing under the body. The salmon cap covers the top 34% and
-  the colour break is a straight line.
-- **Face:** eyes at −76 (clear of the cap's hem at −92); mouth at −59; gloves rest at (±51, −52);
-  legs at (±15, −26).
-- **Sleeve:** the cap *is* the sleeve — the player's chosen colour tints the top 34% of the slab, the
-  only large area the customiser can change. There is no band and no label.
-- **Colours:** body copy paper `#FCF0D8` with a `rgba(0,0,0,.05)` shade on the right 22%; cap salmon
-  `#FC8484` between `#FFA8AE` and `#EE6A72`; cheeks `#FC9298`.
+- **Geometry (local units):** block 92 wide from −20 up to −112, top corners rounded, the right one
+  chewed. A paper sleeve wraps the lower part from −48 down, a shade wider than the block, with a
+  folded top edge, a shadowed right side, a cream label with two printed rules and crumbs.
+- **Face:** eyes at −82; gloves rest at (±56, −50); legs at (±20, −20).
+- **Sleeve:** paper wrap over the lower 38%, never crossing the face.
+- **Colours:** rubber `#FF8FA3`, side `#E8677F`, top `#FFB8C4`; sleeve `#2F5BEA` with a white
+  stripe.
 - **Acting:** squashes like rubber and settles slowly.
 - **Signature:** the worn corner; its crumb bumps grow after each rub and reset per level
   (cosmetic only).
@@ -363,9 +361,9 @@ doors, meters and headers; never use either for scenery. Always pair them with a
 Alternative body colours change the character only; role markers stay yellow and pink, shown as a
 small base disc under each character.
 
-Finishes: `honey #FCC018`, `vermilion #F2603B`, `pine #3C9A5F`, `midnight #2E3F7A`,
+Finishes: `honey #FFC62E`, `vermilion #F2603B`, `pine #3C9A5F`, `midnight #2E3F7A`,
 `ebony #4A4F63`, `cedar #D49A62`, `cobalt #2F6FD6`, `burgundy #9C3D62`.
-Sleeves: `pearl #FC8484`, `vinyl #19A7A0`, `monolith #3B3F55`, `sage #7DB36A`, `cream #FFF0C2`,
+Sleeves: `pearl #2F5BEA`, `vinyl #19A7A0`, `monolith #3B3F55`, `sage #7DB36A`, `cream #FFF0C2`,
 `charcoal #555A6B`, `kraft #B98A5A`.
 
 ### Typography

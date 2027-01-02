@@ -15,15 +15,15 @@ import {
 import { LEVELS } from '../levels.js';
 import { createCanvas } from '@napi-rs/canvas';
 
-test('the stage start is 2.5 s: title 1.2, iris 0.5, pull back 0.8', () => {
-  assert.equal(STAGE_START.total, 2.5);
+test('the stage start is 1.0 s: title 0.4, iris 0.3, pull back 0.3', () => {
+  assert.equal(STAGE_START.total, 1.0);
   assert.equal(STAGE_START.title + STAGE_START.iris + STAGE_START.pull, STAGE_START.total);
   assert.equal(startPhase(0).phase, 'title');
-  assert.equal(startPhase(1.19).phase, 'title');
-  assert.equal(startPhase(1.3).phase, 'iris');
-  assert.equal(startPhase(1.75).phase, 'pull');
-  assert.equal(startPhase(2.49).phase, 'pull');
-  assert.equal(startPhase(2.5).done, true);
+  assert.equal(startPhase(0.39).phase, 'title');
+  assert.equal(startPhase(0.45).phase, 'iris');
+  assert.equal(startPhase(0.75).phase, 'pull');
+  assert.equal(startPhase(0.99).phase, 'pull');
+  assert.equal(startPhase(1.0).done, true);
 });
 
 test('the camera pulls back to the players during the start', () => {

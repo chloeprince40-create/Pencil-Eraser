@@ -22,6 +22,56 @@ export function trackDefinition(name) {
   const t = TRACKS[name];
   return t ? JSON.parse(JSON.stringify(t)) : null;
 }
+// Estimated synthesis load of each track, in oscillator starts per second of music. It reads the
+// same track data and the same voice weights the scheduler uses, so a track that becomes heavy
+// again (a dense comp, a busy groove on a fast tempo) fails the load test instead of stuttering.
+const COMP_COST = 3;   // a comp chord hit costs the pads of one beat
+const DRUM_COST = { kick: 2, snare: 2, hat: 2, rim: 2, tom: 1 };
+function drumHits(groove, tr) {
+  const hits = { count: 0 };
+  const add = (kind, n) => { hits.count += n * (DRUM_COST[kind] || 1); };
+  const bars = 2; // one loop is two bars of 16 sixteenth-feel steps
+  for (let b = 0; b < 16; b++) {
+    if (groove === 'jazz' || groove === 'bossa' || groove === 'soft') {
+      if (b === 0 || b === 6 || (groove === 'jazz' && b === 10)) add('kick', 1);
+      if (b === 4 || b === 12) add(groove === 'soft' ? 'rim' : 'snare', 1);
+      if (b % 2 === 0) add('hat', 1);
+      if (groove === 'bossa' && (b === 3 || b === 7 || b === 11 || b === 15)) add('rim', 1);
+    } else if (groove === 'funk') {
+      if (b === 0 || b === 3 || b === 8 || b === 10) add('kick', 1);
+      if (b === 4 || b === 12) add('snare', 1);
+      add('hat', 1);
+      if (b === 7 || b === 15) add('rim', 1);
+    } else if (groove === 'explore') {
+      if (b === 0 || b === 8) add('kick', 1);
+      if (b === 4 || b === 12) add('tom', 1);
+      if (b % 4 === 2) add('hat', 1);
+    } else {
+      if (b === 0 || (groove === 'hero' && b === 8)) add('kick', 1);
+      if (b === 4 || b === 12) add('snare', 1);
+      if (b % 4 === 2) add('hat', 1);
+      if (groove === 'hero' && (b === 7 || b === 15)) add('tom', 1);
+    }
+  }
+  return hits.count * bars;
+}
+export function trackLoad(name) {
+  const tr = TRACKS[name];
+  if (!tr) return null;
+  const loopNotes = (line) => (line ? line.filter(Boolean).length : 0);
+  const comp = VOICE_COST[tr.comp] || 2;
+  const lead = VOICE_COST[tr.lead || tr.voice] || 2;
+  const arp = 1;   // the arpeggio plays on the light plucked voice
+  // Seconds for one full 32-step loop (A and B sections together): 32 eighth-steps.
+  const seconds = (60 / tr.bpm / 2) * 32;
+  // One 32-step loop (4 bars): an A or B melody, four sustained pad chords, eight stabs, bass, drums.
+  const melAvg = (loopNotes(tr.mel) + loopNotes(tr.melB || tr.mel)) / 2;
+  const bassAvg = (loopNotes(tr.bass) + loopNotes(tr.bassB || tr.bass)) / 2;
+  const padNotesPerLoop = 4 * (4 + 2);       // 4 bars x (4 sustained notes + one 2-note stab), 1 osc each
+  const oscPerLoop = melAvg * lead + bassAvg + padNotesPerLoop
+    + (tr.arp ? loopNotes(tr.arp) * 2 * arp : 0) + drumHits(tr.groove || tr.perc, tr);
+  return { seconds, oscPerLoop, oscPerSecond: +(oscPerLoop / seconds).toFixed(1) };
+}
 export const SFX_NAMES = [
   'draw', 'rub', 'step', 'tap', 'pop', 'plate', 'gate', 'empty', 'chime', 'death', 'clear',
   'paper', 'sharpen', 'graphite', 'crayon', 'stretch', 'tear', 'button', 'collect', 'react',
@@ -30,6 +80,8 @@ export const SFX_NAMES = [
   'boing', 'slide_whistle', 'clock_tick', 'train', 'gasp', 'applause', 'splat', 'projector',
 ];
 const UI_SFX = new Set(['tap', 'ui_move', 'ui_select']);
+// Oscillators each voice starts per note; trackLoad() and the synth both use this table.
+const VOICE_COST = { bell: 2, epiano: 1, pluck: 1, marimba: 1, warm: 2, brass: 1 };
 
 // Track data. 32 steps = two bars of eighth notes (a phrase); `melB` / `bassB` give the loop a
 // contrasting B section so the score unfolds like a real game track instead of repeating one bar.
@@ -275,33 +327,35 @@ const audio = (() => {
   }
 
   // ---- music voices -------------------------------------------------------
-  // FM electric piano: a warm tine with a bell-like attack that decays into a sine body.
-  function epianoNote(midi, t, dur, dest, vol = 0.11) {
-    const f = mtf(midi);
-    const car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain();
-    const g = ctx.createGain(), body = ctx.createOscillator(), bg = ctx.createGain();
-    car.type = 'sine'; car.frequency.value = f;
-    mod.type = 'sine'; mod.frequency.value = f * 2;
-    mg.gain.setValueAtTime(f * 1.4, t);
-    mg.gain.exponentialRampToValueAtTime(0.5, t + Math.min(0.36, dur));
-    mod.connect(mg); mg.connect(car.frequency);
-    body.type = 'sine'; body.frequency.value = f * 0.5;
-    env(g, t, vol, 0.006, dur);
-    env(bg, t, vol * 0.3, 0.01, dur * 0.7);
-    car.connect(g); body.connect(bg); g.connect(dest); bg.connect(dest);
-    car.start(t); mod.start(t); body.start(t);
-    car.stop(t + dur + 0.05); mod.stop(t + dur + 0.05); body.stop(t + dur + 0.05);
+  // Every voice is kept light on purpose: an old TV browser creates every oscillator on the main
+  // thread, so a note that needs five nodes per chord tone turns the menu and world 1 into a
+  // stutter. One or two oscillators per note, no per-note noise source, no FM chains.
+  // Light pad tone: one soft triangle with a slow attack, used for the sustained chords and stabs.
+  function padNote(midi, t, dur, dest, vol = 0.06) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = mtf(midi);
+    env(g, t, vol, Math.min(0.18, dur * 0.25), dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.04);
   }
-  // Celesta / bell: a pure fundamental with an inharmonic sparkle partial.
+  // Electric piano: one warm triangle tine with a rounded attack.
+  function epianoNote(midi, t, dur, dest, vol = 0.11) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = mtf(midi);
+    env(g, t, vol, 0.008, dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+  }
+  // Celesta / bell: a pure fundamental with one inharmonic sparkle partial.
   function bellNote(midi, t, dur, dest, vol = 0.13) {
     const f = mtf(midi);
-    for (const [mul, amp, dec] of [[1, 1, dur], [2.76, 0.24, Math.min(0.45, dur)], [5.4, 0.08, 0.18]]) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine'; o.frequency.value = f * mul;
-      env(g, t, vol * amp, 0.004, dec);
-      o.connect(g); g.connect(dest);
-      o.start(t); o.stop(t + dec + 0.04);
-    }
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    env(g, t, vol, 0.004, dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.04);
+    const dec = Math.min(0.4, dur);
+    const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+    o2.type = 'sine'; o2.frequency.value = f * 2.76;
+    env(g2, t, vol * 0.22, 0.004, dec);
+    o2.connect(g2); g2.connect(dest); o2.start(t); o2.stop(t + dec + 0.04);
   }
   // Warm string/pad: detuned triangles with a slow bow attack and a filter that opens gently.
   function warmNote(midi, t, dur, dest, vol = 0.065) {
@@ -325,30 +379,27 @@ const audio = (() => {
     o.connect(lp); lp.connect(g); g.connect(dest);
     o.start(t); o.stop(t + Math.min(dur, 0.55) + 0.04);
   }
-  // Marimba / wood bar: fundamental plus a short woody 4x overtone and a mallet tick.
+  // Marimba / wood bar: one bright sine bar with a quick mallet attack.
   function marimbaNote(midi, t, dur, dest, vol = 0.14) {
-    const f = mtf(midi);
-    blip(f, t, Math.min(dur, 0.4), 'sine', vol, dest);
-    blip(f * 4, t, 0.07, 'sine', vol * 0.22, dest);
-    noiseHit(t, 0.015, 2400, 2, vol * 0.14, 'bandpass', dest);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = mtf(midi);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002, vol * 1.25), t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur, 0.4));
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + Math.min(dur, 0.4) + 0.04);
   }
-  // Brass-like lead: two saw/triangle oscillators through a filter with a punchy attack and light vibrato.
-  function brassNote(midi, t, dur, dest, vol = 0.11) {
+  // Brass-like lead: one saw through a filter that opens on the attack and settles into the note.
+  function brassNote(midi, t, dur, dest, vol = 0.12) {
     const f = mtf(midi), lp = ctx.createBiquadFilter(), g = ctx.createGain();
     lp.type = 'lowpass'; lp.Q.value = 1.4;
     lp.frequency.setValueAtTime(Math.min(6000, f * 2), t);
     lp.frequency.exponentialRampToValueAtTime(Math.min(4200, f * 7), t + 0.05);
     lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 3), t + dur);
     env(g, t, vol, 0.014, dur);
-    const o = ctx.createOscillator(), o2 = ctx.createOscillator();
+    const o = ctx.createOscillator();
     o.type = 'sawtooth'; o.frequency.value = f;
-    o2.type = 'triangle'; o2.frequency.value = f * 1.003;
-    const vib = ctx.createOscillator(), vg = ctx.createGain();
-    vib.frequency.value = 5.5; vg.gain.value = f * 0.004;
-    vib.connect(vg); vg.connect(o.frequency);
-    o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(dest);
-    o.start(t); o2.start(t); vib.start(t);
-    o.stop(t + dur + 0.04); o2.stop(t + dur + 0.04); vib.stop(t + dur + 0.04);
+    o.connect(lp); lp.connect(g); g.connect(dest);
+    o.start(t); o.stop(t + dur + 0.04);
   }
   function voiceNote(voice, midi, t, dur, dest, vol) {
     if (voice === 'brass') brassNote(midi, t, dur, dest, vol);
@@ -358,16 +409,16 @@ const audio = (() => {
     else if (voice === 'marimba') marimbaNote(midi, t, dur, dest, vol);
     else epianoNote(midi, t, dur, dest, vol);
   }
+  // One round sine bass note: a small pitch drop for the pluck, then a steady low body.
   function bassNote(midi, t, dur, dest) {
     const f = mtf(midi);
-    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine'; o2.type = 'triangle';
-    o.frequency.setValueAtTime(f * 1.02, t);
-    o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
-    o2.frequency.value = f * 2;
-    env(g, t, 0.28, 0.006, dur);
-    o.connect(g); o2.connect(g); g.connect(dest);
-    o.start(t); o2.start(t); o.stop(t + dur + 0.04); o2.stop(t + dur + 0.04);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f * 1.04, t);
+    o.frequency.exponentialRampToValueAtTime(f, t + 0.035);
+    env(g, t, 0.3, 0.006, dur);
+    o.connect(g); g.connect(dest);
+    o.start(t); o.stop(t + dur + 0.04);
   }
 
   // ---- drum kit ------------------------------------------------------------
@@ -412,9 +463,11 @@ const audio = (() => {
       if (b === 4 || b === 12) tom(t, b === 12 ? 130 : 190);
       if (b % 4 === 2) hat(t, 0.03);
     } else { // pop / hero
-      if (b === 0 || b === 4 || b === 8 || b === 12) kick(t, groove === 'hero' ? 0.3 : 0.26);
+      // A lighter four-on-the-floor with off-beat hats only: the menu and world 1 use this kit, and
+      // a hat on every step kept an old TV browser busy for no musical gain.
+      if (b === 0 || (groove === 'hero' && b === 8)) kick(t, groove === 'hero' ? 0.3 : 0.26);
       if (b === 4 || b === 12) snare(t, 0.15);
-      hat(t, b % 2 ? 0.03 : 0.06, b === 14);
+      if (b % 4 === 2) hat(t, b === 14 ? 0.06 : 0.045, b === 14);
       if (groove === 'hero' && (b === 7 || b === 15)) tom(t, 160);
     }
   }
@@ -428,29 +481,34 @@ const audio = (() => {
     intensityTarget = Math.max(0, Math.min(1, n));
   }
 
+  // One step of the score. Kept lean: the old menu and world 1 tracks built five nodes for every
+  // chord stab and an extra noise source for every marimba note, which is what stuttered on TV.
   function scheduleStep(tr, step, t) {
     notesScheduled++;
     const bar = Math.floor(step / 8) % 4;
     const bSection = mCycles % 2 === 1;
     const dest = musicGain;
     const loud = intensity;
-    // Chord comping: a sustained warm bed on bar 1 plus syncopated stabs on off-beats.
+    const chord = tr.pads[bar];
+    const beat = 60 / tr.bpm / 2;
+    // Chord comping: one light sustained pad chord per bar and a single two-note stab an octave
+    // up. One triangle per pad note keeps every track inside the old TV browser's budget.
     if (step % 8 === 0) {
-      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 7.2, dest, tr.comp === 'warm' ? 0.12 : 0.14);
+      for (const c of chord) padNote(c + 12, t, (60 / tr.bpm) * 7.2, dest, tr.comp === 'warm' ? 0.115 : 0.1);
     }
-    if (step % 8 === 3 || step % 8 === 6) {
-      for (const c of tr.pads[bar]) voiceNote(tr.comp, c + 12, t, (60 / tr.bpm) * 1.2, dest, 0.11);
+    if (step % 8 === 6) {
+      padNote(chord[1] + 12, t, beat * 1.2, dest, 0.085);
+      padNote(chord[2] + 12, t, beat * 1.2, dest, 0.085);
     }
     const bassLine = (bSection && tr.bassB) ? tr.bassB : tr.bass;
-    const b = bassLine ? bassLine[step] : (step % 4 === 0 ? tr.pads[bar][0] - 12 : 0);
-    if (b) bassNote(b, t, (60 / tr.bpm / 2) * 0.9, dest);
+    const b = bassLine ? bassLine[step] : (step % 4 === 0 ? chord[0] - 12 : 0);
+    if (b) bassNote(b, t, beat * 0.9, dest);
     const melLine = (bSection && tr.melB) ? tr.melB : tr.mel;
     const m = melLine[step];
-    if (m) voiceNote(tr.lead || tr.voice, m, t, (60 / tr.bpm / 2) * 1.7, dest, 0.22 + 0.1 * loud);
-    if (tr.arp && tr.arp[step]) voiceNote(tr.voice, tr.arp[step], t, (60 / tr.bpm / 2) * 0.85, dest, 0.12);
-        // Layers come and go with the action: no hats on a still page, the arpeggio only once it is busy.
+    if (m) voiceNote(tr.lead || tr.voice, m, t, beat * 1.7, dest, 0.22 + 0.1 * loud);
+    if (tr.arp && tr.arp[step]) pluckNote(tr.arp[step], t, beat * 0.85, dest, 0.1);
+    // Layers come and go with the action: no hats on a still page, the groove only once it wakes up.
     if (tr.perc !== 'none' && (loud > 0.28 || step % 4 === 0)) percussion(tr.groove || tr.perc, step, t);
-    if (loud > 0.55 && step % 2 === 1) hat(t, 0.025 + 0.03 * loud);
     if (loud > 0.8 && step % 8 === 6) rim(t, 0.07);
     // A turnaround fill at the end of the B section makes the A/B form audible.
     if (bSection && step === 30 && tr.perc !== 'none') { tom(t, 210); tom(t + 0.08, 170); }
@@ -458,6 +516,20 @@ const audio = (() => {
 
   function scheduler() {
     if (!ctx || !track || !mTimer) return;
+    // A hidden tab or a suspended context gets no notes: the clock is parked just ahead of now so
+    // the music picks up cleanly from the next step when the TV is visible (or resumed) again.
+    const hidden = typeof document !== 'undefined' && document.hidden;
+    if (hidden) {
+      mNext = Math.max(mNext, ctx.currentTime + 0.05);
+      return;
+    }
+    if (ctx.state !== 'running') {
+      // The browser can park the context by itself (screen dim, focus change). Ask it to resume
+      // and keep the clock just ahead so the music continues instead of stopping for good.
+      try { ensure(); } catch (e) { /* ignore */ }
+      mNext = Math.max(mNext, ctx.currentTime + 0.05);
+      return;
+    }
     if (Math.abs(intensityTarget - intensity) > 0.005) {
       intensity += (intensityTarget - intensity) * 0.18;
       if (musicFilter) musicFilter.frequency.setTargetAtTime(track.lp * (0.65 + 0.55 * intensity), ctx.currentTime, 0.25);
@@ -468,7 +540,9 @@ const audio = (() => {
     // backgrounded tab) but the scheduler keeps running. Without this the first thing the player
     // hears is the whole backlog dumped at once, or nothing at all if the notes were swallowed.
     if (mNext < ctx.currentTime - 0.2) mNext = ctx.currentTime + 0.02;
-    while (mNext < ctx.currentTime + 0.13) {
+    // A long scheduling horizon hides timer stalls on TV browsers under load: 0.8 s of notes are
+    // placed ahead, so a dropped timer tick never leaves a gap in the beat.
+    while (mNext < ctx.currentTime + 0.8) {
       const swung = mStep % 2 ? mNext + stepS * swing : mNext;
       scheduleStep(track, mStep, swung);
       mStep = (mStep + 1) % LOOP;
@@ -484,6 +558,7 @@ const audio = (() => {
     musicGain.gain.linearRampToValueAtTime(to, ctx.currentTime + secs);
   }
 
+  let trackFadeTimer = null;
   function setTrack(name) {
     const next = TRACKS[name] ? name : 'menu';
     if (next === trackName && mTimer) return;
@@ -492,11 +567,30 @@ const audio = (() => {
     if (!ctx) return;
     mStep = 0;
     mNext = ctx.currentTime + 0.09;
-    musicFilter.frequency.setTargetAtTime(track.lp, ctx.currentTime, 0.12);
+    if (musicFilter) musicFilter.frequency.setTargetAtTime(track.lp, ctx.currentTime, 0.12);
     if (mTimer) {
+      if (trackFadeTimer) { clearTimeout(trackFadeTimer); trackFadeTimer = null; }
       fadeMusic(0.0001, 0.08);
-      setTimeout(() => { if (mTimer && enabled && wanted && ctx) fadeMusic(1, 0.4); }, 100);
+      trackFadeTimer = setTimeout(() => { trackFadeTimer = null; if (mTimer && enabled && wanted && ctx) fadeMusic(1, 0.4); }, 100);
     }
+  }
+  // Coming back to a visible TV after the browser parked the music: pick the tune up again.
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && ctx && wanted && enabled && mTimer) {
+        if (ctx.state !== 'running') { try { ensure(); } catch (e) { /* ignore */ } }
+        if (ctx.state === 'running') { mNext = ctx.currentTime + 0.05; fadeMusic(1, 0.3); }
+      }
+    });
+  }
+  // A tap or key press is a guaranteed way to wake a parked audio context.
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    const wake = () => {
+      if (!ctx) return;
+      if (ctx.state === 'suspended') { try { ensure(); } catch (e) { /* ignore */ } }
+    };
+    document.addEventListener('pointerdown', wake, { passive: true });
+    document.addEventListener('keydown', wake);
   }
 
   function startMusic(name) {
@@ -511,7 +605,8 @@ const audio = (() => {
     }
     mCycles = 0;
     mNext = ctx.currentTime + 0.06;
-    mTimer = setInterval(scheduler, 25);
+    // 30 ms: 33 wake-ups a second instead of 50, with the 0.8 s horizon keeping the beat full.
+    mTimer = setInterval(scheduler, 30);
     fadeMusic(1, 0.4);
   }
 

@@ -19,10 +19,8 @@ export const FILM = Object.freeze({
   vignetteEdge: 0.35,
   weaveX: 1.2,
   weaveY: 0.8,
-  // A projector's gate wanders slowly; at 7 Hz the same amplitude reads as a buzzing screen, which
-  // is what a playtest called "the screen vibrates". The travel is unchanged, the tempo is not.
-  weaveFreqX: 0.9,
-  weaveFreqY: 0.7,
+  weaveFreqX: 7.1,
+  weaveFreqY: 5.3,
   dustPerSecond: 2,
   dustLife: 0.08,
   flickerBase: 0.015,
@@ -48,6 +46,7 @@ function seeded(seed) {
 let grain = null;      // { tiles: [canvas, canvas, canvas] }
 const patternCache = new WeakMap();   // ctx -> [CanvasPattern, ...]
 let vignette = null;   // { key, canvas }
+let overlay = null;    // { key, canvas }: grain + vignette baked for one grain frame
 
 // Three grain tiles, built once from one seed. Each is a transparent 256×256 of salt-and-pepper
 // specks: white pinpricks and ink mottle, never a per-frame gradient.
@@ -169,54 +168,48 @@ export function drawFilm(ctx, frame) {
     }
   }
 
-  // Grain: three tiles cycled at 12 fps, tiled across the frame with one pattern.
+  // Grain and vignette are baked together into one cached overlay, rebuilt only when the grain
+  // tile changes (12 a second). Each frame then costs one drawImage instead of three full-screen
+  // passes, which keeps the TV smooth on an older browser.
   const index = reduce ? 0 : Math.floor(time * FILM.grainFps) % FILM.grainTiles;
-  const tile = filmGrainTile(index);
-  if (tile) {
-    let patterns = patternCache.get(ctx);
-    if (!patterns) { patterns = []; patternCache.set(ctx, patterns); }
-    if (!patterns[index]) patterns[index] = ctx.createPattern(tile, 'repeat');
-    const pattern = patterns[index];
-    if (pattern) {
-      ctx.save();
-      ctx.globalAlpha = FILM.grainAlpha * (reduce ? 0.5 : 1);
-      ctx.fillStyle = pattern;
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
+  const sizeKey = Math.round(w) + 'x' + Math.round(h);
+  const key = sizeKey + ':' + index + (reduce ? ':r' : '');
+  // Keep one correctly sized composite canvas and repaint it as the grain tile advances.
+  // Allocating a full-screen canvas every 83 ms creates avoidable garbage-collection spikes.
+  if (!overlay || overlay.sizeKey !== sizeKey) {
+    const cv = makeCanvas(Math.round(w), Math.round(h));
+    if (!cv) return;
+    overlay = { key: '', sizeKey, canvas: cv };
+  }
+  if (overlay.key !== key) {
+    const cv = overlay.canvas;
+    const oc = cv.getContext('2d');
+    oc.setTransform(1, 0, 0, 1, 0, 0);
+    oc.clearRect(0, 0, cv.width, cv.height);
+    const tile = filmGrainTile(index);
+    if (tile) {
+      let patterns = patternCache.get(oc);
+      if (!patterns) { patterns = []; patternCache.set(oc, patterns); }
+      if (!patterns[index]) patterns[index] = oc.createPattern(tile, 'repeat');
+      const pattern = patterns[index];
+      if (pattern) {
+        oc.save();
+        oc.globalAlpha = FILM.grainAlpha * (reduce ? 0.5 : 1);
+        oc.fillStyle = pattern;
+        oc.fillRect(0, 0, cv.width, cv.height);
+        oc.restore();
+      }
     }
+    if (!vignette || vignette.key !== cv.width + 'x' + cv.height) {
+      vignette = buildVignette(cv.width, cv.height);
+    }
+    if (vignette) oc.drawImage(vignette.canvas, 0, 0, cv.width, cv.height);
+    overlay.key = key;
   }
-
-  // Flicker: a cream wash that breathes with the lamp.
-  if (!reduce) {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, filmFlicker(time));
-    ctx.fillStyle = MIDNIGHT.cream;
-    ctx.fillRect(0, 0, w, h);
-    ctx.restore();
-  }
-
-  // Vignette: one cached radial gradient, edge 0.35.
-  if (!vignette || vignette.key !== Math.round(w) + 'x' + Math.round(h)) {
-    vignette = buildVignette(w, h);
-  }
-  if (vignette) ctx.drawImage(vignette.canvas, 0, 0, w, h);
+  ctx.drawImage(overlay.canvas, 0, 0, w, h);
 }
-
-// A tiny film-era corner mark for preview sheets: the reel number in a sprocket hole.
-export function drawSprockets(ctx, x, y, w, count = 8, colour = 'rgba(27,20,16,.25)') {
-  ctx.save();
-  ctx.fillStyle = colour;
-  const gap = w / count;
-  for (let i = 0; i < count; i++) {
-    ctx.beginPath();
-    ctx.roundRect(x + i * gap + gap * 0.2, y, gap * 0.6, gap * 0.42, gap * 0.12);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-// Test hook: drop the caches so a fresh canvas size can be measured.
 export function resetFilmCaches() {
   grain = null;
   vignette = null;
+  overlay = null;
 }

@@ -339,10 +339,17 @@ function paintInk(c, G, x, y, px, py, t) {
 
 // A one-way shelf: a ruler laid across the page. You can stand on it or rise through it.
 function paintShelf(c, px, py, t) {
-  const draw = (k) => k.roundRect(px + t * 0.01, py + t * 0.04, t * 0.98, t * 0.26, Math.max(3, t * 0.05));
-  card(c, draw, COLORS.wood, shade(COLORS.wood, -0.24), t);
-  c.fillStyle = 'rgba(37,48,74,.45)';
-  for (let i = 0; i < 6; i++) c.fillRect(px + t * 0.08 + i * t * 0.15, py + t * 0.04, Math.max(1.5, t * 0.02), i % 2 ? t * 0.08 : t * 0.13);
+  // A wooden ruler: yellow body, ink edge, and printed ticks that read at phone size.
+  const draw = (k) => k.roundRect(px + t * 0.01, py + t * 0.03, t * 0.98, t * 0.28, Math.max(3, t * 0.05));
+  card(c, draw, COLORS.pencil || '#FFC62E', shade(COLORS.pencilLo || '#D99A00', 0.12), t);
+  c.fillStyle = 'rgba(37,48,74,.62)';
+  const ticks = 8;
+  for (let i = 0; i < ticks; i++) {
+    const long = i % 4 === 0;
+    c.fillRect(px + t * 0.06 + i * t * 0.115, py + t * 0.04, Math.max(1.5, t * 0.018), (long ? 0.16 : 0.1) * t);
+  }
+  c.fillStyle = 'rgba(37,48,74,.22)';
+  c.fillRect(px + t * 0.02, py + t * 0.24, t * 0.96, Math.max(1, t * 0.02));
 }
 
 /* ---------------------------------------------------------------- thumbnails */
@@ -502,6 +509,39 @@ function paintPadTiles(c, L, grid, scale, w, h, toPx, region) {
   }
 }
 
+/* ---------------------------------------------------------------- cutting mat treatment */
+// A layered cutting mat sits behind the sheet: a faint outer mat band, printed registration marks
+// in the corners and a soft desk-lamp pool of warm light. Flat colour only, no gradients.
+function paintDeskMat(c, ox, oy, t, W, H) {
+  const left = ox, top = oy, bw = W * t, bh = H * t;
+  c.save();
+  // Keep the mat inside the board rect so the corner outside the blocks stays clear.
+  c.beginPath();
+  c.rect(left, top, bw, bh);
+  c.clip();
+  // Outer mat band, a step darker than the sheet.
+  c.fillStyle = 'rgba(47,138,132,.08)';
+  c.fillRect(left, top, bw, bh);
+  c.strokeStyle = 'rgba(47,138,132,.32)';
+  c.lineWidth = Math.max(1, t * 0.04);
+  c.strokeRect(left + t * 0.02, top + t * 0.02, bw - t * 0.04, bh - t * 0.04);
+  // Registration marks in the four corners.
+  c.strokeStyle = 'rgba(42,27,18,.35)';
+  c.lineWidth = Math.max(1.4, t * 0.05);
+  const m = t * 0.3;
+  for (const [mx, my, sx, sy] of [[left + m * 0.4, top + m * 0.4, 1, 1], [left + bw - m * 0.4, top + m * 0.4, -1, 1], [left + m * 0.4, top + bh - m * 0.4, 1, -1], [left + bw - m * 0.4, top + bh - m * 0.4, -1, -1]]) {
+    c.beginPath();
+    c.moveTo(mx - sx * m, my); c.lineTo(mx, my); c.lineTo(mx, my - sy * m);
+    c.stroke();
+  }
+  // Desk-lamp pool: one flat warm wash on the left half.
+  c.fillStyle = 'rgba(255,217,120,.10)';
+  c.beginPath();
+  c.ellipse(left + bw * 0.34, top + bh * 0.42, bw * 0.6, bh * 0.66, 0, 0, TAU);
+  c.fill();
+  c.restore();
+}
+
 /* ---------------------------------------------------------------- entry point */
 export function drawBoard(ctx, level, view, region, detail = 'full', opts = {}) {
   const L = level;
@@ -511,6 +551,7 @@ export function drawBoard(ctx, level, view, region, detail = 'full', opts = {}) 
     const { ox = 0, oy = 0, t = 1 } = opts;
     const G = (view && view.grid) || L.tiles.map((r) => r.split(''));
     const reel = chapterOf(L.id);
+    paintDeskMat(ctx, ox, oy, t, L.width, L.height);
     // The board layer is transparent: the four parallax layers of the reel are painted behind it by
     // backdrop.js, and the rub holes in paper sheets are cut clean through to them (§2.3).
     for (let y = 0; y < L.height; y++) {

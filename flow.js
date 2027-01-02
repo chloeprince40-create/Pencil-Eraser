@@ -2,7 +2,7 @@
 // how a reel plays as one continuous cartoon; it draws nothing into the game state and never reads
 // the simulation, so every number here is testable on its own.
 //
-//   stage start  2.5 s: title card 1.2 s, iris opens on the hero prop 0.5 s, camera pulls back 0.8 s
+//   stage start  1.0 s: title card 0.4 s, iris opens on the hero prop 0.3 s, camera pulls back 0.3 s
 //   clear        high five, stars stamped 1.5 s on the live stage, then the exit transition
 //   death        ghosts rise, iris in and out, playing again within 1.5 s
 //   exit         IR, WALK, WIPE, SPLAT, FLIP, DROP (§6.2)
@@ -10,12 +10,12 @@
 
 export const REEL_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
-// §6.1: "Stage start (2.5 s, any press skips)".
+// §6.1: "Stage start (short, any press skips)".
 export const STAGE_START = Object.freeze({
-  title: 1.2,     // the title card
-  iris: 0.5,      // iris opens on the hero prop
-  pull: 0.8,      // camera pulls back to the players
-  total: 2.5,
+  title: 0.4,     // the title card
+  iris: 0.3,      // iris opens on the hero prop
+  pull: 0.3,      // camera pulls back to the players
+  total: 1.0,
 });
 
 // §6.1: clear shows stars on the live stage, then the exit transition. No results panel mid-reel.
@@ -55,7 +55,7 @@ export function transitionFor(code) {
 
 // ---------------------------------------------------------------- the stage start
 
-// Which part of the 2.5 s start we are in, and how far through it.
+// Which part of the 1.0 s start we are in, and how far through it.
 export function startPhase(t) {
   const time = Math.max(0, t);
   if (time < STAGE_START.title) return { phase: 'title', p: time / STAGE_START.title, done: false };
