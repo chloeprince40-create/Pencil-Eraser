@@ -165,7 +165,7 @@ function startLevel(self, opts = {}) {
   W.transition = 0;
   W.flash = 0.35;
   W.introT = 0;
-  W.pageTurn = 0.85; // a quick curl, not a blank sheet held over the level (§26)
+  W.pageTurn = 1; // the opening sheet starts full and lifts away in one move, in 0.4 s (§26)
   W.ripples.length = 0;
   W.gag = null;
   if (typeof opts.chapter === 'number' && opts.chapter !== W.chapter) {
@@ -252,7 +252,7 @@ function update(self, dt, players, tools, opts = {}) {
   W.flash *= Math.exp(-dt * 4);
   W.wipe = Math.min(1, W.wipe + dt / 0.95);
   W.introT = Math.min(1, W.introT + dt / 1.7);
-  W.pageTurn = Math.max(0, W.pageTurn - dt / 0.62);
+  W.pageTurn = Math.max(0, W.pageTurn - dt / 0.4);
   if (W.chapterIntro > 0) {
     W.chapterIntro = Math.min(1, W.chapterIntro + dt / 1.9);
     if (W.chapterIntro >= 1) W.chapterIntro = 0;

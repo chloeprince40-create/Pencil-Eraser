@@ -103,7 +103,7 @@ const INK = '#1B1410';
 // Blocks are always a step darker than the reel's own sky, so play geometry reads instantly
 // against the painted backdrop.
 const BLOCK_STYLE = {
-  1: { face: '#12463F', top: '#1F6155', lo: '#08211D', kind: 'slab' },
+  1: { face: '#164F45', top: '#2E7563', lo: '#08211D', kind: 'slab' },
   2: { face: '#7A4A20', top: '#9E6631', lo: '#4A2A10', kind: 'cork' },
   3: { face: '#3E2650', top: '#543569', lo: '#241334', kind: 'plank' },
   4: { face: '#173E74', top: '#2A5DA8', lo: '#0C2549', kind: 'board' },
@@ -121,14 +121,22 @@ function tileHash(x, y, salt = 0) {
 function blockDetail(c, style, x, y, px, py, t) {
   switch (style.kind) {
     case 'slab': {
-      // Two engraved cuts on the mat slab.
-      c.strokeStyle = 'rgba(255,255,255,.10)';
-      c.lineWidth = Math.max(1, t * 0.012);
+      // A cutting mat carries a light engraved grid. The grid is what says "this is a wall you can
+      // see and read" against the flat painted room behind it.
+      c.strokeStyle = 'rgba(226,247,238,.20)';
+      c.lineWidth = Math.max(1, t * 0.014);
       c.beginPath();
-      c.moveTo(px + t * 0.16, py + t * 0.3);
-      c.lineTo(px + t * 0.84, py + t * 0.3);
-      c.moveTo(px + t * 0.16, py + t * 0.66);
-      c.lineTo(px + t * 0.62, py + t * 0.66);
+      c.moveTo(px, py + t * 0.5);
+      c.lineTo(px + t, py + t * 0.5);
+      c.moveTo(px + t * 0.5, py);
+      c.lineTo(px + t * 0.5, py + t);
+      c.stroke();
+      c.strokeStyle = 'rgba(226,247,238,.10)';
+      c.beginPath();
+      c.moveTo(px, py + t * 0.25);
+      c.lineTo(px + t, py + t * 0.25);
+      c.moveTo(px, py + t * 0.75);
+      c.lineTo(px + t, py + t * 0.75);
       c.stroke();
       break;
     }
@@ -229,6 +237,16 @@ function paintWall(c, G, x, y, px, py, t, region, reel) {
   }
   blockDetail(c, style, x, y, px, py, t);
   c.restore();
+  // The lip: an exposed top edge of a wall sticks out a little and catches the light. It is what
+  // tells a player "this is a solid wall", even when the wall is only one tile wide.
+  if (!up) {
+    const lx = px - t * 0.055, ly = py - t * 0.055, lwid = t * 1.11, lh = t * 0.17;
+    c.fillStyle = style.top;
+    c.fillRect(lx, ly, lwid, lh);
+    c.strokeStyle = INK;
+    c.lineWidth = lw;
+    c.strokeRect(lx + lw / 2, ly + lw / 2, lwid - lw, lh - lw);
+  }
   // The group's one ink outline: only the edges that face air.
   c.save();
   c.strokeStyle = INK;
@@ -244,37 +262,29 @@ function paintWall(c, G, x, y, px, py, t, region, reel) {
   c.restore();
 }
 
-// A taped paper sheet with a torn edge, and rub holes punched clean through to the reel behind it
-// (§2.3). The holes are cut with destination-out, so the backdrop shows through the board layer.
+// A taped paper sheet with rub holes punched clean through to the reel behind it (§2.3). The holes
+// are cut with destination-out, so the backdrop shows through the board layer.
+// Tiles that touch share a flat edge and no line, so a tall paper wall reads as ONE sheet. It used
+// to be drawn tile by tile, which made a column look like a stack of small cards.
 function paintPaper(c, G, x, y, px, py, t, region, crumbling, reel) {
+  const isPaper = (dx, dy) => { const row = G[y + dy]; const v = row ? row[x + dx] : null; return v === 'p' || v === 'f'; };
+  const up = isPaper(0, -1), down = isPaper(0, 1), left = isPaper(-1, 0), right = isPaper(1, 0);
   const inset = Math.max(1.5, t * 0.03);
   const lw = Math.max(1.5, t * 0.025);
-  const tear = !SOLID_AT(G, x + 1, y) || !SOLID_AT(G, x, y + 1);
-  const jag = (k) => {
-    const r = Math.max(1.5, t * 0.05);
-    k.moveTo(px + inset + r, py + inset);
-    k.lineTo(px + t - inset - r, py + inset);
-    if (tear) {
-      const steps = 4;
-      for (let i = 0; i <= steps; i++) {
-        const gy = py + inset + (i / steps) * (t - inset * 2);
-        const gx = px + t - inset - (i === 0 || i === steps ? 0 : Math.max(1, t * 0.06) * (i % 2 ? 1 : 0.35));
-        k.lineTo(gx - r, gy);
-      }
-    } else {
-      k.lineTo(px + t - inset - r, py + t - inset - r);
-      k.quadraticCurveTo(px + t - inset, py + t - inset - r, px + t - inset, py + t - inset - r);
-      k.lineTo(px + t - inset, py + t - inset - r);
-    }
-    k.lineTo(px + inset + r, py + t - inset);
-    k.quadraticCurveTo(px + inset, py + t - inset - r, px + inset + r, py + t - inset);
-    k.lineTo(px + inset, py + inset + r);
-    k.quadraticCurveTo(px + inset, py + inset, px + inset + r, py + inset);
-    k.closePath();
+  const x0 = left ? px : px + inset;
+  const x1 = right ? px + t : px + t - inset;
+  const y0 = up ? py : py + inset;
+  const y1 = down ? py + t : py + t - inset;
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  const rad = Math.max(2, t * 0.08);
+  const standalone = !up && !down && !left && !right;
+  const sheet = (k) => {
+    if (standalone) k.roundRect(x0, y0, w, h, Math.min(rad, w / 2, h / 2));
+    else k.rect(x0, y0, w, h);
   };
-  fillPath(c, jag, COLORS.paper);
+  fillPath(c, sheet, COLORS.paper);
   c.save();
-  path(c, jag);
+  path(c, sheet);
   c.clip();
   // The pale band a rub leaves, then the holes themselves.
   c.fillStyle = 'rgba(241,140,165,.22)';
@@ -293,29 +303,31 @@ function paintPaper(c, G, x, y, px, py, t, region, crumbling, reel) {
   c.restore();
   if (crumbling) {
     const f = t * 0.3;
-    fillPath(c, (k) => { k.moveTo(px + t - inset, py + inset + f); k.lineTo(px + t - inset - f, py + inset); k.lineTo(px + t - inset, py + inset); k.closePath(); }, shade(region.sheet, -0.3));
+    fillPath(c, (k) => { k.moveTo(x1, y0 + f); k.lineTo(x1 - f, y0); k.lineTo(x1, y0); k.closePath(); }, shade(region.sheet, -0.3));
   }
   c.restore();
-  // Ink outline of the sheet, then two tape strips holding it down.
-  path(c, jag);
+  // Ink outline of the sheet, then two tape strips along its top edge only.
+  path(c, sheet);
   c.lineWidth = lw;
   c.strokeStyle = INK;
   c.lineJoin = 'round';
   c.stroke();
-  c.save();
-  c.globalAlpha = 0.85;
-  c.fillStyle = '#EFE0BE';
-  c.translate(px + t * 0.22, py + t * 0.12);
-  c.rotate(-0.35);
-  c.fillRect(-t * 0.1, -t * 0.045, t * 0.2, t * 0.09);
-  c.restore();
-  c.save();
-  c.globalAlpha = 0.85;
-  c.fillStyle = '#EFE0BE';
-  c.translate(px + t * 0.8, py + t * 0.12);
-  c.rotate(0.28);
-  c.fillRect(-t * 0.09, -t * 0.04, t * 0.18, t * 0.08);
-  c.restore();
+  if (!up) {
+    c.save();
+    c.globalAlpha = 0.85;
+    c.fillStyle = '#EFE0BE';
+    c.translate(px + t * 0.22, py + t * 0.12);
+    c.rotate(-0.35);
+    c.fillRect(-t * 0.1, -t * 0.045, t * 0.2, t * 0.09);
+    c.restore();
+    c.save();
+    c.globalAlpha = 0.85;
+    c.fillStyle = '#EFE0BE';
+    c.translate(px + t * 0.8, py + t * 0.12);
+    c.rotate(0.28);
+    c.fillRect(-t * 0.09, -t * 0.04, t * 0.18, t * 0.08);
+    c.restore();
+  }
 }
 
 function paintInk(c, G, x, y, px, py, t) {

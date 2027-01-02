@@ -25,6 +25,7 @@ import { drawClockShowpiece } from './showpiece.js';
 import { deskProps, levelTipKeys, boardFit } from './decor.js';
 import { readGamepads, gamepadIntent, mergeIntent, PressEdge, createPadGate } from './gamepad.js';
 import { createSimClock, SIM_STEP } from './sim-clock.js';
+import { chooseRenderScale } from './perf.js';
 import { createAnimator, easeOutBack } from './animation-manager.js';
 import {
   drawCharacter, drawPortrait, drawSharp, drawDot, drawGhostSprite, dancePose,
@@ -481,7 +482,9 @@ function showClear() {
       </div>
     </div>`, 'clear');
   const dc = $('clearDot');
-  if (dc) drawDot(dc.getContext('2d'), dc.width / 2, dc.height * 0.42, dc.width * 0.9, {}, { time: performance.now() / 1000 });
+  // Dot is drawn around a point that is not its own centre (the torch sticks out to the left), so it
+  // is placed by its drawing box. This keeps the whole usher inside the little canvas.
+  if (dc) drawDot(dc.getContext('2d'), dc.width * 0.67, dc.height * 0.71, dc.width * 0.6, {}, { time: performance.now() / 1000 });
   const uc = $('unlockCv');
   if (uc) {
     const shown = unlockPreview(crossed.length ? crossed[crossed.length - 1].stars : 0);
@@ -989,13 +992,8 @@ const confCanvas = $('confetti');
 const confCtx = confCanvas.getContext('2d');
 let boardDirty = true;
 let dpr = 1;
-let manualCameraZoom = 1;
-
-function setManualZoom(value) {
-  manualCameraZoom = clamp(value, 0.75, 1.65);
-  const label = $('zoomResetBtn');
-  if (label) label.textContent = Math.round(manualCameraZoom * 100) + '%';
-}
+// Adaptive resolution: a slow TV browser draws fewer pixels, so the game stays smooth (§62).
+let renderScale = 1;
 
 function resizeCanvas() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1003,7 +1001,7 @@ function resizeCanvas() {
   // Cap the internal canvas resolution so 1080p+ TVs keep a steady 60 fps.
   // CSS stretches the canvas to fill the screen, so the picture is the same.
   const cssW = Math.max(2, r.width), cssH = Math.max(2, r.height);
-  const cap = Math.min(1, 1152 / (cssW * dpr), 648 / (cssH * dpr));
+  const cap = Math.min(1, (1152 * renderScale) / (cssW * dpr), (648 * renderScale) / (cssH * dpr));
   if (cap < 1) dpr *= cap;
   canvas.width = Math.max(2, Math.floor(cssW * dpr));
   canvas.height = Math.max(2, Math.floor(cssH * dpr));
@@ -1737,23 +1735,20 @@ function drawGag(c, o) {
 // §26: the page turns by hand — a curled sheet sweeping across with graphite on its back.
 // Between levels a card sheet folds over the board and unfolds on the next (spec §10.2).
 // Everything here is a flat piece of card with a thickness edge: no curl, no black line.
+// The level-start sheet (§26). It used to swell from a third of the screen to almost all of it
+// and then pull away, which read as a white stutter. Now it is one clean move: a white sheet
+// lifts off the top of the board and is gone in under half a second, with a single edge.
 function drawSheetFold(c, w, h, u) {
   if (u <= 0) return;
-  const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-  const covered = u <= 0.5;
-  const p = covered ? e : 1 - (u - 0.5) * 2 * e;
-  if (p <= 0.001) return;
-  const sheetH = h * Math.min(1, p);
-  const fromTop = covered;
+  const p = Math.min(1, u);
+  if (p <= 0.004) return;
+  const sheetH = h * p;
   c.save();
-  // Thickness edge under the moving sheet.
-  c.fillStyle = 'rgba(28,36,64,.22)';
-  c.fillRect(0, fromTop ? sheetH - 6 : h - sheetH, w, 10);
-  // The sheet: region sheet white, with one fold crease as a value step, never a line.
   c.fillStyle = COLORS.paper;
-  c.fillRect(0, fromTop ? 0 : h - sheetH, w, sheetH);
-  c.fillStyle = 'rgba(28,36,64,.06)';
-  c.fillRect(0, fromTop ? Math.max(0, sheetH * 0.5) : h - sheetH + sheetH * 0.5, w, sheetH * 0.5);
+  c.fillRect(0, 0, w, sheetH);
+  // The moving edge: one thickness step, no outline and no gradient.
+  c.fillStyle = 'rgba(28,36,64,.18)';
+  c.fillRect(0, Math.max(0, sheetH - 5), w, 5);
   c.restore();
 }
 
@@ -1894,9 +1889,9 @@ function drawTv(now) {
   // §46: the camera follows, looks ahead, pushes in for the tool and the victory, and never tilts far.
   ctx.translate(sx, sy);
   const cxp = ox + (W * t) / 2, cyp = oy + (H * t) / 2;
-  if (cam.zoom !== 1 || cam.tilt || manualCameraZoom !== 1) {
+  if (cam.zoom !== 1 || cam.tilt) {
     ctx.translate(cxp, cyp);
-    ctx.scale(cam.zoom * manualCameraZoom, cam.zoom * manualCameraZoom);
+    ctx.scale(cam.zoom, cam.zoom);
     ctx.rotate(cam.tilt || 0);
     ctx.translate(-cxp, -cyp);
   }
@@ -2341,12 +2336,25 @@ function runShowcase(dt) {
   backdrop.update(dt, { level: currentLevel, levelId: L.id, chapter: chapterOf(L.id), players, camera: anim.camera, reduceMotion });
 }
 
+// The frame time is smoothed over a second before the resolution moves, so one slow frame (a
+// phone joining, a level loading) never changes the picture.
+let slowMs = 16.7, slowFrames = 0;
+function watchFrameTime(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return;
+  slowMs += (Math.min(ms, 200) - slowMs) * 0.05;
+  if (++slowFrames < 60) return;
+  slowFrames = 0;
+  const next = chooseRenderScale(renderScale, slowMs);
+  if (Math.abs(next - renderScale) > 0.001) { renderScale = next; resizeCanvas(); }
+}
+
 function tvLoop(now) {
   requestAnimationFrame(tvLoop);
   const realDt = (now - lastTime) / 1000;
   const dt = Math.min(0.05, realDt);
   lastTime = now;
   frameDt = dt || 1 / 60;
+  watchFrameTime(realDt * 1000);
   if (canvas.width < 4) return;
   if (showcase) {
     runShowcase(dt);
@@ -2470,7 +2478,7 @@ function showLookPage(on) {
   // No pause, menu or retry while choosing a look (spec §9.12).
   const pause = $('btnPause'); if (pause) pause.hidden = on;
   const more = $('btnMore'); if (more) more.hidden = on;
-  if (on) { renderLookPanel(); return; }
+  if (on) { showPhoneMsg(''); fitLookPreview(); renderLookPanel(); return; }
   $('phoneHud').hidden = true;
   $('phoneBottom').hidden = false;
   $('controller').hidden = false;
@@ -2825,6 +2833,19 @@ function drawLookStage(c, w, h, time) {
     c.fillRect(x - 3, y - 2, 6, 4);
   }
   c.restore();
+}
+
+// The preview canvas must match the box it is drawn in. It used to keep its authored 360x420
+// backing store, so on a phone the character was squashed into a short, wide stage.
+function fitLookPreview() {
+  const cv = $('lookPreview');
+  if (!cv) return;
+  const r = cv.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(2, Math.round(r.width * dpr));
+  const h = Math.max(2, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 }
 
 function drawLookPreviewFrame(now) {
@@ -3274,6 +3295,7 @@ function initPhone() {
   if (soloPreview) {
     // Art review on one screen: a role is assigned locally and the customiser opens.
     phoneChar = params.get('role') === 'eraser' ? 'eraser' : 'pencil';
+    $('phone').dataset.role = phoneChar;
     phoneSlot = 0;
     const jp = $('joinPanel');
     if (jp) jp.hidden = true;
@@ -3330,15 +3352,10 @@ function initTv() {
   startLoadingPage();
   $('phone').hidden = true;
   $('tvSoundBtn').addEventListener('click', () => setSound(!soundOn));
-  $('zoomOutBtn').addEventListener('click', () => setManualZoom(manualCameraZoom - 0.1));
-  $('zoomInBtn').addEventListener('click', () => setManualZoom(manualCameraZoom + 0.1));
-  $('zoomResetBtn').addEventListener('click', () => setManualZoom(1));
+  // The camera fits each level to the screen by itself: there are no zoom buttons to press.
   // A dev can watch the music chain at any time; nothing is hidden behind a console.
   window.addEventListener('keydown', (e) => {
     if (e.key === 'a' || e.key === 'A') devAudio = !devAudio;
-    if (e.key === '+' || e.key === '=') setManualZoom(manualCameraZoom + 0.1);
-    if (e.key === '-' || e.key === '_') setManualZoom(manualCameraZoom - 0.1);
-    if (e.key === '0') setManualZoom(1);
   });
   $('tvRetryBtn').addEventListener('click', () => retryLevel());
   $('tvMenuBtn').innerHTML = ICON.menu;
@@ -3349,6 +3366,7 @@ function initTv() {
   window.roomCode = roomCode;
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('resize', fitLookPreview);
   drawAllAvatars();
   if (!soloPreview) connect(roomCode);
   setInterval(sendHeartbeat, 10000);

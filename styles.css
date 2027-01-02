@@ -763,19 +763,7 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
 .surpriseBtn{flex:none;font-size:14px}
 
 
-/* ---------- gameplay polish: camera, pause and phone wardrobe ---------- */
-.cameraZoom{
-  position:absolute;z-index:5;right:clamp(10px,2vw,24px);bottom:clamp(10px,2vw,22px);
-  display:flex;align-items:center;gap:5px;padding:6px;border-radius:16px;
-  background:rgba(28,36,64,.78);border:1px solid rgba(255,255,255,.2);
-  box-shadow:0 6px 18px rgba(0,0,0,.2);backdrop-filter:blur(8px);
-}
-.cameraZoom button{
-  display:grid;place-items:center;min-width:42px;height:40px;padding:0 9px;border-radius:11px;
-  color:#fff;background:rgba(255,255,255,.12);font:800 22px/1 var(--display);
-}
-.cameraZoom button:active{transform:translateY(2px);background:rgba(255,255,255,.24)}
-.cameraZoom #zoomResetBtn{min-width:58px;font-size:13px;font-variant-numeric:tabular-nums}
+/* ---------- gameplay polish: pause and phone wardrobe ---------- */
 .pausePanel{
   overflow:hidden;border:1px solid rgba(255,255,255,.7);
   background:linear-gradient(145deg,#fff 0%,#F7F1E5 100%);
@@ -843,8 +831,6 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
   .lookCard span{font-size:13px}
   .lookTabs{gap:5px}
   .lookTab{padding:0 11px;font-size:14px}
-  .cameraZoom{right:8px;bottom:8px}
-  .cameraZoom button{min-width:36px;height:36px}
 }
 
 /* ---------- customiser clarity pass ---------- */
@@ -887,5 +873,60 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:1.25;le
   .lookCategory{padding:6px 10px;font-size:14px}
   .lookTab{min-height:38px;font-size:13px;min-width:64px}
 }
-/* Zoom belongs to play only: it must never cover a pause or menu card. */
-body:not([data-screen="play"]) .cameraZoom{display:none}
+
+/* ---------- customise page: one clear panel, bigger cells (2027-01-02) ----------
+   The page used to squeeze the option grid to a sliver on a phone, with the green
+   room showing between and behind the cards. Now the options sit on one solid paper
+   panel, the cells are large, and the tab row is compact. */
+.phoneMain.look-mode{overflow-y:auto;overflow-x:hidden;padding:clamp(6px,2vw,12px)}
+.lookPage{gap:7px;height:auto;min-height:100%}
+.lookTitle{font-size:20px;line-height:1.1;margin:0}
+.lookStage{height:clamp(112px,18vh,156px);min-height:112px;border-radius:18px}
+/* The three art-review pills sat on top of the character and read as clutter. */
+.lookTests{display:none}
+.lookTabs{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;
+  overflow:visible;padding:0;flex:none;
+}
+.lookTab{
+  min-width:0;width:100%;min-height:34px;padding:0 3px;border-radius:11px;
+  font-size:12.5px;font-weight:800;gap:0;white-space:nowrap;overflow:hidden;
+}
+.lookTab::before{display:none}
+/* The banner repeated the tab name. The panel below now says it with its own colour. */
+.lookCategory{display:none}
+.lookOpts{
+  flex:1 1 auto;min-height:196px;display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(126px,auto);
+  align-content:start;gap:9px;padding:10px;border-radius:20px;
+  background:#FFFDF6;border:1px solid rgba(255,255,255,.85);
+  box-shadow:inset 0 2px 6px rgba(37,48,74,.07),0 6px 0 rgba(28,36,64,.14);
+}
+.lookOpts .lookSubHead{grid-column:1/-1;margin:2px 2px 0}
+.lookCard{
+  width:100%;height:100%;min-height:118px;max-height:none;aspect-ratio:auto;
+  padding:7px 7px 6px;gap:4px;border-radius:16px;
+  background:linear-gradient(180deg,#FFFFFF,#F8F4EB);
+  border:2px solid rgba(37,48,74,.10);
+  box-shadow:0 3px 0 rgba(37,48,74,.14);
+  transform:none;
+}
+.lookCard::before{display:none}
+.lookCard canvas{height:66%;width:100%;margin-top:0}
+.lookCard span{font-size:14px;line-height:1.1}
+.lookCard.on{
+  border-color:var(--action);background:linear-gradient(180deg,#FFFDF3,#FFF6D9);
+  box-shadow:0 0 0 3px var(--action),0 4px 0 rgba(37,48,74,.18);transform:none;
+}
+.lookCard.on::after{top:5px;right:5px;width:20px;height:20px}
+.lookCard:active{transform:none}
+.lookCard.locked{background:linear-gradient(180deg,#F4EFE5,#EDE7DA)}
+.lookCard .lockText{font-size:11px}
+.lookFooter{gap:6px;padding-top:0}
+.lookHint{min-height:15px;font-size:12px;font-weight:700}
+.lookFooter .btn{min-height:46px;font-size:19px}
+@media (max-width:360px){
+  .lookTab{font-size:11px;min-height:32px}
+  .lookOpts{grid-auto-rows:minmax(112px,auto);min-height:170px}
+  .lookCard span{font-size:13px}
+}
