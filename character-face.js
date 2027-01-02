@@ -78,8 +78,11 @@ function mouth(c, x, y, mode, detail) {
 function mouthShape(c, mode, detail) {
   if (!mode) mode = 'grin';
   if (mode === 'grin' || mode === 'smile' || mode === 'open') {
-    // Wide open happy mouth: dark inside, a pink tongue at the bottom.
-    const pts = wobblePts([[-9.8, -3.0], [0, -0.9], [9.8, -3.0], [8.4, 5.8], [0, 10.8], [-8.4, 5.8]], 0.55, 57);
+    // Wide open happy mouth: about a third of the face width, dark inside, round tongue at the bottom.
+    const pts = wobblePts([
+      [-13.2, -4.2], [-6.6, -2.4], [0, -3.4], [6.6, -2.4], [13.2, -4.2],
+      [12.4, 2.4], [8.2, 8.8], [0, 12.0], [-8.2, 8.8], [-12.4, 2.4],
+    ], 0.55, 57);
     const build = (q) => pathSmooth(q, pts, true);
     c.beginPath(); build(c);
     c.fillStyle = INK;
@@ -88,7 +91,8 @@ function mouthShape(c, mode, detail) {
     if (detail >= 2) {
       c.save();
       c.beginPath(); build(c); c.clip();
-      facet(c, (q) => q.ellipse(0, 8.6, 5.8, 3.8, 0, 0, Math.PI), '#EA8792');
+      facet(c, (q) => q.ellipse(0, 9.6, 7.0, 4.6, 0, 0, TAU), '#E98C84');
+      facet(c, (q) => q.ellipse(-1.6, 8.6, 3.0, 2.2, -0.3, 0, TAU), '#F4A99E');
       c.restore();
     }
     return;
