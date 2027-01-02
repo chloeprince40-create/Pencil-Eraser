@@ -81,7 +81,7 @@ test("every face extra draws, including glasses", async () => {
   }
 });
 
-test("faces are solid ink ovals with no catchlight, and the hands are white mittens", () => {
+test("faces are solid ink ovals with no catchlight, and the hands are cream mittens", () => {
   const cv = createCanvas(240, 260);
   const c = cv.getContext("2d");
   c.save();
@@ -90,23 +90,23 @@ test("faces are solid ink ovals with no catchlight, and the hands are white mitt
   drawCharacter(c, "pencil", cleanLook("pencil", {}), { expression: "idle" }, { time: 0.4 });
   c.restore();
   const d = c.getImageData(0, 0, 240, 260).data;
-  let white = 0, ink = 0, honey = 0, cream = 0, cuff = 0;
+  let mitten = 0, ink = 0, honey = 0, dark = 0, cuff = 0;
   for (let i = 0; i < d.length; i += 4) {
     const [r, g, b, a] = [d[i], d[i + 1], d[i + 2], d[i + 3]];
     if (a < 20) continue;
-    if (r > 240 && g > 240 && b > 240) white++;
+    if (r > 240 && g > 225 && b > 200 && b < 240) mitten++;
     if (r < 45 && g < 35 && b < 32) ink++;
     if (r > 230 && g > 170 && g < 215 && b < 110) honey++;
-    if (r > 240 && g > 215 && g < 250 && b > 150 && b < 220) cream++;
-    if (r > 225 && r < 245 && g > 215 && g < 242 && b > 200 && b < 232) cuff++;
+    if (r > 40 && r < 80 && g > 35 && g < 75 && b > 35 && b < 75) dark++;
+    if (r > 235 && g > 205 && g < 232 && b > 185 && b < 215) cuff++;
   }
-  assert.ok(white > 400, "the mittens are white, and the eyes carry no catchlight");
-  assert.ok(white > 400, "the hands and arms are paper-white gloves");
+  assert.ok(mitten > 400, "the mittens are cream and the eyes carry no catchlight");
   assert.ok(ink > 50, "the ink outline and ink oval eyes are drawn");
   assert.ok(honey > 200, "the honey barrel is drawn");
-  assert.ok(cream < 900, "the hands are white, not cream: only antialiased edges sit between");
-  assert.ok(cuff > 8, "the glove cuff is a second paper tone under the hand");
-  // The hands are one traced silhouette with fingers, not a pile of stroked circles.
+  assert.ok(dark > 200, "the charcoal limbs and graphite tip are drawn");
+  assert.ok(cuff > 8, "the glove cuff is a second cream tone under the hand");
+  // The hands are one traced mitten silhouette, not a pile of stroked circles.
+  assert.match(OUTFITS, /function drawMitten/, "the hand is traced as one closed mitten");
   assert.match(OUTFITS, /function glovePath/, "the hand is traced as one closed path");
   assert.match(OUTFITS, /function fingersOf/, "each pose is a set of fingers on one shared palm");
 });
