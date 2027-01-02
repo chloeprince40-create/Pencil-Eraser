@@ -5,9 +5,9 @@
  * bold dark graphite tip, thick dark-brown limbs with bent elbows, big cream mitten paws and canvas
  * sneakers (teal), with a wide deep-teal band running diagonally from lower left up to the right.
  * Mo is a cream block eraser that is taller than wide with a fairly flat bottom: a pink top third
- * with a straight edge and crayon hatch, two large folded corner flaps (cream outside, pink inner
- * triangle, fold line), a wide straight horizontal teal band, big cream mitten paws and pink canvas
- * sneakers with cream toe caps and soles.
+ * with a wavy edge and crayon hatch, two thick folded corner flaps (cream outside, soft pink sliver,
+ * fold line), a wide straight horizontal teal band, big cream mitten paws and pink canvas sneakers
+ * with cream toe caps and soles.
  *
  * Every fill has light pencil grain; bands and pink are hatched. Outlines are thick dark brown-black
  * sketchy lines that wobble slightly. There are no gradients, no blurs and no per-frame random: the
@@ -182,7 +182,7 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   const lead = leadBuild(leadW, leadBase, crown, 27);
   const leadBox = [-leadW - 3, crown - 3, leadW * 2 + 6, leadBase - crown + 7];
   crayonPatch(c, lead, GRAPHITE, leadBox, {
-    hatch: '#22160F', hatchAlpha: 0.55, hatchSpacing: 4.0, hatchSlope: -0.85, seed: 27, grainAlpha: 0.4,
+    hatch: '#1E140E', hatchAlpha: 0.6, hatchSpacing: 3.8, hatchSlope: -0.85, seed: 27, grainAlpha: 0.4,
   });
   c.save();
   c.beginPath(); lead(c); c.clip();
@@ -209,7 +209,7 @@ function drawTilly(c, look, body, p, detail, time, opts) {
     q.lineTo(-2.0, crown + 2.2);
     q.quadraticCurveTo(0, crown, 2.0, crown + 2.2);
     q.lineTo(leadW, leadBase);
-  }, 4.4, INK);
+  }, 3.8, INK);
 
   if (!p.smear) {
     face(c, p, look, detail, faceY);
@@ -269,19 +269,26 @@ function drawMo(c, look, body, p, detail, time, opts) {
   detailLine(c, (q) => { q.moveTo(-facetX, top + 6); q.lineTo(-facetX, bottom - 4); }, 1.6, INK, 0.3);
   detailLine(c, (q) => { q.moveTo(facetX, top + 6); q.lineTo(facetX, bottom - 4); }, 1.6, INK, 0.3);
 
-  // Pink top third: a straight horizontal lower edge, crayon hatch, no blended gradient.
+  // Pink top third: a shallow wavy lower edge with crayon hatch, no blended gradient.
   const pinkBottom = top + Math.min(33, (bottom - top) * 0.32);
-  const pinkPts = wobblePts([
-    [-half - 8, top - 8], [half + 8, top - 8],
-    [half + 8, pinkBottom], [half * 0.2, pinkBottom + 0.8], [-half * 0.2, pinkBottom - 0.6], [-half - 8, pinkBottom],
-  ], 0.7, 37);
-  const pinkBuild = (q) => pathPoly(q, pinkPts, true);
+  const pinkBuild = (q) => {
+    q.moveTo(-half - 8, top - 8);
+    q.lineTo(half + 8, top - 8);
+    q.lineTo(half + 8, pinkBottom + 0.4);
+    q.quadraticCurveTo(half * 0.5, pinkBottom - 5.0, 0, pinkBottom + 0.6);
+    q.quadraticCurveTo(-half * 0.5, pinkBottom + 5.6, -half - 8, pinkBottom + 0.2);
+    q.closePath();
+  };
   crayonPatch(c, pinkBuild, RUBBER_PINK, bodyBox, {
     hatch: RUBBER_PINK_LO, hatchAlpha: 0.46, hatchSpacing: 6.4, hatchSlope: -0.9,
     seed: 37, grainAlpha: 0.34,
   });
   verticalGrain(c, bodyBox, RUBBER_PINK_LO, 0.22, 9.0, 38);
-  sketchStroke(c, (q) => { q.moveTo(-half - 8, pinkBottom); q.lineTo(half + 8, pinkBottom); }, 1.6, RUBBER_PINK_LO, 0.55);
+  sketchStroke(c, (q) => {
+    q.moveTo(-half - 8, pinkBottom + 0.2);
+    q.quadraticCurveTo(-half * 0.5, pinkBottom + 5.6, 0, pinkBottom + 0.6);
+    q.quadraticCurveTo(half * 0.5, pinkBottom - 5.0, half + 8, pinkBottom + 0.4);
+  }, 1.8, RUBBER_PINK_LO, 0.6);
 
   // Wide straight horizontal teal band across the lower middle, hatched, edge to edge.
   const bandPts = wobblePts([
