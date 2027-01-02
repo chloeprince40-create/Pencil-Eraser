@@ -2,7 +2,7 @@
 // effect names, volume clamping and safe no-op calls when no AudioContext exists (as in Node).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { audio, TRACK_NAMES, SFX_NAMES, trackDefinition } from "../audio-manager.js";
+import { audio, TRACK_NAMES, SFX_NAMES, trackDefinition, trackTiming } from "../audio-manager.js";
 
 const WORLD_TRACKS = ["world1", "world2", "world3", "world4", "world5", "world6"];
 
@@ -67,7 +67,43 @@ test("calls are safe with no AudioContext (Node)", () => {
   assert.equal(audio.track, "menu", "an unknown track falls back to the menu track");
 });
 
-// Melody shape: each loop is a 32-step line in a singable range, and it has rests to breathe.
+// The menu loop used to sound bugged because its pad chords were held for 7.2 beats: every chord
+// rang on top of the next one and across the loop point. One loop is 32 eighth-note steps, so every
+// note must stop before the next note of its own kind starts and before the loop wraps around.
+test("no note in any track rings past the next one or across the loop point", () => {
+  for (const n of TRACK_NAMES) {
+    const t = trackDefinition(n);
+    const tm = trackTiming(t);
+    assert.ok(tm.pad < tm.bar, `${n} pad (${tm.pad.toFixed(3)}s) is shorter than a bar (${tm.bar.toFixed(3)}s)`);
+    assert.ok(Math.abs(tm.loop - tm.bar * 4) < 1e-9, `${n} loop is four bars`);
+    for (let b = 0; b < 4; b++) {
+      const start = b * tm.bar;
+      assert.ok(start + tm.pad <= (b + 1) * tm.bar + 1e-9, `${n} bar ${b + 1} chord ends before the next one`);
+    }
+    const lines = [
+      [t.mel, tm.mel, "melody"],
+      [t.melB, tm.mel, "melody B"],
+      [t.bass, tm.bass, "bass"],
+      [t.arp, tm.arp, "arp"],
+    ];
+    for (const [line, dur, label] of lines) {
+      if (!line) continue;
+      for (let step = 0; step < line.length; step++) {
+        if (!line[step]) continue;
+        assert.ok(step * tm.step + dur <= tm.loop + 1e-9, `${n} ${label} step ${step} ends before the loop point`);
+      }
+    }
+    assert.ok(24 * tm.step + tm.pad <= tm.loop + 1e-9, `${n} last chord of the loop stops before the loop point`);
+  }
+});
+
+test("the menu loop is clean: chords and stabs never overlap", () => {
+  const t = trackDefinition("menu");
+  const tm = trackTiming(t);
+  assert.ok(tm.pad <= tm.bar, "menu chord lasts one bar at most");
+  assert.ok(tm.stab <= tm.step * 3, "menu stab stops before the next stab starts");
+});
+
 test("every track has a 32-step singable melody that rests between phrases", () => {
   for (const n of TRACK_NAMES) {
     const t = trackDefinition(n);
