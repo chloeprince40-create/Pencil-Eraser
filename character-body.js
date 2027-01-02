@@ -4,7 +4,7 @@ import { TOOL_ANCHORS } from './theme.js';
 import {
   INK, WOOD, WOOD_LO, WOOD_HI, GRAPHITE, RUBBER, RUBBER_HI, RUBBER_PINK, RUBBER_PINK_LO,
   clamp, num, inked, facet, detailLine, rrectPath, pathPoly, pathSmooth, wobblePts, limbArc,
-  crayonShape, sketchStroke, hash01, sketchFrame,
+  crayonShape, crayonPatch, sketchStroke, hash01, sketchFrame,
 } from './character-kit.js';
 import { sticker, topper } from './character-wardrobe.js';
 import { glove, shoe } from './character-outfits.js';
@@ -20,7 +20,7 @@ const CLIP_REST = { x: 56, y: -56 };
 // Each body has its own silhouette. Values are local units, feet at y = 0, up the negative y axis.
 // `crown` is the top of the paint / pink section, `top` the paint top, `wood` the lead base.
 const PENCIL_BODIES = {
-  hb: { label: 'Hex', half: 34, width: 34, crown: -185, top: -136, wood: -170, decal: -80, hip: 12, foot: 22, bottom: -40, halfBottom: 31 },
+  hb: { label: 'Hex', half: 34, width: 34, crown: -185, top: -136, wood: -165, decal: -80, hip: 12, foot: 22, bottom: -40, halfBottom: 31 },
   mech: { label: 'Clicker', half: 24, width: 24, crown: -176, top: -132, wood: -154, decal: -78, hip: 11, foot: 20, bottom: -38, halfBottom: 22, clip: true },
   carpenter: { label: 'Flat', half: 31, width: 31, crown: -182, top: -134, wood: -158, decal: -79, hip: 13, foot: 24, bottom: -40, halfBottom: 29, flat: true },
   colour: { label: 'Crayon', half: 30, width: 30, crown: -168, top: -128, wood: -146, decal: -81, hip: 12, foot: 23, bottom: -40, halfBottom: 28, blunt: true },
@@ -119,18 +119,18 @@ function coneBuild(half, top, leadBase, leadW, seed) {
   };
 }
 
-// Bold triangular graphite tip, wide at its base and rounded only at the very point.
+// Bold triangular graphite wedge. Its sides continue the cone's straight taper to the point, so the
+// point is rounded only at the very tip.
 function leadBuild(leadW, leadBase, crown, seed) {
   const f = sketchFrame();
-  const w = (i, k) => (hash01(i + k, seed, f) - 0.5) * 1.0;
-  const midY = (leadBase + crown) / 2;
+  const w = (i, k) => (hash01(i + k, seed, f) - 0.5) * 0.8;
   const tipY = crown;
   return (q) => {
-    q.moveTo(-leadW + w(1, 0), leadBase + 1);
-    q.lineTo(-3.4 + w(3, 4), tipY + 3.0);
-    q.quadraticCurveTo(0, tipY, 3.4 + w(4, 4), tipY + 3.0);
-    q.lineTo(leadW + w(6, 0), leadBase + 1);
-    q.quadraticCurveTo(0, leadBase - 2.2, -leadW + w(1, 0), leadBase + 1);
+    q.moveTo(-leadW + w(1, 0), leadBase + 0.5);
+    q.lineTo(-2.0 + w(3, 4), tipY + 2.2);
+    q.quadraticCurveTo(0, tipY, 2.0 + w(4, 4), tipY + 2.2);
+    q.lineTo(leadW + w(6, 0), leadBase + 0.5);
+    q.quadraticCurveTo(0, leadBase - 3.0, -leadW + w(1, 0), leadBase + 0.5);
     q.closePath();
   };
 }
@@ -163,40 +163,45 @@ function moBodyPts(b) {
   ];
 }
 
-// Two short, wide folded corner flaps on the top corners of the block: a cream folded triangle
-// pointing out to the side, a pink inner triangle and a fold line along the outer edge.
+// Two wide, short folded corner flaps over the top corners of the block: a cream folded triangle
+// whose long inner edge (about 40% of the head width) runs up the corner from the pink top, with the
+// tip pointing up and out at 45 degrees. A soft pink hatched sliver runs along the inner edge, and a
+// fold line runs along that diagonal.
 function moFlap(c, side, half, top, b, detail) {
   const e = b.ear ?? 1;
   const seed = 31 + (side > 0 ? 7 : 0);
   const s = side;
-  // Wide base along the top corner: inner point on the top edge, outer point just down the side.
-  const basePts = [
-    [s * (half - 16), top + 1.5],
-    [s * (half + 22 * e), top - 8 * e],
-    [s * (half + 3 * e), top + 12 * e],
-  ];
-  const pts = wobblePts(basePts, 0.9, seed);
+  const C = [s * (half + 2 * e), top + 9 * e];      // lower end of the fold, over the pink top corner
+  const A = [s * (half - 22 * e), top - 18 * e];    // upper end of the fold, up and in
+  const B = [s * (half + 18 * e), top - 9 * e];     // outer point, up and out at 45 degrees
+  const pts = wobblePts([C, B, A], 0.9, seed);
   const xs = pts.map((pt) => pt[0]);
   const ys = pts.map((pt) => pt[1]);
   const minX = Math.min(...xs), minY = Math.min(...ys);
-  const box = [minX - 3, minY - 3, Math.max(...xs) - minX + 6, Math.max(...ys) - minY + 6];
+  const maxX = Math.max(...xs), maxY = Math.max(...ys);
+  const box = [minX - 3, minY - 3, maxX - minX + 6, maxY - minY + 6];
+  // Mostly cream fill, a little crayon hatch, thick dark-brown outline.
   crayonShape(c, pts, RUBBER, {
-    smooth: false, sharp: true, weight: 4.2, hi: RUBBER_HI, lo: '#D9C6A2', hatch: '#C9A77E',
+    smooth: false, sharp: true, weight: 4.0, hi: RUBBER_HI, lo: '#D9C6A2', hatch: '#C9A77E',
     bbox: box, seed, grainAlpha: 0.34, hatchAlpha: 0.2, hatchSpacing: 8,
   });
-  // Pink inner triangle, scaled slightly toward the corner so a cream rim stays all round.
-  const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3;
-  const cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
-  const inner = pts.map((pt) => [cx + (pt[0] - cx) * 0.5, cy + (pt[1] - cy) * 0.5]);
-  inner[0] = [inner[0][0] + s * 1.5, inner[0][1] + 0.8];
-  crayonShape(c, inner, RUBBER_PINK, { smooth: false, sharp: true, weight: 0, bbox: box, seed: seed + 2, grainAlpha: 0.3, hatch: RUBBER_PINK_LO, hatchAlpha: 0.45, hatchSpacing: 6.2 });
-  sketchStroke(c, (q) => pathPoly(q, inner, true), 2.0, INK, 0.7);
+  // Soft pink hatched sliver along the inner edge (C toward A), inside the triangle.
+  const ex = A[0] - C[0], ey = A[1] - C[1];
+  const el = Math.hypot(ex, ey) || 1;
+  let nx = -ey / el, ny = ex / el;
+  if ((B[0] - C[0]) * nx + (B[1] - C[1]) * ny < 0) { nx = -nx; ny = -ny; }
+  const along = (t, off) => [C[0] + ex * t + nx * off, C[1] + ey * t + ny * off];
+  const sliver = [along(0.14, 1.0), along(0.78, 1.0), along(0.7, 5.6), along(0.2, 4.8)];
+  c.save();
+  c.globalAlpha *= 0.8;
+  crayonPatch(c, (q) => pathPoly(q, sliver, true), RUBBER_PINK, box, {
+    hatch: RUBBER_PINK_LO, hatchAlpha: 0.5, hatchSpacing: 5.4, seed: seed + 2, grainAlpha: 0.3,
+  });
+  c.restore();
   if (detail >= 2) {
-    // Fold line along the outer edge of the folded flap.
-    detailLine(c, (q) => {
-      q.moveTo(s * (half - 13), top + 1);
-      q.lineTo(s * (half + 20 * e), top - 6.5 * e);
-    }, 1.8, INK, 0.5);
+    // Fold line along the diagonal, just inside the inner edge.
+    const f1 = along(0.03, 1.6), f2 = along(0.95, 1.6);
+    detailLine(c, (q) => { q.moveTo(f1[0], f1[1]); q.lineTo(f2[0], f2[1]); }, 1.6, '#8A6A4A', 0.55);
   }
 }
 
