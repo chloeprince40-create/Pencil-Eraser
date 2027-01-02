@@ -57,7 +57,7 @@ function drawTilly(c, look, body, p, detail, time, opts) {
   const hip = body.hip;
   const foot = body.foot;
   const leadBase = body.wood;
-  const leadW = Math.max(8, half * 0.52);
+  const leadW = Math.max(8, half * 0.6);
   const faceY = PENCIL_FACE;
   const lean = clamp(num(p.lean, 0), -30, 30);
   const hands = handPoints('pencil', p, lean, detail);
