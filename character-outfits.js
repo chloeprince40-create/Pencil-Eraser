@@ -57,7 +57,7 @@ export function glove(c, x, y, angle, shape = 'open', detail = 3, scale = 0.88, 
 // The hand in hand-local units: cuff behind, one silhouette, a thumb crease and a shine.
 function drawGloveBody(c, shape, st, detail, style = 'white') {
   // The cuff peeks out under the pocket: drawn first, so the hand covers its top edge.
-  inked(c, (q) => q.roundRect(-9.0, PALM.bottom - 3.4, 18.0, 7.6, 3.4), st.cuff || st.fill, OUTLINE * 0.34);
+  inked(c, (q) => q.roundRect(-8.2, PALM.bottom - 2.2, 16.4, 5.6, 2.8), st.cuff || st.fill, OUTLINE * 0.3);
   c.beginPath();
   glovePath(c, shape);
   c.closePath();
@@ -160,21 +160,19 @@ export function shoe(c, x, y, dir, colour = TEAL, detail = 3, style = 'classic',
   if (style === 'skates') { skate(c, x, y, dir, detail, time); return; }
   if (style === 'clown') { clownShoe(c, x, y, dir, detail); return; }
   const upper = (q) => {
-    q.moveTo(-15.4, -5.8);
-    q.quadraticCurveTo(-17.0, -14.4, -13.6, -17.0);
-    q.quadraticCurveTo(-10.0, -19.4, -4.0, -18.4);
-    q.quadraticCurveTo(2.4, -17.2, 7.2, -14.0);
-    q.quadraticCurveTo(12.2, -11.2, 15.2, -9.6);
-    q.quadraticCurveTo(18.8, -7.6, 17.4, -4.6);
-    q.lineTo(16.4, -4.0);
-    q.lineTo(-15.4, -4.0);
+    q.moveTo(-15.0, -7.6);
+    q.quadraticCurveTo(-16.6, -19.0, -12.4, -21.2);
+    q.quadraticCurveTo(-8.4, -23.2, -2.6, -22.0);
+    q.quadraticCurveTo(3.0, -20.6, 8.0, -17.0);
+    q.quadraticCurveTo(13.0, -13.4, 16.4, -11.6);
+    q.quadraticCurveTo(19.4, -9.8, 18.0, -7.0);
     q.closePath();
   };
   const sole = (q) => {
-    q.moveTo(-16.6, -5.4);
-    q.quadraticCurveTo(-18.6, -2.6, -15.8, -1.0);
-    q.quadraticCurveTo(0, 0.6, 16.2, -1.2);
-    q.quadraticCurveTo(19.0, -2.6, 17.0, -5.2);
+    q.moveTo(-16.8, -8.4);
+    q.quadraticCurveTo(-20.0, -3.6, -16.2, -1.4);
+    q.quadraticCurveTo(0, 0.8, 17.2, -1.6);
+    q.quadraticCurveTo(20.4, -3.6, 18.2, -8.2);
     q.closePath();
   };
   c.save();
@@ -186,45 +184,54 @@ export function shoe(c, x, y, dir, colour = TEAL, detail = 3, style = 'classic',
     c.beginPath();
     upper(c);
     c.clip();
-    // A lit top face and a shadow under the instep: two facets, no gradients.
     facet(c, (q) => {
-      q.moveTo(-15, -17);
-      q.lineTo(-2, -17.6);
-      q.lineTo(6, -14.6);
-      q.lineTo(-15, -11.0);
+      q.moveTo(-15, -21);
+      q.lineTo(-2, -21.6);
+      q.lineTo(8, -17.4);
+      q.lineTo(-15, -13.0);
       q.closePath();
-    }, 'rgba(255,255,255,0.18)');
+    }, 'rgba(255,255,255,0.16)');
     facet(c, (q) => {
-      q.moveTo(-15, -6);
-      q.lineTo(17, -6);
-      q.lineTo(17, -4);
-      q.lineTo(-15, -4);
+      q.moveTo(-15, -9);
+      q.lineTo(18, -9);
+      q.lineTo(18, -7);
+      q.lineTo(-15, -7);
       q.closePath();
-    }, 'rgba(0,0,0,0.14)');
+    }, 'rgba(0,0,0,0.12)');
     c.restore();
   }
+  // The white toe box: the sheet's shoes are white at the front and coloured at the ankle.
+  facet(c, (q) => {
+    q.moveTo(6.0, -7.2);
+    q.quadraticCurveTo(13.0, -13.4, 16.4, -11.6);
+    q.quadraticCurveTo(19.4, -9.8, 18.0, -7.0);
+    q.closePath();
+  }, '#FFFCF4');
+  detailLine(c, (q) => {
+    q.moveTo(6.0, -7.2);
+    q.quadraticCurveTo(12.0, -12.0, 16.4, -11.6);
+  }, 1.9, INK, 0.75);
   inked(c, sole, '#FFFCF4', OUTLINE * 0.72);
   if (detail >= 2) {
-    // The ankle collar: a cream pad with its own edge, so the shoe reads as a sneaker at 40 px.
+    // The ankle pad, one side stripe and one lace.
     facet(c, (q) => {
-      q.moveTo(-14.0, -14.4);
-      q.quadraticCurveTo(-12.6, -19.6, -7.4, -19.0);
-      q.quadraticCurveTo(-4.6, -18.6, -3.6, -16.4);
-      q.quadraticCurveTo(-9.0, -12.8, -14.0, -14.4);
+      q.moveTo(-13.6, -17.6);
+      q.quadraticCurveTo(-12.0, -23.4, -5.6, -22.6);
+      q.quadraticCurveTo(-2.6, -22.2, -1.4, -20.0);
+      q.quadraticCurveTo(-7.6, -15.8, -13.6, -17.6);
       q.closePath();
     }, '#FFFCF4');
     detailLine(c, (q) => {
-      q.moveTo(-14.0, -14.4);
-      q.quadraticCurveTo(-9.0, -12.8, -3.6, -16.4);
-    }, 1.6, INK, 0.5);
-    // One cream stripe along the side, and a single lace tick.
+      q.moveTo(-13.6, -17.6);
+      q.quadraticCurveTo(-7.6, -15.8, -1.4, -20.0);
+    }, 1.7, INK, 0.55);
     detailLine(c, (q) => {
-      q.moveTo(-8.4, -10.6);
-      q.quadraticCurveTo(2.0, -12.4, 11.0, -8.2);
-    }, 2.6, '#FFF7E6', 0.92);
+      q.moveTo(-8.0, -13.4);
+      q.quadraticCurveTo(0.6, -15.2, 6.0, -11.0);
+    }, 2.4, 'rgba(255,255,255,0.55)', 0.9);
     detailLine(c, (q) => {
-      q.moveTo(-4.6, -15.4);
-      q.lineTo(-1.0, -14.2);
+      q.moveTo(-5.0, -20.0);
+      q.lineTo(-1.0, -18.6);
     }, 1.7, INK, 0.5);
   }
   c.restore();

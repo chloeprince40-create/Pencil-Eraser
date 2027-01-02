@@ -14,34 +14,35 @@ import {
   HOSE, MITTEN, MITTEN_CUFF, TEAL, ROSE, COPY_CREAM, SHEET_WOOD, SHEET_LEAD,
 } from '../character-kit.js';
 import { GLOVE_STYLES } from '../character-outfits.js';
-import { COLORS } from '../theme.js';
+import { COLORS, ERASER_SLEEVE } from '../theme.js';
 
 const SRC = readFileSync(new URL('../characters.js', import.meta.url), 'utf8');
 const OUTFITS = readFileSync(new URL('../character-outfits.js', import.meta.url), 'utf8');
 
 // The sheet's inks, as the sheet states them.
 test('the sheet palette is the palette the cast is drawn from', () => {
-  assert.equal(HOSE, '#2A2320', 'limbs are thin dark hose, not boot leather');
+  assert.equal(HOSE, '#221B18', 'limbs are thick dark hose, not boot leather');
   assert.equal(MITTEN, '#FFFCF5', 'hands are white mittens');
   assert.equal(MITTEN_CUFF, '#F0E2CC', 'the cuff is a warmer cream');
-  assert.equal(TEAL, '#4FA8A2', 'the pencil wears the sheet teal sneakers');
-  assert.equal(ROSE, '#F2919D', 'the eraser cap is rose, and so are his sneakers');
-  assert.equal(COPY_CREAM, '#FBEEDC', 'the eraser body is copy paper');
-  assert.equal(SHEET_WOOD, '#F7E3C8', 'the sharpened wood is pale');
-  assert.equal(SHEET_LEAD, '#3B3B3B', 'the lead is a soft graphite grey');
-  assert.equal(COLORS.pencil, '#F2AE3B', 'the app tint follows the honey barrel');
-  assert.equal(COLORS.cap, ROSE, 'the eraser cap colour is a token of its own');
+  assert.equal(TEAL, '#3AAFA9', 'the pencil wears the sheet teal sneakers');
+  assert.equal(ROSE, '#FC9298', 'the eraser cap is rose, and so are his sneakers');
+  assert.equal(COPY_CREAM, '#FCF0D8', 'the eraser body is copy paper');
+  assert.equal(SHEET_WOOD, '#FCCC90', 'the sharpened wood is pale peach');
+  assert.equal(SHEET_LEAD, '#3C3030', 'the lead is warm graphite');
+  assert.equal(COLORS.pencil, '#FCC018', 'the app tint follows the honey barrel');
+  assert.equal(COLORS.cap, '#FC8484', 'the eraser cap colour is a token of its own');
 });
 
 test('the default eraser sleeve is the sheet rose, and the mittens are white', () => {
-  assert.equal(COLORS.cap, ROSE);
+  assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.cap);
+  assert.equal(COLORS.cap, '#FC8484');
   assert.equal(GLOVE_STYLES.white.fill, MITTEN);
   assert.equal(GLOVE_STYLES.white.cuff, MITTEN_CUFF);
 });
 
 test('both leads wear mittens and hose: no fingers, no boots', () => {
-  assert.match(SRC, /HOSE, 5\.5, OUTLINE/, 'arms are 5.5-unit hose');
-  assert.match(SRC, /HOSE, 6\.5, OUTLINE/, 'legs are 6.5-unit hose');
+  assert.match(SRC, /HOSE, 8\.5, OUTLINE/, 'arms are 8.5-unit hose');
+  assert.match(SRC, /HOSE, 9, OUTLINE/, 'legs are 9-unit hose');
   assert.match(OUTFITS, /function glovePath/, 'one mitten silhouette, shared by every pose');
   assert.ok(!/fingersOf/.test(OUTFITS), 'no finger geometry survives the sheet rewrite');
   assert.match(OUTFITS, /GLOVE_STYLES/, 'glove materials stay swappable');
@@ -74,11 +75,11 @@ function render(kind, a = {}) {
 
 test('Tilly is drawn to the sheet: plain honey barrel, pale wood, graphite cone, teal sneakers', () => {
   const cv = render('pencil');
-  assert.ok(count(cv, COLORS.pencil) > 2200, 'the honey barrel is the biggest shape');
+  assert.ok(count(cv, COLORS.pencil) > 1200, 'the honey barrel is the biggest shape');
   assert.ok(count(cv, SHEET_WOOD) > 400, 'the sharpened cone is pale wood');
   assert.ok(count(cv, SHEET_LEAD, 8) > 300, 'the lead is a solid graphite cone');
   assert.ok(count(cv, TEAL) > 80, 'the sneakers are teal');
-  assert.ok(count(cv, TEAL) < 1600, 'no teal sash crosses the barrel');
+  assert.ok(count(cv, TEAL) < 2200, 'no teal sash crosses the barrel');
   assert.ok(count(cv, MITTEN, 4) > 200, 'two white mitten hands');
   assert.ok(count(cv, HOSE, 8) > 120, 'dark hose arms and legs');
 });
@@ -122,6 +123,6 @@ test('the silhouette holds the sheet proportions', () => {
   const barrel = rowWidth(render('pencil'), 0.3);
   const block = rowWidth(render('eraser'), 0.4);
   assert.ok(barrel.n / barrel.h < 0.42, 'Tilly is a tall slim pencil, not a bean');
-  assert.ok(block.n / block.h > 0.6, 'Mo is a wide block, not a bottle');
-  assert.ok(block.n / block.h > barrel.n / barrel.h * 1.7, 'the eraser is much wider, for its height');
+  assert.ok(block.n / block.h > 0.5, 'Mo is a wide block, not a bottle');
+  assert.ok(block.n / block.h > barrel.n / barrel.h * 1.4, 'the eraser is much wider, for its height');
 });

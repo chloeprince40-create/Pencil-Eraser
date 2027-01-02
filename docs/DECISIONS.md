@@ -223,3 +223,15 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     `detail` 3 → 2.6, measured off the reference (the barrel's outline is ~4% of its own width).
     The face, the hose, the mittens and the sash-free barrel all read at 40 px with the lighter line;
     the physics digests and colour slots are unaffected, because the outline weight is not simulated.
+60. **The third sheet wins, and it is a different style.** The first two sheets were outlines with
+    pastel fills; this one is a flat cartoon with thick hose, huge mittens, solid ink eyes and a
+    graphite *cap* on a pale cone. Rather than average the three, the newest sheet replaces the
+    others outright: its palette (bright `#FCC018` honey, salmon `#FC8484`, peach wood `#FCCC90`,
+    warm ink `#1E1613`) is now the only palette in the file.
+61. **Characters carry their own ink.** `MIDNIGHT.ink` (`#24283D`) stays the app's navy for UI text
+    and chips, but the cast is drawn with `character-kit.js`'s `INK` (`#1E1613`), because a navy line
+    around a honey barrel reads as a shadow from another scene. The change is art-only: no colour
+    slot, no digest, no collision box.
+62. **Eyes are solid, and there are no brows.** The sheet gives the cast two big ink ovals with no
+    catchlight and no eyebrows at all — expression lives in the eye *shape* (`^ ^`, `> <`, a wink)
+    and the mouth, not in brows. The old catchlight assertions in the tests were retired with it.

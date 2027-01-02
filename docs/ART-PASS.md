@@ -46,36 +46,35 @@ are 3 above 64 px, 2 above 32, 1 below), row 3 is every glove pose — `open`, `
 
 # The sheet is the authority
 
-The reference sheet the user supplied is the cast's art authority, ahead of every earlier written
-description. It has been redrawn once since: the first sheet was a busy, sash-and-band design, the
-current one is flat and simple, and **the current sheet wins**. If a paragraph below disagrees with
-`art-pass/reference-sheet.png`, the sheet wins.
+The reference sheet the user supplies is the cast's art authority, ahead of every written
+description and ahead of every earlier sheet. It has been redrawn three times; the current sheet —
+bright yellow pencil, salmon eraser, thick black hose, big white mittens — is the one the build
+matches, and it is committed at `art-pass/reference-sheet.png`.
 
 | Area | Sheet |
 |------|-------|
-| Pencil body | A plain honey barrel, taller than wide (0.62), shoulders barely narrower than the foot, one soft horizontal ramp — lit left, shaded right. **No sash, no band, no stripes.** |
-| Pencil tip | A pale wood cone with a shallow three-scallop hem across the barrel, then one smaller graphite nib: the nib's base is ~62% of the wood's top, and the lead is a soft `#3B3B3B`, not black |
-| Limbs | Thin dark hose — 5.5 units on the arms, 6.5 on the legs, rim at 0.4 of the body outline — passing *behind* the body, so no ink pocket shows at the shoulder |
-| Hands | A white mitten: one pocket, one thumb bump, a turned-back cream cuff, one crease. No fingers anywhere |
-| Feet | Small sneakers: a chunky coloured upper, a white sole that wraps up over the toe, a white ankle pad, one side stripe, one lace |
-| Eraser body | One soft pill, copy paper below and a rose cap over the top 40%, with a shallow bowed colour break in ink. **No band, no ears, no label.** |
-| Faces | Two solid ink ovals with one catchlight, two rose cheek dots, no brows unless a pose asks, a small open mouth with a tongue |
-| Palette | Honey `#F2AE3B`, wood `#F7E3C8`, lead `#3B3B3B`, hose `#2A2320`, mitten `#FFFCF5`, teal `#4FA8A2`, rose `#F2919D`, copy paper `#FBEEDC` |
+| Pencil body | A plain bright barrel (58 units wide, 94 tall), a soft horizontal ramp from `#FDD24F` through `#FCC018` to `#E8890A`. No sash, band, stripe or decal. |
+| Pencil tip | Half the pencil's height: a pale peach wood cone (`#FCCC90`) whose hem is a sharp **W** across the barrel, then a big graphite cap (`#3C3030`) that continues the cone's own taper to a rounded point — its base is the cone's width, not a small nib. |
+| Eraser body | One slab (72 wide, 100 tall, 20-unit corners): salmon cap over the top 34% with a straight colour break, copy paper below. No band, ears or label. |
+| Limbs | Thick near-black hose — 8.5 units on the arms, 9 on the legs — drawn *behind* the body, with the mitten in front of it. |
+| Hands | A big white mitten (scale 1.0 of the shared glove path): one pocket, a thumb bump, a narrow cream cuff. No fingers. |
+| Feet | A chunky sneaker 22 units tall: a coloured upper, a big white toe box, a white sole and a white ankle pad. |
+| Faces | Two large solid ink ovals — no catchlight, no sclera — a wide open mouth with a big tongue, two cheeks on the eraser only. **No brows anywhere.** |
+| Ink | A warm near-black `#1E1613`, 4 units on the body, 2.6 on detail (the sheet's line is ~4% of the barrel). |
 
-The expression set follows the sheet's own grid: the resting open smile, `^ ^` closed happy eyes,
+The expression set follows the sheet's own grid: the resting open smile, `^ ^` happy eyes,
 `> <` squeeze, a one-eye wink (left eye shut, right eye open), the small `o` of surprise, and the
 walk / cheer / draw-on-the-floor / wipe poses.
 
 Structural consequences, recorded in `docs/DECISIONS.md`:
 
 * the eraser's cap **is** his sleeve, so the customiser's seven sleeves tint the cap and the default
-  `pearl` is the sheet rose (`COLORS.cap`);
-* the pencil's barrel widened from 50 to 58 units and the eraser's pill narrowed from 92 to 78, both
-  to the sheet's proportions — the collision boxes are untouched, since they were never the art;
-* the character outline dropped from 5 to 4 units (detail 3 → 2.6), because the sheet's line is
-  thinner than the old pass's.
+  `pearl` is the sheet salmon (`COLORS.cap`);
+* the characters carry their own ink colour (`character-kit.js` `INK`) instead of the app's navy,
+  because the sheet's line is warm black;
+* the pencil's barrel is 58 wide, the eraser's slab 72; the tip is half the pencil's height and the
+  graphite is a cap, not a nib.
 
 `art-pass/sheet-match.png` is the pose board, `art-pass/sheet-compare.png` stacks the reference over
 this build, and `scripts/preview-sheet.mjs` draws both. `tests/sheet-match.test.mjs` holds the
-palette, the mitten and no-fingers rules, the "no sash, no band" rule and the two silhouettes, so the
-cast cannot drift.
+palette, the mitten and no-fingers rules, the "no sash, no band" rule and both silhouettes.

@@ -2,10 +2,11 @@
 import { COLORS, MIDNIGHT } from './theme.js';
 
 export const TAU = Math.PI * 2;
-export const INK = MIDNIGHT.ink;                       // #1B1410
+// The sheet's ink is a warm near-black, not the app's navy: characters get their own line colour.
+export const INK = '#1E1613';
 export const PAPER = '#FFFFFF';
 export const PAPER_HI = '#FFFFFF';
-export const OUTLINE = MIDNIGHT.outline.character;     // 5 units on characters and hazards
+export const OUTLINE = MIDNIGHT.outline.character;     // 4 units on characters and hazards
 export const DETAIL_W = MIDNIGHT.outline.detail;              // 3 units on inner detail
 export const GLOVE = MIDNIGHT.glove;
 export const BOOT = MIDNIGHT.boot;
@@ -13,21 +14,21 @@ export const SOLE = '#3A2318';
 export const LIMB = '#FFE9C6';   // short arms and legs share the warm cream of the mitten hands
 // The painted sheet: dark rubber-hose limbs, white mittens, a teal sash and band, copy-paper cream
 // and a dusty rose rubber. These are the sheet's own colours, not the earlier pastel set.
-export const HOSE = '#2A2320';
+export const HOSE = '#221B18';
 export const MITTEN = '#FFFCF5';
 export const MITTEN_CUFF = '#F0E2CC';
 export const MITTEN_FOLD = '#F5E9D6';
-export const TEAL = '#4FA8A2';
-export const TEAL_LO = '#38857F';
-export const TEAL_HI = '#6FBDB7';
-export const COPY_CREAM = '#FBEEDC';
-export const COPY_CREAM_LO = '#EEDCC0';
-export const ROSE = '#F2919D';
-export const ROSE_LO = '#DD7A88';
-export const ROSE_HI = '#F8B6BE';
-export const SHEET_WOOD = '#F7E3C8';
-export const SHEET_WOOD_LO = '#E8CDA6';
-export const SHEET_LEAD = '#3B3B3B';
+export const TEAL = '#3AAFA9';
+export const TEAL_LO = '#27908B';
+export const TEAL_HI = '#6FC9C3';
+export const COPY_CREAM = '#FCF0D8';
+export const COPY_CREAM_LO = '#EFDCC0';
+export const ROSE = '#FC9298';
+export const ROSE_LO = '#EE6A72';
+export const ROSE_HI = '#FFA8AE';
+export const SHEET_WOOD = '#FCCC90';
+export const SHEET_WOOD_LO = '#E9AF72';
+export const SHEET_LEAD = '#3C3030';
 export const WOOD = '#E8C39A';
 export const WOOD_LO = '#C2946A';
 export const GRAPHITE = '#3B3543';
