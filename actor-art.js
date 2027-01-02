@@ -86,68 +86,24 @@ function drawChase(c, a, ox, oy, t) {
   }
   const top = oy + 0.4 * t;
   const h = 10.6 * t;
-  // Level 2's set piece: a big, friendly grumpy sharpener that rolls in from the left. It used to
-  // be a dark brown gradient slab that read as a messy notebook; now it is flat teal metal with
-  // a clear face, a silver blade plate with cream teeth, a turning crank and wood curls.
-  const left = x - 2.3 * t, right = x;
-  const bodyW = right - left;
-  // Two little wheels peeking out under the body so it reads as a machine on the move.
-  for (const wx of [left + bodyW * 0.3, left + bodyW * 0.72]) {
-    c.beginPath(); c.arc(wx, oy + 11.05 * t, 0.34 * t, 0, TAU);
-    c.fillStyle = MIDNIGHT.plum; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
-    c.beginPath(); c.arc(wx, oy + 11.05 * t, 0.12 * t, 0, TAU);
-    c.fillStyle = MIDNIGHT.cream; c.fill();
+  // The sharpener's grinding face, with a chute behind it.
+  const grad = c.createLinearGradient(x - 2.2 * t, 0, x, 0);
+  grad.addColorStop(0, '#3B3129');
+  grad.addColorStop(1, '#6E5C4A');
+  roundRect(c, x - 2.2 * t, top, 2.2 * t, h, 0.5 * t, grad);
+  roundRect(c, x - 0.45 * t, top, 0.45 * t, h, 0.12 * t, MIDNIGHT.dustyBlue);
+  // Teeth: three square bites cut out of the face.
+  for (let i = 0; i < 9; i++) {
+    const ty = top + (i + 0.35) * 1.12 * t;
+    const wobble = Math.sin((a.t || 0) * 9 + i) * 0.06 * t;
+    roundRect(c, x - 0.1 * t + wobble, ty, 0.3 * t, 0.55 * t, 0.06 * t, MIDNIGHT.cream, INK, 1.5);
   }
-  // The body: rounded teal housing with two flat shade panels (no gradients, no clipping).
-  roundRect(c, left, top, bodyW, h - 0.25 * t, 0.5 * t, MIDNIGHT.teal, INK, OUTLINE);
-  roundRect(c, left + bodyW * 0.76, top + 0.5 * t, bodyW * 0.16, h - 1.4 * t, 0.2 * t, '#25655C', null);
-  roundRect(c, left + bodyW * 0.1, top + 0.5 * t, bodyW * 0.07, h * 0.38, 0.14 * t, '#4FA091', null);
-  // The silver blade plate on the front face, with the dark slot and cream teeth facing right.
-  const plateX = right - 0.78 * t, plateY = top + 5.6 * t, plateW = 0.7 * t, plateH = 4.2 * t;
-  roundRect(c, plateX, plateY, plateW, plateH, 0.18 * t, MIDNIGHT.dustyBlue, INK, OUTLINE);
-  roundRect(c, plateX + 0.14 * t, plateY + 0.22 * t, plateW * 0.34, plateH - 0.44 * t, 0.1 * t, '#2B3B54', null);
-  for (let i = 0; i < 7; i++) {
-    const ty = plateY + 0.42 * t + i * 0.5 * t;
-    const wobble = Math.sin((a.t || 0) * 9 + i) * 0.04 * t;
-    roundRect(c, plateX + plateW - 0.28 * t + wobble, ty, 0.3 * t, 0.34 * t, 0.07 * t, MIDNIGHT.cream, INK, 1.6);
-  }
-  // The crank handle on top, turning as it rolls.
-  const crankA = (a.t || 0) * 5;
-  const crankX = left + bodyW * 0.42, crankY = top - 0.34 * t;
-  line(c, { x: crankX, y: top + 0.1 * t }, { x: crankX, y: crankY }, Math.max(2, 0.13 * t), INK);
-  c.beginPath(); c.arc(crankX, crankY, 0.18 * t, 0, TAU);
-  c.fillStyle = MIDNIGHT.mustard; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE * 0.8; c.stroke();
-  const knobX = crankX + Math.cos(crankA) * 0.55 * t, knobY = crankY + Math.sin(crankA) * 0.55 * t;
-  line(c, { x: crankX, y: crankY }, { x: knobX, y: knobY }, Math.max(2, 0.13 * t), MIDNIGHT.mustard);
-  c.beginPath(); c.arc(knobX, knobY, 0.17 * t, 0, TAU);
-  c.fillStyle = MIDNIGHT.tomato; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE * 0.8; c.stroke();
-  // Grumpy face low on the body, level with the players and left of the blade plate: cream eye
-  // whites, ink pupils and brows, so it reads as a creature chasing them rather than a dark wall.
-  const faceX = left + bodyW * 0.32, faceY = top + 7.3 * t;
-  for (const side of [-1, 1]) {
-    const ex = faceX + side * 0.42 * t;
-    c.beginPath(); c.arc(ex, faceY, 0.33 * t, 0, TAU);
-    c.fillStyle = MIDNIGHT.cream; c.fill(); c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
-    c.beginPath(); c.arc(ex + 0.06 * t, faceY + 0.04 * t, 0.15 * t, 0, TAU);
-    c.fillStyle = INK; c.fill();
-    c.beginPath(); c.arc(ex - 0.02 * t, faceY - 0.04 * t, 0.05 * t, 0, TAU);
-    c.fillStyle = '#FFFFFF'; c.fill();
-    // Angry brow: a short ink stroke pointing down toward the middle.
-    line(c, { x: ex + side * 0.34 * t, y: faceY - 0.62 * t }, { x: ex - side * 0.06 * t, y: faceY - 0.4 * t }, Math.max(2, 0.11 * t), INK);
-  }
-  // A wobbly grumble of a mouth, cream on teal so it never reads as a black blot.
-  c.beginPath();
-  c.moveTo(faceX - 0.34 * t, faceY + 0.72 * t);
-  c.quadraticCurveTo(faceX - 0.12 * t, faceY + 0.5 * t, faceX, faceY + 0.72 * t);
-  c.quadraticCurveTo(faceX + 0.12 * t, faceY + 0.92 * t, faceX + 0.34 * t, faceY + 0.66 * t);
-  c.strokeStyle = MIDNIGHT.cream; c.lineWidth = Math.max(2, 0.1 * t); c.lineCap = 'round'; c.stroke();
-  // Wood curls spilling from the chute on the left of the plate.
+  // Wood curls spilling left.
   c.strokeStyle = MIDNIGHT.mustard;
-  c.lineWidth = Math.max(2, t * 0.09);
-  c.lineCap = 'round';
+  c.lineWidth = Math.max(1.5, t * 0.06);
   for (let i = 0; i < 3; i++) {
     c.beginPath();
-    c.arc(left - 0.16 * t - i * 0.3 * t, top + (7.2 + i * 0.85) * t, 0.32 * t, -0.9, 2.2);
+    c.arc(x - 2.5 * t - i * 0.3 * t, oy + (7.4 + i * 0.8) * t, 0.35 * t, -0.6, 2.4);
     c.stroke();
   }
 }
@@ -219,37 +175,34 @@ function drawDrop(c, a, ox, oy, t, reduceMotion) {
     c.restore();
     return;
   }
-  // A rose mug, rim down, on its way to the floor. Flat shapes, a clear handle and a friendly
-  // grumpy face: the old dark coffee rings and plum drip read as black marks a player could not
-  // understand, so they are gone.
+  // A grumpy mug, upside down on the way down.
   const sway = reduceMotion ? 0 : Math.sin((a.t || 0) * 6) * 0.05 * t;
-  const bw = halfW * 0.7, bwH = h * 0.94;
   c.save();
   c.translate(cx + sway, bottom - h / 2);
-  // Handle on the right, drawn first so the cup overlaps its root.
+  roundRect(c, -halfW * 0.7, -h / 2, halfW * 1.4, h, 0.22 * t, MIDNIGHT.rose);
   c.beginPath();
-  c.arc(bw + 0.12 * t, -0.04 * t, 0.28 * t, -Math.PI * 0.46, Math.PI * 0.46);
-  c.strokeStyle = INK; c.lineWidth = Math.max(3, 0.16 * t); c.lineCap = 'round'; c.stroke();
-  c.strokeStyle = MIDNIGHT.rose; c.lineWidth = Math.max(1.4, 0.09 * t); c.stroke();
-  roundRect(c, -bw, -bwH / 2, bw * 2, bwH, 0.2 * t, MIDNIGHT.rose);
-  // A cream rim band along the top edge (the mug is upside down, so it sits at the top).
-  c.save();
+  c.ellipse(halfW * 0.75, 0, 0.26 * t, 0.3 * t, 0, -Math.PI / 2, Math.PI / 2);
+  c.strokeStyle = INK; c.lineWidth = OUTLINE; c.stroke();
+  // Two angry eyes and a drip.
+  c.fillStyle = INK;
+  c.beginPath(); c.arc(-0.22 * t, -0.08 * t, 0.06 * t, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(0.14 * t, -0.08 * t, 0.06 * t, 0, Math.PI * 2); c.fill();
   c.beginPath();
-  c.roundRect(-bw, -bwH / 2, bw * 2, bwH, 0.2 * t);
-  c.clip();
-  c.fillStyle = MIDNIGHT.cream;
-  c.fillRect(-bw, -bwH / 2, bw * 2, 0.16 * t);
+  c.moveTo(0.3 * t, 0.32 * t);
+  c.quadraticCurveTo(0.38 * t, 0.52 * t, 0.3 * t, 0.6 * t);
+  c.fillStyle = MIDNIGHT.plum; c.fill();
   c.restore();
-  roundRect(c, -bw, -bwH / 2, bw * 2, bwH, 0.2 * t, null, INK, OUTLINE);
-  // Two cross eyes (upside down and cross) and a down-turned mouth in cream, never black blobs.
-  for (const dx of [-0.2, 0.2]) {
-    line(c, { x: dx * t - 0.07 * t, y: -0.1 * t }, { x: dx * t + 0.07 * t, y: 0.06 * t }, Math.max(2, 0.05 * t), INK);
-    line(c, { x: dx * t + 0.07 * t, y: -0.1 * t }, { x: dx * t - 0.07 * t, y: 0.06 * t }, Math.max(2, 0.05 * t), INK);
+  // Coffee rings it left on the floor last time round.
+  for (let i = 0; i < 2; i++) {
+    c.save();
+    c.globalAlpha = 0.25;
+    c.strokeStyle = MIDNIGHT.plum;
+    c.lineWidth = Math.max(1, t * 0.04);
+    c.beginPath();
+    c.ellipse(cx + (i ? 0.5 : -0.4) * t, floor - 0.05 * t, 0.34 * t, 0.1 * t, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
   }
-  c.beginPath();
-  c.arc(0, 0.14 * t, 0.13 * t, Math.PI * 0.15, Math.PI * 0.85);
-  c.strokeStyle = INK; c.lineWidth = Math.max(2, 0.045 * t); c.lineCap = 'round'; c.stroke();
-  c.restore();
 }
 
 function drawFly(c, a, ox, oy, t) {
