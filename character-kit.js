@@ -13,13 +13,13 @@ export const PAPER = '#FFFFFF';
 export const PAPER_HI = '#FFF8E8';
 export const OUTLINE = 4.6;                          // character outline weight in local units
 export const DETAIL_W = 2.8;                         // inner detail strokes
-export const GLOVE = '#FBF4E3';                      // cream-white cartoon gloves
-export const BOOT = '#2F8A84';                       // default sneaker canvas (teal)
+export const GLOVE = '#FFFBF2';                      // warm cream-white mitten paws
+export const BOOT = '#2C857D';                       // default sneaker canvas (teal)
 export const SOLE = '#F8EEDD';                       // cream rubber soles
-export const LIMB = '#4A3120';                       // thin dark-brown crayon limbs
-export const WOOD = '#F1D2A6';
-export const WOOD_LO = '#C99562';
-export const WOOD_HI = '#F2D6AA';
+export const LIMB = '#4A3120';                       // thick dark-brown crayon limbs
+export const WOOD = '#EAC490';
+export const WOOD_LO = '#C48F5C';
+export const WOOD_HI = '#F2CFA0';
 export const GRAPHITE = '#3A2C24';
 export const GRAPHITE_HI = '#6F5D50';
 export const FERRULE = '#BFC9D6';
@@ -32,9 +32,9 @@ export const RUBBER_PINK_LO = '#CE6F7C';
 export const RUBBER_PINK_HI = '#F8B8BC';
 export const PENCIL_ERASER = '#F2A0AE';
 export const PENCIL_ERASER_LO = '#C8777F';
-export const TEAL = '#2F8A84';                       // Tilly's band and default sneakers
-export const TEAL_LO = '#226761';
-export const TEAL_HI = '#58B3A9';
+export const TEAL = '#2C857D';                       // Tilly's band and default sneakers
+export const TEAL_LO = '#1C625C';
+export const TEAL_HI = '#57ADA4';
 export const CHEEK = '#EE8C98';
 
 // The Pencil's lead and the line she draws share one colour.
@@ -86,8 +86,8 @@ function grainCanvas() {
     const w = 1 + (rnd() < 0.35 ? 1 : 0);
     const h = 1 + (rnd() < 0.5 ? 1 : 0);
     g.fillStyle = i % 3
-      ? `rgba(74,48,26,${(0.10 + rnd() * 0.22).toFixed(2)})`
-      : `rgba(255,249,230,${(0.22 + rnd() * 0.3).toFixed(2)})`;
+      ? `rgba(104,64,22,${(0.08 + rnd() * 0.18).toFixed(2)})`
+      : `rgba(255,247,224,${(0.20 + rnd() * 0.28).toFixed(2)})`;
     g.fillRect(x, y, w, h);
   }
   // A few short paper fibres: diagonal flecks, never lines across a shape.
@@ -233,8 +233,36 @@ function hatchInside(c, bbox, colour, alpha, spacing, slope, seed) {
   c.restore();
 }
 
-// The main crayon shape: base colour, left light stripe, right soft shade, grain, diagonal hatch,
-// then a sketchy ink outline. `pts` are already wobbled by the caller when needed.
+// Light vertical pencil grain: short strokes running down the shape, never a grey crosshatch.
+export function verticalGrain(c, bbox, colour, alpha, spacing, seed) {
+  const [bx, by, bw, bh] = bbox;
+  const base = c.globalAlpha;
+  c.save();
+  c.strokeStyle = colour;
+  c.lineCap = 'round';
+  let idx = 0;
+  for (let x = bx; x <= bx + bw; x += spacing) {
+    const n = 1 + Math.floor(hash01(idx, seed, 5) * 2);
+    for (let k = 0; k < n; k++) {
+      const h1 = hash01(idx * 7 + k, seed, 11);
+      const h2 = hash01(idx * 7 + k + 31, seed, 11);
+      const y0 = by + h1 * (bh - 14);
+      const len = 10 + h2 * Math.min(30, bh * 0.32);
+      const dx = (hash01(idx, seed + k, 13) - 0.5) * 1.6;
+      c.lineWidth = 0.9 + h2 * 0.9;
+      c.globalAlpha = base * alpha * (0.55 + h1 * 0.45);
+      c.beginPath();
+      c.moveTo(x + dx, y0);
+      c.quadraticCurveTo(x + dx + (h2 - 0.5) * 1.8, y0 + len * 0.5, x + dx + (h1 - 0.5) * 1.2, y0 + len);
+      c.stroke();
+    }
+    idx++;
+  }
+  c.restore();
+}
+
+// The main crayon shape: base colour, optional left light stripe and right shade, grain, hatch or
+// vertical pencil grain, then a sketchy ink outline. `pts` are already wobbled by the caller.
 export function crayonShape(c, pts, colour, opts = {}) {
   const smooth = opts.smooth !== false;
   const weight = opts.weight ?? OUTLINE;
@@ -272,6 +300,10 @@ export function crayonShape(c, pts, colour, opts = {}) {
     }
     if (opts.hatch) {
       hatchInside(c, bbox, opts.hatch, opts.hatchAlpha ?? 0.26, opts.hatchSpacing ?? 5.5, opts.hatchSlope ?? -0.85, seed);
+    }
+    if (opts.vGrain) {
+      const vg = opts.vGrain;
+      verticalGrain(c, bbox, vg.colour || opts.hatch || '#B8791A', vg.alpha ?? 0.32, vg.spacing ?? 7.5, seed + 3);
     }
     if (opts.hi && opts.hatchHi === true) {
       hatchInside(c, bbox, opts.hi, 0.2, 10, -0.85, seed + 19);
@@ -313,7 +345,11 @@ export function crayonPatch(c, build, colour, bbox, opts = {}) {
       c.fillRect(bx, by, bw, bh);
       c.globalAlpha = base;
     }
-    if (opts.hatch) hatchInside(c, bbox, opts.hatch, 0.22, 6.8, -0.85, opts.seed ?? 3);
+    if (opts.hatch) hatchInside(c, bbox, opts.hatch, opts.hatchAlpha ?? 0.22, opts.hatchSpacing ?? 6.8, opts.hatchSlope ?? -0.85, opts.seed ?? 3);
+    if (opts.vGrain) {
+      const vg = opts.vGrain;
+      verticalGrain(c, bbox, vg.colour || opts.hatch || '#B8791A', vg.alpha ?? 0.28, vg.spacing ?? 7.5, (opts.seed ?? 3) + 5);
+    }
     c.restore();
   }
   c.restore();
