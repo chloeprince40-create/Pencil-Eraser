@@ -238,9 +238,9 @@ export function shoe(c, x, y, dir, colour = BOOT, detail = 3, style = 'classic',
       q.quadraticCurveTo(17.0, -12.8, 10.2, -12.6);
       q.quadraticCurveTo(13.4, -7.2, 9.2, -2.2);
       q.closePath();
-    }, '#93603C');
+    }, SOLE);
     // Ankle collar, with the leg disappearing into it.
-    facet(c, (q) => q.roundRect(-11.8, -12.2, 9.6, 4.0, 2.0), '#5E351F');
+    facet(c, (q) => q.roundRect(-11.8, -12.2, 9.6, 4.0, 2.0), colour);
     // The welt: one light stitch line where the leather meets the sole.
     detailLine(c, (q) => {
       q.moveTo(-10.4, -4.9);

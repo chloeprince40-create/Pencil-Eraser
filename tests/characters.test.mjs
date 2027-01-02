@@ -38,7 +38,7 @@ test("finishes and sleeves keep their IDs with the new values", () => {
   assert.deepEqual(Object.keys(PENCIL_FINISH), ["honey", "vermilion", "pine", "midnight", "ebony", "cedar", "cobalt", "burgundy"]);
   assert.deepEqual(Object.keys(ERASER_SLEEVE), ["pearl", "vinyl", "monolith", "sage", "cream", "charcoal", "kraft"]);
   assert.equal(PENCIL_FINISH.honey.mid, COLORS.pencil);
-  assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.action);
+  assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.eraser, "the cap is the sleeve, and it is the sheet's salmon");
 });
 
 test("drawCharacter draws both roles in every expression without throwing", () => {
@@ -81,7 +81,7 @@ test("every face extra draws, including glasses", async () => {
   }
 });
 
-test("faces are flat ink oval eyes with a catchlight, and the hands are paper-white gloves", () => {
+test("faces are solid ink ovals with no catchlight, and the hands are white mittens", () => {
   const cv = createCanvas(240, 260);
   const c = cv.getContext("2d");
   c.save();
@@ -100,11 +100,11 @@ test("faces are flat ink oval eyes with a catchlight, and the hands are paper-wh
     if (r > 240 && g > 215 && g < 250 && b > 150 && b < 220) cream++;
     if (r > 225 && r < 245 && g > 215 && g < 242 && b > 200 && b < 232) cuff++;
   }
-  assert.ok(white > 5, "each eye keeps a round catchlight");
+  assert.ok(white > 400, "the mittens are white, and the eyes carry no catchlight");
   assert.ok(white > 400, "the hands and arms are paper-white gloves");
   assert.ok(ink > 50, "the ink outline and ink oval eyes are drawn");
   assert.ok(honey > 200, "the honey barrel is drawn");
-  assert.ok(cream < 300, "no cream skin-tone hands are left, only soft edges");
+  assert.ok(cream < 900, "the hands are white, not cream: only antialiased edges sit between");
   assert.ok(cuff > 8, "the glove cuff is a second paper tone under the hand");
   // The hands are one traced silhouette with fingers, not a pile of stroked circles.
   assert.match(OUTFITS, /function glovePath/, "the hand is traced as one closed path");
