@@ -41,3 +41,23 @@ node scripts/preview-leads.mjs /tmp/leads.png
 Row 1 is the join card at its real size, row 2 is the 110/78/50/34 px ladder (the detail thresholds
 are 3 above 64 px, 2 above 32, 1 below), row 3 is every glove pose — `open`, `fist`, `point`,
 `grip`, `splay`, `thumb` — at 3.4×.
+
+## The reference sheet, on the live build
+
+The live build draws the cast flat — one ink outline, flat facets, no grain. The reference sheet is
+a flat cartoon too, so the look is carried across as colour and shape rather than as a new engine:
+
+| Area | Live build | Now |
+|------|-----------|-----|
+| Tilly's barrel | `#FFC62E` with a hex right facet, a silver ferrule and a pink eraser at the base | `#FCC018` with the same facet, and *no* ferrule or eraser: the sheet's pencil is one clean barrel into the legs |
+| Tilly's tip | A slim lead nib (`0.2 × half` wide) on a short cone | The sheet's wedge — `0.48 × half` wide over a taller cone — so the graphite reads at 32 px |
+| Mo's body | Pink rubber `#F18CA5` with a blue paper sleeve over the lower half, a label and crumbs | Copy paper `#FCF0D8`, plain: no sleeve, no label, no crumbs |
+| Mo's cap | — | Salmon `#FC8484` over the top 34% with a straight colour break — the sleeve is the cap, so the customiser still tints it |
+| Ink | `MIDNIGHT.ink` `#1B1410` (shared with the props) | `#1E1613` for the cast only; the props keep the navy-brown |
+| Limbs | Near-white paper gloves, 13 units thick | Near-black hose `#221B18`, so the line reads as the sheet's thick stroke |
+| Hands / soles | `#FFFFFF` glove, `#3A2318` sole | The sheet's `#FDFAF2` mitten, white sole and white toe box; Mo's shoes are rose, Tilly's teal |
+| Face | Ink ovals *with* a two-dot catchlight, plus brows | Solid ink, no catchlight, **no brows** — the eye shapes and the mouth carry the expression |
+
+Caught on the way: cutting Mo's sleeve block also removed the `c.restore()` that closed his body
+clip, which blanked his silhouette tile (`scripts/preview-characters.mjs`, row 3). The clip is
+balanced again.

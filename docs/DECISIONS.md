@@ -201,3 +201,17 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     join card exactly as `app.js` draws it (two 180 × 260 portraits, `curious`), the 110/78/50/34 px
     ladder the detail thresholds follow, and every glove pose. A redesign that is only looked at
     at 4× is a redesign nobody has seen.
+55. **`main` is force-synced, so a merge into it is only as durable as the next sync.** The
+    `sync-live` workflow rsyncs the verified build over whatever is on `main` and rewrites history
+    (its commits are the only roots on the branch). Pushing a branch that *adds* `.sync-trigger`
+    fires it immediately: that is what overwrote this branch's first art pass inside PR #34. The
+    art therefore has to reach the verified build to stick; merging here is a review step, not the
+    place the cast lives.
+56. **The sheet's cast is flat, so no grain was added to reach it.** The live build's engine — flat
+    fills, one ink outline, `inked()` and `facet()` — already matches the sheet's finish. The pass is
+    palette, silhouette and two removals (no ferrule, no sleeve), not a new renderer.
+57. **Mo's cap is the sleeve.** The sheet puts his colour on the top third with a straight break, and
+    the customiser needs one large tintable area: the cap *is* that area, tinted by
+    `ERASER_SLEEVE[sleeve].mid`. Nothing else on the block changes colour.
+58. **No brows, no catchlight.** The sheet's eyes are solid ink ovals and it draws no eyebrows; the
+    expression set is unchanged (`^ ^`, `> <`, the wink, the `o` of surprise, the wipe pose).

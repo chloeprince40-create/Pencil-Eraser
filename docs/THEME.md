@@ -159,7 +159,7 @@ same. Art overlaps ledges the body does not touch.
   to −172 with a floppy cowlick. Pink eraser end −36 to −44 worn like shorts, ferrule band −44 to
   −54.
 - **Face:** eyes at −108; gloves rest at (±42, −62); legs at (±12, −36).
-- **Colours:** `#FFC62E` front, `#FFDA6B` left facet, `#D99A00` right facet and edge; wood
+- **Colours:** `#FCC018` front, `#FDD24F` left facet, `#E8890A` right facet and edge; wood
   `#E8C39A` with a lit `#F5D6B4` plane and a `#C2946A` shadow plane; point `#3B3543` with a
   `#6E6878` facet; foil `#BFC9D6`.
 - **Acting:** leans toward whatever interests her; her point tips like a nodding head
@@ -348,7 +348,7 @@ Change a token in both places, never in one.
 | `--graphite` | `#25304A` | text, faces, ink |
 | `--paper` | `#FFFFFF` | panels |
 | `--paper-shade` | `#DDE3EE` | panel thickness |
-| `--pencil` / `-hi` / `-lo` | `#FFC62E` / `#FFDA6B` / `#D99A00` | Pencil |
+| `--pencil` / `-hi` / `-lo` | `#FCC018` / `#FDD24F` / `#E8890A` | Pencil |
 | `--eraser` / `-hi` / `-lo` | `#FF8FA3` / `#FFB8C4` / `#E8677F` | Eraser |
 | `--action` / `-lo` | `#2F5BEA` / `#1F3FB0` | primary buttons |
 | `--go` | `#1E8A5A` | ready, success |
@@ -361,7 +361,7 @@ doors, meters and headers; never use either for scenery. Always pair them with a
 Alternative body colours change the character only; role markers stay yellow and pink, shown as a
 small base disc under each character.
 
-Finishes: `honey #FFC62E`, `vermilion #F2603B`, `pine #3C9A5F`, `midnight #2E3F7A`,
+Finishes: `honey #FCC018`, `vermilion #F2603B`, `pine #3C9A5F`, `midnight #2E3F7A`,
 `ebony #4A4F63`, `cedar #D49A62`, `cobalt #2F6FD6`, `burgundy #9C3D62`.
 Sleeves: `pearl #2F5BEA`, `vinyl #19A7A0`, `monolith #3B3F55`, `sage #7DB36A`, `cream #FFF0C2`,
 `charcoal #555A6B`, `kraft #B98A5A`.

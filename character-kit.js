@@ -2,24 +2,27 @@
 import { COLORS, MIDNIGHT } from './theme.js';
 
 export const TAU = Math.PI * 2;
-export const INK = MIDNIGHT.ink;                       // #1B1410
+export const INK = '#1E1613';                           // warm near-black, straight off the sheet
 export const PAPER = '#FFFFFF';
 export const PAPER_HI = '#FFFFFF';
 export const OUTLINE = MIDNIGHT.outline.character;     // 5 units on characters and hazards
 export const DETAIL_W = MIDNIGHT.outline.detail;              // 3 units on inner detail
-export const GLOVE = MIDNIGHT.glove;
-export const BOOT = MIDNIGHT.boot;
-export const SOLE = '#3A2318';
-export const LIMB = '#FFFDF7';   // short arms and legs are paper-white gloves, like the hands
-export const WOOD = '#E8C39A';
-export const WOOD_LO = '#C2946A';
-export const GRAPHITE = '#3B3543';
-export const GRAPHITE_HI = '#6E6878';
+export const GLOVE = '#FDFAF2';   // the sheet's white mitten
+export const BOOT = '#3AAFA9';     // the sheet's teal canvas
+export const SOLE = '#FDFAF2';     // white rubber sole and toe box
+export const LIMB = '#221B18';   // thin near-black hose, the sheet's thick line made into a limb
+export const WOOD = '#FCCC90';
+export const WOOD_LO = '#E9AF72';
+export const GRAPHITE = '#3C3030';
+export const GRAPHITE_HI = '#6C6054';
 export const FERRULE = '#BFC9D6';
 export const FERRULE_LO = '#8B97A8';
-export const RUBBER = '#F18CA5';
-export const RUBBER_LO = '#C85D7B';
-export const RUBBER_HI = '#FFC0CC';
+export const RUBBER = '#FCF0D8';     // copy paper, not bubblegum
+export const RUBBER_LO = '#E3CB9F';
+export const RUBBER_HI = '#FFF9EC';
+export const RUBBER_PINK = '#FC8484';  // the cap on top of Mo
+export const RUBBER_PINK_LO = '#F0606C';
+export const RUBBER_PINK_HI = '#FC9C9C';
 export const PENCIL_ERASER = '#F2A0AE';
 export const PENCIL_ERASER_LO = '#C8777F';
 
