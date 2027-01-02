@@ -44,7 +44,7 @@ function glovePath(q, shape, fingers) {
 
 // §5 glove styles. Same hand underneath, so every pose still reads; only the material changes.
 export const GLOVE_STYLES = Object.freeze({
-  white: Object.freeze({ fill: '#FFFBF2', cuff: '#E8DECC', fold: '#EFE6D4', knit: false }),
+  white: Object.freeze({ fill: '#F7EAD0', cuff: '#E8DECC', fold: '#E6D2AE', knit: false }),
   mitten: Object.freeze({ fill: '#E3C7AE', cuff: '#B6543F', fold: '#C9A78E', knit: true }),
   boxing: Object.freeze({ fill: '#C8453E', cuff: '#8E2B26', fold: '#A93830', knit: false }),
   magician: Object.freeze({ fill: '#F9F4E6', cuff: '#221C18', fold: '#DDD7C7', knit: false }),
@@ -94,12 +94,12 @@ function drawGloveBody(c, shape, st, detail, style = 'white') {
   c.restore();
   sketchStroke(c, build, OUTLINE * 0.66, INK);
   if (detail >= 2) {
-    // One small curved crease across the palm, plus a light patch.
+    // One small curved crease across the palm in warm brown, plus a light patch.
     detailLine(c, (q) => {
       q.moveTo(0.6, -5.2);
       q.quadraticCurveTo(-4.4, -1.8, -2.4, 4.6);
-    }, 1.5, INK, 0.45);
-    highlight(c, -PALM.half * 0.46, -PALM.half * 0.36, PALM.half * 0.34, PALM.half * 0.52, 0.3);
+    }, 1.6, '#8A6A4A', 0.7);
+    highlight(c, -PALM.half * 0.46, -PALM.half * 0.36, PALM.half * 0.34, PALM.half * 0.52, 0.22);
     if (style === 'magician') facet(c, (q) => q.arc(1.4, -2.6, 1.4, 0, TAU), '#E9B84A');
   }
   if (shape.up) {
