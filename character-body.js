@@ -20,7 +20,7 @@ const CLIP_REST = { x: 56, y: -56 };
 // Each body has its own silhouette. Values are local units, feet at y = 0, up the negative y axis.
 // `crown` is the top of the paint / pink section, `top` the paint top, `wood` the lead base.
 const PENCIL_BODIES = {
-  hb: { label: 'Hex', half: 27, width: 27, crown: -185, top: -136, wood: -160, decal: -80, hip: 12, foot: 22, bottom: -40, halfBottom: 25 },
+  hb: { label: 'Hex', half: 34, width: 34, crown: -185, top: -136, wood: -170, decal: -80, hip: 12, foot: 22, bottom: -40, halfBottom: 31 },
   mech: { label: 'Clicker', half: 24, width: 24, crown: -176, top: -132, wood: -154, decal: -78, hip: 11, foot: 20, bottom: -38, halfBottom: 22, clip: true },
   carpenter: { label: 'Flat', half: 31, width: 31, crown: -182, top: -134, wood: -158, decal: -79, hip: 13, foot: 24, bottom: -40, halfBottom: 29, flat: true },
   colour: { label: 'Crayon', half: 30, width: 30, crown: -168, top: -128, wood: -146, decal: -81, hip: 12, foot: 23, bottom: -40, halfBottom: 28, blunt: true },
@@ -31,12 +31,12 @@ const PENCIL_BODIES = {
 };
 
 const ERASER_BODIES = {
-  school: { label: 'Block', half: 40, width: 40, crown: -140, bottom: -38, decal: -54, hip: 15, foot: 21, radius: 10, ear: 1 },
-  vinyl: { label: 'Snowslab', half: 43, width: 43, crown: -136, bottom: -36, decal: -53, hip: 16, foot: 22, radius: 8, ear: 0.85 },
-  kneaded: { label: 'Dough', half: 42, width: 42, crown: -136, bottom: -38, decal: -54, hip: 16, foot: 22, radius: 17, ear: 0.55 },
-  charcoal: { label: 'Night', half: 35, width: 35, crown: -144, bottom: -38, decal: -55, hip: 14, foot: 19, radius: 9, ear: 1.05 },
-  chalk: { label: 'Board', half: 47, width: 47, crown: -132, bottom: -36, decal: -52, hip: 17, foot: 24, radius: 10, ear: 0.9 },
-  ink: { label: 'Duo', half: 39, width: 39, crown: -142, bottom: -38, decal: -55, hip: 15, foot: 20, radius: 12, ear: 0.95 },
+  school: { label: 'Block', half: 40, width: 40, crown: -140, bottom: -38, decal: -54, hip: 15, foot: 21, radius: 5, ear: 1 },
+  vinyl: { label: 'Snowslab', half: 43, width: 43, crown: -136, bottom: -36, decal: -53, hip: 16, foot: 22, radius: 5, ear: 0.85 },
+  kneaded: { label: 'Dough', half: 42, width: 42, crown: -136, bottom: -38, decal: -54, hip: 16, foot: 22, radius: 13, ear: 0.55 },
+  charcoal: { label: 'Night', half: 35, width: 35, crown: -144, bottom: -38, decal: -55, hip: 14, foot: 19, radius: 5, ear: 1.05 },
+  chalk: { label: 'Board', half: 47, width: 47, crown: -132, bottom: -36, decal: -52, hip: 17, foot: 24, radius: 5, ear: 0.9 },
+  ink: { label: 'Duo', half: 39, width: 39, crown: -142, bottom: -38, decal: -55, hip: 15, foot: 20, radius: 6, ear: 0.95 },
 };
 
 export const BODIES = Object.freeze({
@@ -163,25 +163,25 @@ function moBodyPts(b) {
   ];
 }
 
-// Two large folded corner flaps on the top corners of the block: a cream folded triangle pointing
-// up and out, a pink inner triangle and a fold line (the folded corners on the reference sheet).
+// Two short, wide folded corner flaps on the top corners of the block: a cream folded triangle
+// pointing out to the side, a pink inner triangle and a fold line along the outer edge.
 function moFlap(c, side, half, top, b, detail) {
   const e = b.ear ?? 1;
   const seed = 31 + (side > 0 ? 7 : 0);
   const s = side;
-  // Base lies along the top corner: inner point on the top edge, outer point lower on the side.
+  // Wide base along the top corner: inner point on the top edge, outer point just down the side.
   const basePts = [
-    [s * (half - 13), top + 2],
-    [s * (half + 23 * e), top - 16 * e],
-    [s * (half + 4 * e), top + 15 * e],
+    [s * (half - 16), top + 1.5],
+    [s * (half + 22 * e), top - 8 * e],
+    [s * (half + 3 * e), top + 12 * e],
   ];
   const pts = wobblePts(basePts, 0.9, seed);
   const xs = pts.map((pt) => pt[0]);
   const ys = pts.map((pt) => pt[1]);
   const minX = Math.min(...xs), minY = Math.min(...ys);
   const box = [minX - 3, minY - 3, Math.max(...xs) - minX + 6, Math.max(...ys) - minY + 6];
-  crayonShape(c, pts, RUBBER_HI, {
-    smooth: false, sharp: true, weight: 4.2, hi: '#FFF9EC', lo: '#D9C6A2', hatch: '#C9A77E',
+  crayonShape(c, pts, RUBBER, {
+    smooth: false, sharp: true, weight: 4.2, hi: RUBBER_HI, lo: '#D9C6A2', hatch: '#C9A77E',
     bbox: box, seed, grainAlpha: 0.34, hatchAlpha: 0.2, hatchSpacing: 8,
   });
   // Pink inner triangle, scaled slightly toward the corner so a cream rim stays all round.
@@ -192,10 +192,10 @@ function moFlap(c, side, half, top, b, detail) {
   crayonShape(c, inner, RUBBER_PINK, { smooth: false, sharp: true, weight: 0, bbox: box, seed: seed + 2, grainAlpha: 0.3, hatch: RUBBER_PINK_LO, hatchAlpha: 0.45, hatchSpacing: 6.2 });
   sketchStroke(c, (q) => pathPoly(q, inner, true), 2.0, INK, 0.7);
   if (detail >= 2) {
-    // Fold line from the inner base point up toward the tip.
+    // Fold line along the outer edge of the folded flap.
     detailLine(c, (q) => {
-      q.moveTo(s * (half - 10), top + 1);
-      q.lineTo(s * (half + 16 * e), top - 10 * e);
+      q.moveTo(s * (half - 13), top + 1);
+      q.lineTo(s * (half + 20 * e), top - 6.5 * e);
     }, 1.8, INK, 0.5);
   }
 }
