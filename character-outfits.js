@@ -160,12 +160,12 @@ export function shoe(c, x, y, dir, colour = TEAL, detail = 3, style = 'classic',
   if (style === 'skates') { skate(c, x, y, dir, detail, time); return; }
   if (style === 'clown') { clownShoe(c, x, y, dir, detail); return; }
   const upper = (q) => {
-    q.moveTo(-15.4, -6.2);
-    q.quadraticCurveTo(-16.6, -15.0, -13.0, -16.6);
-    q.quadraticCurveTo(-9.0, -18.2, -3.4, -17.2);
-    q.quadraticCurveTo(2.0, -16.2, 6.8, -13.4);
-    q.quadraticCurveTo(11.8, -10.8, 14.8, -9.2);
-    q.quadraticCurveTo(18.4, -7.4, 17.2, -4.8);
+    q.moveTo(-15.4, -5.8);
+    q.quadraticCurveTo(-17.0, -14.4, -13.6, -17.0);
+    q.quadraticCurveTo(-10.0, -19.4, -4.0, -18.4);
+    q.quadraticCurveTo(2.4, -17.2, 7.2, -14.0);
+    q.quadraticCurveTo(12.2, -11.2, 15.2, -9.6);
+    q.quadraticCurveTo(18.8, -7.6, 17.4, -4.6);
     q.lineTo(16.4, -4.0);
     q.lineTo(-15.4, -4.0);
     q.closePath();
@@ -203,19 +203,19 @@ export function shoe(c, x, y, dir, colour = TEAL, detail = 3, style = 'classic',
     }, 'rgba(0,0,0,0.14)');
     c.restore();
   }
-  inked(c, sole, '#FFF7E6', OUTLINE * 0.72);
+  inked(c, sole, '#FFFCF4', OUTLINE * 0.72);
   if (detail >= 2) {
     // The ankle collar: a cream pad with its own edge, so the shoe reads as a sneaker at 40 px.
     facet(c, (q) => {
-      q.moveTo(-14.2, -13.6);
-      q.quadraticCurveTo(-12.8, -18.6, -7.0, -18.0);
-      q.quadraticCurveTo(-4.4, -17.8, -3.4, -15.8);
-      q.quadraticCurveTo(-9.0, -12.4, -14.2, -13.6);
+      q.moveTo(-14.0, -14.4);
+      q.quadraticCurveTo(-12.6, -19.6, -7.4, -19.0);
+      q.quadraticCurveTo(-4.6, -18.6, -3.6, -16.4);
+      q.quadraticCurveTo(-9.0, -12.8, -14.0, -14.4);
       q.closePath();
-    }, '#FFF7E6');
+    }, '#FFFCF4');
     detailLine(c, (q) => {
-      q.moveTo(-14.2, -13.6);
-      q.quadraticCurveTo(-9.0, -12.4, -3.4, -15.8);
+      q.moveTo(-14.0, -14.4);
+      q.quadraticCurveTo(-9.0, -12.8, -3.6, -16.4);
     }, 1.6, INK, 0.5);
     // One cream stripe along the side, and a single lace tick.
     detailLine(c, (q) => {

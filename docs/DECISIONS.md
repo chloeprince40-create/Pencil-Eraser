@@ -203,14 +203,23 @@ Decisions made without asking, during the overnight run. Each one can be reverse
     at 4× is a redesign nobody has seen.
 55. **The reference sheet outranks every earlier description of the cast.** Where the prose art
     pass and the sheet disagree — hands, tip, shoes, the eraser's cap — the sheet wins, and the
-    disagreements are listed in `docs/ART-PASS.md` rather than argued. The sheet's palette is now
-    literal constants in `character-kit.js` (`HOSE`, `MITTEN`, `TEAL`, `ROSE`, `COPY_CREAM`,
-    `SHEET_WOOD`, `SHEET_LEAD`) so no drawing code owns a hex value of its own.
-56. **The eraser's band is the sleeve.** The sheet draws Mo with a thick teal band across the
-    middle, and the customiser's seven sleeves have to stay visible, so the band *is* the sleeve
-    colour. That moves the default `pearl` sleeve from action blue to the sheet teal and adds
-    `COLORS.band`: the app's blue stays the button colour, the character's band is its own token.
+    disagreements are listed in `docs/ART-PASS.md` rather than argued. The sheet's palette is literal
+    constants in `character-kit.js` (`HOSE`, `MITTEN`, `TEAL`, `ROSE`, `COPY_CREAM`, `SHEET_WOOD`,
+    `SHEET_LEAD`) so no drawing code owns a hex value of its own.
+56. **The eraser's cap is the sleeve.** The sheet draws Mo as one pill: a rose cap over the top 40%
+    and copy paper below. The customiser's seven sleeves have to stay visible, so the cap is the
+    sleeve colour — the only large area that can carry it. That moves the default `pearl` sleeve from
+    teal to the sheet rose and adds `COLORS.cap`: the app's blue stays the button colour, the
+    character's cap is its own token.
 57. **The eraser stands on his feet, not on his body.** Every eraser body moved its `bottom` from
-    −20 to −27 so the hose legs and sneakers read under the block, as the sheet draws them. Nothing
+    −20 to −28 so the hose legs and sneakers read under the pill, as the sheet draws them. Nothing
     else moved: the collision box, the anchors and the 90 physics digests are untouched, because
     the body's silhouette is drawn inside the same envelope and only the floor gap changed.
+58. **A shoulder must not leave a pocket.** Drawing the front arm after the body put the hose's ink
+    rim on top of the barrel — a dark pocket at the edge. The hose is now drawn *behind* the body and
+    the mitten in front of it (`armHose()` / `armGlove()`), which is how the sheet reads and which
+    keeps a raised hand on top where it belongs.
+59. **The sheet's line is thinner than the old pass's.** `MIDNIGHT.outline.character` drops 5 → 4 and
+    `detail` 3 → 2.6, measured off the reference (the barrel's outline is ~4% of its own width).
+    The face, the hose, the mittens and the sash-free barrel all read at 40 px with the lighter line;
+    the physics digests and colour slots are unaffected, because the outline weight is not simulated.

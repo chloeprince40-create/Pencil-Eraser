@@ -46,34 +46,36 @@ are 3 above 64 px, 2 above 32, 1 below), row 3 is every glove pose — `open`, `
 
 # The sheet is the authority
 
-The pass above redrew the cast from a written description. This pass redraws it from the reference
-sheet the user supplied — six scenes, two leads — and treats that sheet as the art authority, ahead
-of every earlier description. If the sheet and an older paragraph disagree, the sheet wins.
+The reference sheet the user supplied is the cast's art authority, ahead of every earlier written
+description. It has been redrawn once since: the first sheet was a busy, sash-and-band design, the
+current one is flat and simple, and **the current sheet wins**. If a paragraph below disagrees with
+`art-pass/reference-sheet.png`, the sheet wins.
 
-| Area | Before | Now (the sheet) |
-|------|--------|-----------------|
-| Pencil tip | Wood cone with a thin lead splinter | A pale wood collar with a *peeled* hem of four shallow scallops, then a fat graphite cone: 30% of the exposed tip is lead, 12 units wide at its base |
-| Pencil body | Straight-sided slab | Widest at the shoulder, tapering to the foot, three flat planes (lit left, front, shaded right) |
-| Pencil sash | A thin teal diagonal | A thick teal band, high on the left and low on the right, inked along both edges and clipped to the barrel so no line strays onto the background |
-| Limbs | Cream in a heavy ink rim, reading as dark rods | Dark hose — one colour, 8 units on the arms, 9 on the legs, rim at half the body outline |
-| Hands | Traced palm with fingertips | White mitten: one pocket, one thumb bump, a turned-back cream cuff, one crease. No fingers anywhere |
-| Feet | Bean boots on a welt | Sneakers: a chunky coloured upper, a cream sole that wraps up over the toe, a cream ankle pad, one side stripe, one lace |
-| Eraser body | Pink rubber slab with a blue paper sleeve | Copy paper, with a rose cap over the top third and a thick teal band across the middle |
-| Eraser cap | A flat band with a cream label | A folded cap that rises into one soft point at each outer corner, cream inside each point — the sheet's silhouette |
-| Eraser legs | Hidden behind the block | Short hose legs and rose sneakers under the body, so the block sits on its feet |
-| Palette | Pastel honey, blue sleeve, pink rubber | Saturated sheet colours: honey `#E9A63C`, teal `#3C8C86`, rose `#F0A0AE`, copy paper `#F7E8D2`, wood `#EBD6B2`, lead `#33302E` |
+| Area | Sheet |
+|------|-------|
+| Pencil body | A plain honey barrel, taller than wide (0.62), shoulders barely narrower than the foot, one soft horizontal ramp — lit left, shaded right. **No sash, no band, no stripes.** |
+| Pencil tip | A pale wood cone with a shallow three-scallop hem across the barrel, then one smaller graphite nib: the nib's base is ~62% of the wood's top, and the lead is a soft `#3B3B3B`, not black |
+| Limbs | Thin dark hose — 5.5 units on the arms, 6.5 on the legs, rim at 0.4 of the body outline — passing *behind* the body, so no ink pocket shows at the shoulder |
+| Hands | A white mitten: one pocket, one thumb bump, a turned-back cream cuff, one crease. No fingers anywhere |
+| Feet | Small sneakers: a chunky coloured upper, a white sole that wraps up over the toe, a white ankle pad, one side stripe, one lace |
+| Eraser body | One soft pill, copy paper below and a rose cap over the top 40%, with a shallow bowed colour break in ink. **No band, no ears, no label.** |
+| Faces | Two solid ink ovals with one catchlight, two rose cheek dots, no brows unless a pose asks, a small open mouth with a tongue |
+| Palette | Honey `#F2AE3B`, wood `#F7E3C8`, lead `#3B3B3B`, hose `#2A2320`, mitten `#FFFCF5`, teal `#4FA8A2`, rose `#F2919D`, copy paper `#FBEEDC` |
 
-Faces follow the sheet too: two solid ink ovals with one catchlight, two rose cheek dots, no brows
-unless a pose asks for one, and the sheet's expression set is available to clips and poses —
-`eyes: 'squeeze'` (`> <`), `eyes: 'squint'`, the closed-arc `happy` eyes and the open `grin` with its
-tongue.
+The expression set follows the sheet's own grid: the resting open smile, `^ ^` closed happy eyes,
+`> <` squeeze, a one-eye wink (left eye shut, right eye open), the small `o` of surprise, and the
+walk / cheer / draw-on-the-floor / wipe poses.
 
-Two structural consequences, both recorded in `docs/DECISIONS.md`:
+Structural consequences, recorded in `docs/DECISIONS.md`:
 
-* the eraser's band **is** the sleeve, so the default sleeve is now the sheet teal (`COLORS.band`);
-* the eraser sits 7 units higher off the floor (`bottom` −27 on every body) so his hose legs show.
+* the eraser's cap **is** his sleeve, so the customiser's seven sleeves tint the cap and the default
+  `pearl` is the sheet rose (`COLORS.cap`);
+* the pencil's barrel widened from 50 to 58 units and the eraser's pill narrowed from 92 to 78, both
+  to the sheet's proportions — the collision boxes are untouched, since they were never the art;
+* the character outline dropped from 5 to 4 units (detail 3 → 2.6), because the sheet's line is
+  thinner than the old pass's.
 
-The comparison board is `art-pass/sheet-match.png`, drawn by `scripts/preview-sheet.mjs`: the eight
-sheet scenes (walk, wave, squeeze, wink, jump, grin, draw, wipe) plus the gameplay ladder at
-0.5× and 0.85×. `tests/sheet-match.test.mjs` holds the palette, the mitten rule, the no-fingers rule
-and the two silhouettes, so the cast cannot drift back.
+`art-pass/sheet-match.png` is the pose board, `art-pass/sheet-compare.png` stacks the reference over
+this build, and `scripts/preview-sheet.mjs` draws both. `tests/sheet-match.test.mjs` holds the
+palette, the mitten and no-fingers rules, the "no sash, no band" rule and the two silhouettes, so the
+cast cannot drift.

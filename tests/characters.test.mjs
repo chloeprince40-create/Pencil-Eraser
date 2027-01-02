@@ -38,7 +38,7 @@ test("finishes and sleeves keep their IDs with the new values", () => {
   assert.deepEqual(Object.keys(PENCIL_FINISH), ["honey", "vermilion", "pine", "midnight", "ebony", "cedar", "cobalt", "burgundy"]);
   assert.deepEqual(Object.keys(ERASER_SLEEVE), ["pearl", "vinyl", "monolith", "sage", "cream", "charcoal", "kraft"]);
   assert.equal(PENCIL_FINISH.honey.mid, COLORS.pencil);
-  assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.band);
+  assert.equal(ERASER_SLEEVE.pearl.mid, COLORS.cap);
 });
 
 test("drawCharacter draws both roles in every expression without throwing", () => {
@@ -98,7 +98,7 @@ test("faces are flat ink oval eyes with a catchlight, and the gloves are traced 
     if (r < 45 && g < 35 && b < 32) ink++;
     if (r > 230 && g > 170 && g < 215 && b < 110) honey++;
     if (r > 240 && g > 215 && g < 250 && b > 150 && b < 220) cream++;
-    if (r > 225 && r < 250 && g > 180 && g < 205 && b > 120 && b < 150) cuff++;
+    if (r > 232 && r < 252 && g > 216 && g < 238 && b > 190 && b < 216) cuff++;
   }
   assert.ok(white > 5, "each eye keeps a round catchlight");
   assert.ok(ink > 50, "the ink outline and ink oval eyes are drawn");

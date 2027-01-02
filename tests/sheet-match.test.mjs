@@ -21,31 +21,31 @@ const OUTFITS = readFileSync(new URL('../character-outfits.js', import.meta.url)
 
 // The sheet's inks, as the sheet states them.
 test('the sheet palette is the palette the cast is drawn from', () => {
-  assert.equal(HOSE, '#2C2422', 'limbs are dark hose, not boot leather');
-  assert.equal(MITTEN, '#FFFBF0', 'hands are white mittens');
-  assert.equal(MITTEN_CUFF, '#EFDFC1', 'the cuff is a warmer cream');
-  assert.equal(TEAL, '#3C8C86', 'one teal for the sash and the eraser band');
-  assert.equal(ROSE, '#F0A0AE', 'the eraser cap is rose');
-  assert.equal(COPY_CREAM, '#F7E8D2', 'the eraser body is copy paper');
-  assert.equal(SHEET_WOOD, '#EBD6B2', 'the sharpened wood is pale');
-  assert.equal(SHEET_LEAD, '#33302E', 'the lead is near-black graphite');
-  assert.equal(COLORS.pencil, '#E9A63C', 'the app tint follows the honey barrel');
-  assert.equal(COLORS.band, TEAL, 'the band colour is the sheet teal');
+  assert.equal(HOSE, '#2A2320', 'limbs are thin dark hose, not boot leather');
+  assert.equal(MITTEN, '#FFFCF5', 'hands are white mittens');
+  assert.equal(MITTEN_CUFF, '#F0E2CC', 'the cuff is a warmer cream');
+  assert.equal(TEAL, '#4FA8A2', 'the pencil wears the sheet teal sneakers');
+  assert.equal(ROSE, '#F2919D', 'the eraser cap is rose, and so are his sneakers');
+  assert.equal(COPY_CREAM, '#FBEEDC', 'the eraser body is copy paper');
+  assert.equal(SHEET_WOOD, '#F7E3C8', 'the sharpened wood is pale');
+  assert.equal(SHEET_LEAD, '#3B3B3B', 'the lead is a soft graphite grey');
+  assert.equal(COLORS.pencil, '#F2AE3B', 'the app tint follows the honey barrel');
+  assert.equal(COLORS.cap, ROSE, 'the eraser cap colour is a token of its own');
 });
 
-test('the default eraser sleeve is the sheet teal', () => {
-  assert.equal(COLORS.band, TEAL);
+test('the default eraser sleeve is the sheet rose, and the mittens are white', () => {
+  assert.equal(COLORS.cap, ROSE);
   assert.equal(GLOVE_STYLES.white.fill, MITTEN);
   assert.equal(GLOVE_STYLES.white.cuff, MITTEN_CUFF);
 });
 
 test('both leads wear mittens and hose: no fingers, no boots', () => {
-  assert.match(SRC, /HOSE, 8, OUTLINE/, 'arms are 8-unit hose');
-  assert.match(SRC, /HOSE, 9, OUTLINE/, 'legs are 9-unit hose');
+  assert.match(SRC, /HOSE, 5\.5, OUTLINE/, 'arms are 5.5-unit hose');
+  assert.match(SRC, /HOSE, 6\.5, OUTLINE/, 'legs are 6.5-unit hose');
   assert.match(OUTFITS, /function glovePath/, 'one mitten silhouette, shared by every pose');
   assert.ok(!/fingersOf/.test(OUTFITS), 'no finger geometry survives the sheet rewrite');
   assert.match(OUTFITS, /GLOVE_STYLES/, 'glove materials stay swappable');
-  assert.match(OUTFITS, /#FFF7E6/, 'sneakers sit on a cream sole');
+  assert.match(OUTFITS, /#FFFCF4/, 'sneakers sit on a white sole');
 });
 
 // How much of a colour is on screen, in whole pixels.
@@ -72,23 +72,24 @@ function render(kind, a = {}) {
   return cv;
 }
 
-test('Tilly is drawn to the sheet: honey barrel, cream wood, graphite cone, teal sash, white mittens', () => {
+test('Tilly is drawn to the sheet: plain honey barrel, pale wood, graphite cone, teal sneakers', () => {
   const cv = render('pencil');
-  assert.ok(count(cv, COLORS.pencil) > 4000, 'the honey barrel is the biggest shape');
-  assert.ok(count(cv, SHEET_WOOD) > 500, 'the sharpened collar is pale wood');
-  assert.ok(count(cv, SHEET_LEAD, 10) > 300, 'the lead is a solid graphite cone');
-  assert.ok(count(cv, TEAL) > 600, 'the sash runs across the body');
-  assert.ok(count(cv, MITTEN, 4) > 250, 'two white mitten hands');
-  assert.ok(count(cv, HOSE, 8) > 150, 'dark hose arms and legs');
+  assert.ok(count(cv, COLORS.pencil) > 2200, 'the honey barrel is the biggest shape');
+  assert.ok(count(cv, SHEET_WOOD) > 400, 'the sharpened cone is pale wood');
+  assert.ok(count(cv, SHEET_LEAD, 8) > 300, 'the lead is a solid graphite cone');
+  assert.ok(count(cv, TEAL) > 80, 'the sneakers are teal');
+  assert.ok(count(cv, TEAL) < 1600, 'no teal sash crosses the barrel');
+  assert.ok(count(cv, MITTEN, 4) > 200, 'two white mitten hands');
+  assert.ok(count(cv, HOSE, 8) > 120, 'dark hose arms and legs');
 });
 
-test('Mo is drawn to the sheet: paper body, rose cap, teal band, rose sneakers', () => {
+test('Mo is drawn to the sheet: paper body, rose cap over the top, no band, rose sneakers', () => {
   const cv = render('eraser');
-  assert.ok(count(cv, COPY_CREAM) > 3000, 'the body is copy paper');
-  assert.ok(count(cv, ROSE, 8) > 800, 'the cap is rose, with its two points');
-  assert.ok(count(cv, TEAL) > 500, 'the band crosses the middle');
-  assert.ok(count(cv, MITTEN, 4) > 250, 'two white mitten hands');
-  assert.ok(count(cv, HOSE, 8) > 100, 'dark hose limbs');
+  assert.ok(count(cv, COPY_CREAM) > 2500, 'the body is copy paper');
+  assert.ok(count(cv, ROSE, 8) > 700, 'the cap is rose over the top of the block');
+  assert.ok(count(cv, MITTEN, 4) > 200, 'two white mitten hands');
+  assert.ok(count(cv, HOSE, 8) > 90, 'dark hose limbs');
+  assert.ok(count(cv, TEAL) < 60, 'the eraser wears no teal band');
 });
 
 test('the silhouette holds the sheet proportions', () => {
@@ -120,7 +121,7 @@ test('the silhouette holds the sheet proportions', () => {
   assert.ok(p.h > e.h, 'the pencil stands taller than the eraser');
   const barrel = rowWidth(render('pencil'), 0.3);
   const block = rowWidth(render('eraser'), 0.4);
-  assert.ok(barrel.n / barrel.h < 0.34, 'Tilly is a tall slim pencil, not a bean');
+  assert.ok(barrel.n / barrel.h < 0.42, 'Tilly is a tall slim pencil, not a bean');
   assert.ok(block.n / block.h > 0.6, 'Mo is a wide block, not a bottle');
-  assert.ok(block.n / block.h > barrel.n / barrel.h * 2, 'the eraser is twice as wide, for its height');
+  assert.ok(block.n / block.h > barrel.n / barrel.h * 1.7, 'the eraser is much wider, for its height');
 });
